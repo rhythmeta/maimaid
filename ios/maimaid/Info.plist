@@ -74,5 +74,9 @@
 	<string>$(SGWCMAID_TITLE_KEY)</string>
 	<key>STATIC_ASSETS_URL</key>
 	<string>$(STATIC_ASSETS_URL)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Sora.ttf</string>
+	</array>
 </dict>
 </plist>

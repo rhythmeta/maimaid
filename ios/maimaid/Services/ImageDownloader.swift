@@ -119,12 +119,26 @@ class ImageDownloader {
         }
     }
 
-    private func fetchImageData(from url: URL) async throws -> (Data, UIImage) {
-        var request = URLRequest(url: url)
-        request.setValue(Self.imageAcceptHeader, forHTTPHeaderField: "Accept")
-        request.setValue(AppKeys.userAgent, forHTTPHeaderField: "User-Agent")
+    /// Returns an already available remote image without starting or waiting for a request.
+    func cachedImage(from url: URL) -> UIImage? {
+        if let image = remoteImageCache.object(forKey: url as NSURL) {
+            return image
+        }
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let response = URLCache.shared.cachedResponse(for: imageRequest(for: url)) else {
+            return nil
+        }
+        if let httpResponse = response.response as? HTTPURLResponse, httpResponse.statusCode != 200 {
+            return nil
+        }
+        guard let image = UIImage(data: response.data) else { return nil }
+
+        remoteImageCache.setObject(image, forKey: url as NSURL)
+        return image
+    }
+
+    private func fetchImageData(from url: URL) async throws -> (Data, UIImage) {
+        let (data, response) = try await URLSession.shared.data(for: imageRequest(for: url))
 
         if let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode != 200 {
             throw URLError(.badServerResponse)
@@ -135,6 +149,13 @@ class ImageDownloader {
         }
 
         return (data, image)
+    }
+
+    private func imageRequest(for url: URL) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.setValue(Self.imageAcceptHeader, forHTTPHeaderField: "Accept")
+        request.setValue(AppKeys.userAgent, forHTTPHeaderField: "User-Agent")
+        return request
     }
 
     // Utility to get image synchronously if it exists, useful for SwiftUI or UIImage(contentsOfFile:)

@@ -1,12 +1,13 @@
 import Foundation
 
-/// Aggregate achievement / DX-score metrics for a Best 50 bucket.
+/// Aggregate chart-constant, achievement and DX-score metrics for a Best 50 bucket.
 struct Best50SummaryStats: Equatable, Sendable {
     let averageAchievement: Double
     /// Average DX-score rate in percent (0...100).
     let dxAchievement: Double
     let dxStars: Int
     let hasDxData: Bool
+    let averageConstant: Double
 }
 
 enum Best50StatsCalculator {
@@ -26,7 +27,8 @@ enum Best50StatsCalculator {
             averageAchievement: entries.reduce(0.0) { $0 + $1.achievement } / Double(entries.count),
             dxAchievement: averageDx * 100,
             dxStars: dxEntries.isEmpty ? 0 : RatingUtils.dxStars(rate: averageDx),
-            hasDxData: !dxEntries.isEmpty
+            hasDxData: !dxEntries.isEmpty,
+            averageConstant: entries.reduce(0.0) { $0 + $1.level } / Double(entries.count)
         )
     }
 }

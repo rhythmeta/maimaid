@@ -289,20 +289,24 @@ struct BestTableView: View {
         let totalRating = b35.reduce(0) { $0 + $1.rating } + b15.reduce(0) { $0 + $1.rating }
         guard !isExporting, !(b35.isEmpty && b15.isEmpty) else { return }
 
+        let profile = B50ExportProfileSnapshot(profile: activeProfile, config: configs.first)
+        let exportVersion = overriddenVersion ?? serverVersion
+        let exportConstantMode: Best50ConstantMode = preferences.theoretical ? .version : constantMode
+        let exportColorScheme = colorScheme
         isExporting = true
 
-        Task {
-            let image = await MainActor.run {
-                B50ExportView.renderImage(
-                    b35: b35,
-                    b15: b15,
-                    totalRating: totalRating,
-                    userName: activeProfile?.name,
-                    currentVersion: overriddenVersion ?? serverVersion,
-                    constantMode: preferences.theoretical ? .version : constantMode,
-                    colorScheme: colorScheme
-                )
-            }
+        Task { @MainActor in
+            let image = B50ExportView.renderImage(
+                b35: b35,
+                b15: b15,
+                totalRating: totalRating,
+                userName: profile.userName,
+                currentVersion: exportVersion,
+                constantMode: exportConstantMode,
+                colorScheme: exportColorScheme,
+                server: profile.server,
+                avatarData: profile.avatarData
+            )
 
             isExporting = false
 
