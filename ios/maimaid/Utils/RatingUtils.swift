@@ -399,13 +399,13 @@ enum RatingUtils {
 
         let b15Entries = allEntries
             .filter { $0.isNew }
-            .sorted { $0.entry.rating > $1.entry.rating }
+            .sorted { Best50EntryOrder.precedes($0.entry, $1.entry) }
             .prefix(b15Count)
             .map { $0.entry }
 
         let b35Entries = allEntries
             .filter { !$0.isNew }
-            .sorted { $0.entry.rating > $1.entry.rating }
+            .sorted { Best50EntryOrder.precedes($0.entry, $1.entry) }
             .prefix(b35Count)
             .map { $0.entry }
 

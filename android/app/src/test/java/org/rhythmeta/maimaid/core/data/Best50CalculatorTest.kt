@@ -10,6 +10,54 @@ import org.rhythmeta.maimaid.core.database.SongEntity
 
 class Best50CalculatorTest {
     @Test
+    fun `achievement and dx percentage break ties before both group cutoffs`() {
+        val capacities = listOf("old" to 35, "new" to 15)
+        val rows = capacities.flatMap { (group, capacity) ->
+            val candidates = listOf(
+                row().copy(sheetKey = "$group-lower-dx", achievement = 100.0001, dxScore = 3_000, maxDxScore = 6_000),
+                row().copy(sheetKey = "$group-lower-achievement", achievement = 100.0),
+            ) + List(capacity - 2) { index ->
+                row().copy(sheetKey = "$group-filler-$index", achievement = 100.0002)
+            } + listOf(
+                row().copy(sheetKey = "$group-higher-dx", achievement = 100.0001, dxScore = 900, maxDxScore = 1_000),
+                row().copy(sheetKey = "$group-higher-achievement", achievement = 100.0002, dxScore = 0),
+            )
+            candidates.map { candidate ->
+                candidate.copy(
+                    songIdentifier = candidate.sheetKey,
+                    songVersion = if (group == "old") "DX" else "CiRCLE",
+                    sheetVersion = if (group == "old") "DX" else "CiRCLE",
+                )
+            }
+        }
+        val result = calculateBest50(
+            rows = rows,
+            versions = listOf(
+                GameVersionEntity("DX", "DX", null, 0),
+                GameVersionEntity("UNiVERSE", "UNiVERSE", null, 1),
+                GameVersionEntity("CiRCLE", "CiRCLE", null, 2),
+            ),
+            songs = rows.map { row -> song().copy(songIdentifier = row.songIdentifier, version = row.songVersion) },
+            sheets = rows.map { row ->
+                sheet().copy(sheetKey = row.sheetKey, songIdentifier = row.songIdentifier, version = row.sheetVersion)
+            },
+            server = "jp",
+            b35Count = 35,
+            b15Count = 15,
+            versionOverride = "CiRCLE",
+        )
+
+        capacities.forEach { (group, capacity) ->
+            val selected = if (group == "old") result.b35 else result.b15
+            val expected = List(capacity - 2) { "$group-filler-$it" } +
+                listOf("$group-higher-achievement", "$group-higher-dx")
+            assertEquals(expected, selected.map { it.sheetKey })
+            assertEquals(1, selected.map { it.rating }.distinct().size)
+        }
+        assertEquals((result.b35 + result.b15).sumOf { it.rating }, result.total)
+    }
+
+    @Test
     fun `remaster added in previous version stays old when base charts are older`() {
         val base = sheet().copy(
             sheetKey = "song-dx-master",

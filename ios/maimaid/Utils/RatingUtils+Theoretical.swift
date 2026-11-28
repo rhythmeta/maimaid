@@ -65,7 +65,8 @@ extension RatingUtils {
         }
 
         let sorted = allEntries.sorted { lhs, rhs in
-            if lhs.entry.rating != rhs.entry.rating { return lhs.entry.rating > rhs.entry.rating }
+            if Best50EntryOrder.precedes(lhs.entry, rhs.entry) { return true }
+            if Best50EntryOrder.precedes(rhs.entry, lhs.entry) { return false }
             if lhs.entry.songIdentifier != rhs.entry.songIdentifier {
                 return lhs.entry.songIdentifier < rhs.entry.songIdentifier
             }

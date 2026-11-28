@@ -173,8 +173,8 @@ internal fun calculateBest50(
             ),
         )
     }
-    val selected35 = b35.sortedByDescending { it.rating }.take(b35Count.coerceAtLeast(0))
-    val selected15 = b15.sortedByDescending { it.rating }.take(b15Count.coerceAtLeast(0))
+    val selected35 = b35.sortedWith(Best50EntryOrder).take(b35Count.coerceAtLeast(0))
+    val selected15 = b15.sortedWith(Best50EntryOrder).take(b15Count.coerceAtLeast(0))
     return Best50State(
         total = (selected35 + selected15).sumOf { it.rating },
         b35 = selected35,
@@ -282,4 +282,4 @@ private const val TheoreticalAchievement = 101.0
 private const val TheoreticalFc = "app"
 private const val TheoreticalFs = "fsdp"
 private val TheoreticalEntryOrder =
-    compareByDescending<RatingUtils.Entry> { it.rating }.thenBy { it.sheetKey }
+    Best50EntryOrder.thenBy { it.sheetKey }

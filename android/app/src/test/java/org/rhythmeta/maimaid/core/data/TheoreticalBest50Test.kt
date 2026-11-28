@@ -9,6 +9,24 @@ import org.rhythmeta.maimaid.core.database.SongEntity
 
 class TheoreticalBest50Test {
     @Test
+    fun `equal perfect percentages preserve deterministic sheet key order regardless of note count`() {
+        val result = calculateTheoreticalBest50(
+            versions = listOf(GameVersionEntity("CiRCLE", "CiRCLE", null, 0)),
+            songs = listOf(song("song", "CiRCLE")),
+            sheets = listOf(
+                sheet("z", "song", "CiRCLE", 13.9).copy(total = 2_000),
+                sheet("a", "song", "CiRCLE", 13.9).copy(total = 500),
+                sheet("m", "song", "CiRCLE", 13.9),
+            ),
+            server = "jp",
+            versionOverride = "CiRCLE",
+        )
+
+        assertEquals(listOf("a", "m", "z"), result.b15.map { it.sheetKey })
+        assertEquals(listOf(1_500, 3_000, 6_000), result.b15.map { it.dxScore })
+    }
+
+    @Test
     fun `picks the highest rated old and new charts for a perfect play`() {
         val versions = listOf(
             GameVersionEntity("DX", "DX", null, 0),
