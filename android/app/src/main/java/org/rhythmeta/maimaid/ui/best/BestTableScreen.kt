@@ -1,7 +1,7 @@
 package org.rhythmeta.maimaid.ui.best
 
 import android.content.Context
-import android.content.Intent
+import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,11 +53,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.data.StaticAssetUrls
@@ -76,6 +77,7 @@ import org.rhythmeta.maimaid.ui.catalog.SongCardTransitionContent
 import org.rhythmeta.maimaid.ui.song.ScoreTintBadge
 import org.rhythmeta.maimaid.ui.components.BestTableSettingsSheet
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
+import org.rhythmeta.maimaid.ui.components.rememberProfileAvatarModel
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
 import org.rhythmeta.maimaid.ui.catalog.SongCoverNavigation
 import org.rhythmeta.maimaid.ui.catalog.rememberSongCoverNavigation
@@ -86,6 +88,9 @@ import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleSurface
@@ -98,7 +103,7 @@ fun BestTableScreen(
     versions: List<GameVersionEntity>,
     categories: List<SongCategoryEntity>,
     contentTopPadding: Dp,
-    exportRequested: Boolean,
+    exportAction: Best50ExportAction?,
     onExportRequestHandled: () -> Unit,
     filterRequested: Boolean,
     onFilterRequestHandled: () -> Unit,
@@ -108,6 +113,7 @@ fun BestTableScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     var selectedVersion by remember { mutableStateOf<String?>(null) }
     val filterSettings by container.appPreferencesRepository.best50FilterSettings
         .collectAsStateWithLifecycle(Best50FilterSettings())
@@ -154,6 +160,11 @@ fun BestTableScreen(
     val exportVersion = best50.latestVersion?.let { version ->
         SongVisualUtils.versionAbbreviation(version, versions)
     }
+    val exportAvatar = rememberProfileAvatarModel(
+        avatarPath = activeProfile?.avatarPath,
+        avatarUrl = activeProfile?.avatarUrl,
+        presetAvatarRepository = container.presetAvatarRepository,
+    )
     val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
     val filterActive = !theoretical && !filterSettings.isEmpty
     val displayedBest50 = remember(best50, filterSettings, theoretical) {
@@ -185,19 +196,40 @@ fun BestTableScreen(
     LaunchedEffect(filterActive) {
         onFilterActiveChanged(filterActive)
     }
-    LaunchedEffect(exportRequested, displayedBest50, activeProfile?.name, exportVersion, darkTheme) {
-        if (exportRequested) {
-            if (!displayedBest50.isEmpty) {
-                shareBest50(
+    LaunchedEffect(exportAction) {
+        val action = exportAction ?: return@LaunchedEffect
+        val messageResource = try {
+            if (displayedBest50.isEmpty) {
+                R.string.best50_export_no_scores
+            } else {
+                exportBest50(
                     context = context,
+                    action = action,
                     state = displayedBest50,
                     userName = activeProfile?.name,
+                    avatarModel = exportAvatar,
+                    server = activeProfile?.server ?: "jp",
                     version = exportVersion,
                     coverImageStore = container.coverImageStore,
                     darkTheme = darkTheme,
                 )
+                if (action == Best50ExportAction.SaveToGallery) R.string.best50_saved_to_gallery else null
             }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.w("Best50Export", "Unable to export Best 50 image", error)
+            R.string.best50_export_failed
+        } finally {
             onExportRequestHandled()
+        }
+        if (messageResource != null) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = context.getString(messageResource),
+                    duration = SnackbarDuration.Short,
+                )
+            }
         }
     }
 
@@ -236,6 +268,13 @@ fun BestTableScreen(
         SongListScrollBar(
             state = listState,
             trackPadding = PaddingValues(top = contentTopPadding + 12.dp, bottom = 12.dp),
+        )
+        SnackbarHost(
+            state = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 12.dp),
         )
     }
     BestTableSettingsSheet(
@@ -891,35 +930,39 @@ private fun BestBadge(text: String, color: Color?) {
     )
 }
 
-private suspend fun shareBest50(
+private suspend fun exportBest50(
     context: Context,
+    action: Best50ExportAction,
     state: Best50State,
     userName: String?,
+    avatarModel: Any?,
+    server: String,
     version: String?,
     coverImageStore: CoverImageStore,
     darkTheme: Boolean,
 ) {
-    val file = Best50ImageExporter.renderToCache(
-        context = context,
-        state = state,
-        userName = userName,
-        version = version,
-        coverImageStore = coverImageStore,
-        darkTheme = darkTheme,
-    ) ?: return
-    val uri = runCatching {
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    }.getOrNull() ?: return
-    context.startActivity(
-        Intent.createChooser(
-            Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            },
-            null,
+    val file = checkNotNull(
+        Best50ImageExporter.renderToCache(
+            context = context,
+            state = state,
+            userName = userName,
+            avatarModel = avatarModel,
+            server = server,
+            version = version,
+            coverImageStore = coverImageStore,
+            darkTheme = darkTheme,
         ),
-    )
+    ) { "Unable to render Best 50 image" }
+    when (action) {
+        Best50ExportAction.SaveToGallery -> {
+            try {
+                Best50ImageShare.saveToGallery(context, file)
+            } finally {
+                file.delete()
+            }
+        }
+        Best50ExportAction.Share -> context.startActivity(Best50ImageShare.chooserIntent(context, file))
+    }
 }
 
 private fun ratingColor(rating: Int): Color = when {

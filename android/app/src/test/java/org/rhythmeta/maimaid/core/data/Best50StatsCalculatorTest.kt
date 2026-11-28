@@ -8,6 +8,20 @@ import org.junit.Test
 
 class Best50StatsCalculatorTest {
     @Test
+    fun `averages resolved chart constants including entries without dx data`() {
+        val entries = listOf(
+            entry(achievement = 100.0, dxScore = 0, maxDxScore = 3_000).copy(level = 13.5),
+            entry(achievement = 99.0, dxScore = 2_800, maxDxScore = 3_000).copy(level = 14.2),
+            entry(achievement = 98.0, dxScore = 2_700, maxDxScore = 3_000).copy(level = 14.8),
+        )
+
+        val stats = requireNotNull(Best50StatsCalculator.calculate(entries))
+
+        assertEquals((13.5 + 14.2 + 14.8) / 3, stats.averageConstant, 0.000001)
+        assertEquals(14.8, requireNotNull(Best50StatsCalculator.calculate(entries.takeLast(1))).averageConstant, 0.000001)
+    }
+
+    @Test
     fun `averages every entry but only counts recorded dx scores`() {
         val stats = Best50StatsCalculator.calculate(
             listOf(

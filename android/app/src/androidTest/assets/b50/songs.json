@@ -1,0 +1,472 @@
+[
+  {
+    "title": "メズマライザー",
+    "isNew": true,
+    "image": "cover-0.jpg",
+    "charts": [
+      {
+        "id": 11838,
+        "type": "dx",
+        "difficulty": "basic",
+        "level": 3,
+        "displayLevel": "3",
+        "notes": 217
+      },
+      {
+        "id": 11838,
+        "type": "dx",
+        "difficulty": "advanced",
+        "level": 7.2,
+        "displayLevel": "7",
+        "notes": 412
+      },
+      {
+        "id": 11838,
+        "type": "dx",
+        "difficulty": "expert",
+        "level": 10.5,
+        "displayLevel": "10",
+        "notes": 524
+      },
+      {
+        "id": 11838,
+        "type": "dx",
+        "difficulty": "master",
+        "level": 11.9,
+        "displayLevel": "11+",
+        "notes": 675
+      },
+      {
+        "id": 11838,
+        "type": "dx",
+        "difficulty": "remaster",
+        "level": 13.8,
+        "displayLevel": "13+",
+        "notes": 1000
+      }
+    ]
+  },
+  {
+    "title": "Xaleid◆scopiX",
+    "isNew": true,
+    "image": "cover-1.jpg",
+    "charts": [
+      {
+        "id": 11820,
+        "type": "dx",
+        "difficulty": "basic",
+        "level": 7.9,
+        "displayLevel": "7+",
+        "notes": 600
+      },
+      {
+        "id": 11820,
+        "type": "dx",
+        "difficulty": "advanced",
+        "level": 11,
+        "displayLevel": "11",
+        "notes": 1000
+      },
+      {
+        "id": 11820,
+        "type": "dx",
+        "difficulty": "expert",
+        "level": 13.7,
+        "displayLevel": "13+",
+        "notes": 1357
+      },
+      {
+        "id": 11820,
+        "type": "dx",
+        "difficulty": "master",
+        "level": 14.9,
+        "displayLevel": "14+",
+        "notes": 2181
+      },
+      {
+        "id": 11820,
+        "type": "dx",
+        "difficulty": "remaster",
+        "level": 15,
+        "displayLevel": "15",
+        "notes": 2222
+      }
+    ]
+  },
+  {
+    "title": "うぇいびー",
+    "isNew": true,
+    "image": "cover-2.jpg",
+    "charts": [
+      {
+        "id": 11867,
+        "type": "dx",
+        "difficulty": "basic",
+        "level": 3,
+        "displayLevel": "3",
+        "notes": 225
+      },
+      {
+        "id": 11867,
+        "type": "dx",
+        "difficulty": "advanced",
+        "level": 7.8,
+        "displayLevel": "7+",
+        "notes": 400
+      },
+      {
+        "id": 11867,
+        "type": "dx",
+        "difficulty": "expert",
+        "level": 10.4,
+        "displayLevel": "10",
+        "notes": 545
+      },
+      {
+        "id": 11867,
+        "type": "dx",
+        "difficulty": "master",
+        "level": 13,
+        "displayLevel": "13",
+        "notes": 839
+      },
+      {
+        "id": 11867,
+        "type": "dx",
+        "difficulty": "remaster",
+        "level": 13.7,
+        "displayLevel": "13+",
+        "notes": 935
+      }
+    ]
+  },
+  {
+    "title": "PANDORA PARADOXXX",
+    "isNew": false,
+    "image": "cover-3.jpg",
+    "charts": [
+      {
+        "id": 834,
+        "type": "std",
+        "difficulty": "basic",
+        "level": 7.7,
+        "displayLevel": "7+",
+        "notes": 307
+      },
+      {
+        "id": 834,
+        "type": "std",
+        "difficulty": "advanced",
+        "level": 11.5,
+        "displayLevel": "11",
+        "notes": 568
+      },
+      {
+        "id": 834,
+        "type": "std",
+        "difficulty": "expert",
+        "level": 13.9,
+        "displayLevel": "13+",
+        "notes": 855
+      },
+      {
+        "id": 834,
+        "type": "std",
+        "difficulty": "master",
+        "level": 14.9,
+        "displayLevel": "14+",
+        "notes": 1309
+      },
+      {
+        "id": 834,
+        "type": "std",
+        "difficulty": "remaster",
+        "level": 15,
+        "displayLevel": "15",
+        "notes": 1342
+      }
+    ]
+  },
+  {
+    "title": "系ぎて",
+    "isNew": false,
+    "image": "cover-4.jpg",
+    "charts": [
+      {
+        "id": 11663,
+        "type": "dx",
+        "difficulty": "basic",
+        "level": 7,
+        "displayLevel": "7",
+        "notes": 344
+      },
+      {
+        "id": 11663,
+        "type": "dx",
+        "difficulty": "advanced",
+        "level": 10.5,
+        "displayLevel": "10",
+        "notes": 539
+      },
+      {
+        "id": 11663,
+        "type": "dx",
+        "difficulty": "expert",
+        "level": 13.8,
+        "displayLevel": "13+",
+        "notes": 742
+      },
+      {
+        "id": 11663,
+        "type": "dx",
+        "difficulty": "master",
+        "level": 14.7,
+        "displayLevel": "14+",
+        "notes": 1200
+      },
+      {
+        "id": 11663,
+        "type": "dx",
+        "difficulty": "remaster",
+        "level": 15,
+        "displayLevel": "15",
+        "notes": 1400
+      }
+    ]
+  },
+  {
+    "title": "MAXRAGE",
+    "isNew": false,
+    "image": "cover-5.jpg",
+    "charts": [
+      {
+        "id": 11004,
+        "type": "dx",
+        "difficulty": "basic",
+        "level": 5,
+        "displayLevel": "5",
+        "notes": 186
+      },
+      {
+        "id": 11004,
+        "type": "dx",
+        "difficulty": "advanced",
+        "level": 7.8,
+        "displayLevel": "7+",
+        "notes": 363
+      },
+      {
+        "id": 11004,
+        "type": "dx",
+        "difficulty": "expert",
+        "level": 11.4,
+        "displayLevel": "11",
+        "notes": 673
+      },
+      {
+        "id": 11004,
+        "type": "dx",
+        "difficulty": "master",
+        "level": 13.8,
+        "displayLevel": "13+",
+        "notes": 938
+      },
+      {
+        "id": 11004,
+        "type": "dx",
+        "difficulty": "remaster",
+        "level": 14.2,
+        "displayLevel": "14",
+        "notes": 965
+      }
+    ]
+  },
+  {
+    "title": "QZKago Requiem",
+    "isNew": false,
+    "image": "cover-6.jpg",
+    "charts": [
+      {
+        "id": 799,
+        "type": "std",
+        "difficulty": "basic",
+        "level": 7,
+        "displayLevel": "7",
+        "notes": 306
+      },
+      {
+        "id": 799,
+        "type": "std",
+        "difficulty": "advanced",
+        "level": 11.3,
+        "displayLevel": "11",
+        "notes": 593
+      },
+      {
+        "id": 799,
+        "type": "std",
+        "difficulty": "expert",
+        "level": 13,
+        "displayLevel": "13",
+        "notes": 731
+      },
+      {
+        "id": 799,
+        "type": "std",
+        "difficulty": "master",
+        "level": 14.8,
+        "displayLevel": "14+",
+        "notes": 1105
+      },
+      {
+        "id": 799,
+        "type": "std",
+        "difficulty": "remaster",
+        "level": 14.9,
+        "displayLevel": "14+",
+        "notes": 1181
+      }
+    ]
+  },
+  {
+    "title": "脳漿炸裂ガール",
+    "isNew": false,
+    "image": "cover-7.jpg",
+    "charts": [
+      {
+        "id": 10191,
+        "type": "dx",
+        "difficulty": "basic",
+        "level": 4,
+        "displayLevel": "4",
+        "notes": 137
+      },
+      {
+        "id": 10191,
+        "type": "dx",
+        "difficulty": "advanced",
+        "level": 6,
+        "displayLevel": "6",
+        "notes": 256
+      },
+      {
+        "id": 10191,
+        "type": "dx",
+        "difficulty": "expert",
+        "level": 11.3,
+        "displayLevel": "11",
+        "notes": 428
+      },
+      {
+        "id": 10191,
+        "type": "dx",
+        "difficulty": "master",
+        "level": 12.9,
+        "displayLevel": "12+",
+        "notes": 665
+      },
+      {
+        "id": 191,
+        "type": "std",
+        "difficulty": "basic",
+        "level": 5,
+        "displayLevel": "5",
+        "notes": 130
+      }
+    ]
+  },
+  {
+    "title": "Calamity Fortune",
+    "isNew": false,
+    "image": "cover-8.jpg",
+    "charts": [
+      {
+        "id": 10641,
+        "type": "dx",
+        "difficulty": "basic",
+        "level": 4,
+        "displayLevel": "4",
+        "notes": 186
+      },
+      {
+        "id": 10641,
+        "type": "dx",
+        "difficulty": "advanced",
+        "level": 8.5,
+        "displayLevel": "8",
+        "notes": 413
+      },
+      {
+        "id": 10641,
+        "type": "dx",
+        "difficulty": "expert",
+        "level": 11.4,
+        "displayLevel": "11",
+        "notes": 558
+      },
+      {
+        "id": 10641,
+        "type": "dx",
+        "difficulty": "master",
+        "level": 13.6,
+        "displayLevel": "13+",
+        "notes": 935
+      },
+      {
+        "id": 641,
+        "type": "std",
+        "difficulty": "basic",
+        "level": 7,
+        "displayLevel": "7",
+        "notes": 323
+      }
+    ]
+  },
+  {
+    "title": "VIIIbit Explorer",
+    "isNew": false,
+    "image": "cover-9.jpg",
+    "charts": [
+      {
+        "id": 11235,
+        "type": "dx",
+        "difficulty": "basic",
+        "level": 6,
+        "displayLevel": "6",
+        "notes": 255
+      },
+      {
+        "id": 11235,
+        "type": "dx",
+        "difficulty": "advanced",
+        "level": 8.5,
+        "displayLevel": "8",
+        "notes": 424
+      },
+      {
+        "id": 11235,
+        "type": "dx",
+        "difficulty": "expert",
+        "level": 13,
+        "displayLevel": "13",
+        "notes": 825
+      },
+      {
+        "id": 11235,
+        "type": "dx",
+        "difficulty": "master",
+        "level": 14.7,
+        "displayLevel": "14+",
+        "notes": 999
+      },
+      {
+        "id": 1235,
+        "type": "std",
+        "difficulty": "basic",
+        "level": 6,
+        "displayLevel": "6",
+        "notes": 227
+      }
+    ]
+  }
+]

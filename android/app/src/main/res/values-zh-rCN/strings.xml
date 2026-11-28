@@ -400,6 +400,10 @@
 	<string name="best50_new">新曲 · B15 %1$d</string>
 	<string name="best50_old">旧曲 · B35 %1$d</string>
 	<string name="best50_export">导出图片</string>
+	<string name="best50_save_to_gallery">保存到相册</string>
+	<string name="best50_exporting">正在导出图片…</string>
+	<string name="best50_saved_to_gallery">图片已保存到相册</string>
+	<string name="best50_export_failed">导出图片失败</string>
 	<string name="best50_rating">DX Rating</string>
 	<string name="best50_stats_average">平均达成率</string>
 	<string name="best50_stats_dx">DX 分数达成率</string>
@@ -430,6 +434,13 @@
 	<string name="best50_base">定数 %1$.1f</string>
 	<string name="best50_export_section_rating">Rating: %1$d</string>
 	<string name="best50_export_watermark">由 maimaid 生成</string>
+	<string name="best50_export_new_title">新曲</string>
+	<string name="best50_export_old_title">旧曲</string>
+	<string name="best50_export_rank_distribution">RANK 分布</string>
+	<string name="best50_export_dx_star_distribution">DX 星级分布</string>
+	<string name="best50_export_unrecorded">未记录</string>
+	<string name="best50_export_no_scores">暂无成绩</string>
+	<string name="best50_export_empty_description">调整收录数量或记录成绩，生成你的 Best。</string>
 	<string name="recommendation_section_new">新曲推荐</string>
 	<string name="recommendation_section_old">旧曲推荐</string>
 	<string name="recommendation_loading">正在分析数据…</string>

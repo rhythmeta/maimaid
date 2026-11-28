@@ -1,11 +1,12 @@
 package org.rhythmeta.maimaid.core.data
 
-/** Aggregate achievement / DX-score metrics for a Best 50 bucket. */
+/** Aggregate chart-constant, achievement and DX-score metrics for a Best 50 bucket. */
 data class Best50SummaryStats(
     val averageAchievement: Double,
     val dxAchievement: Double,
     val dxStars: Int,
     val hasDxData: Boolean,
+    val averageConstant: Double,
 )
 
 object Best50StatsCalculator {
@@ -26,6 +27,7 @@ object Best50StatsCalculator {
             dxAchievement = averageDx * 100.0,
             dxStars = if (dxEntries.isEmpty()) 0 else ScoreRules.dxStarsForRate(averageDx),
             hasDxData = dxEntries.isNotEmpty(),
+            averageConstant = entries.sumOf(RatingUtils.Entry::level) / entries.size,
         )
     }
 }

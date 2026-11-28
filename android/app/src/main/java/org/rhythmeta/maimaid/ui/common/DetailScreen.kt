@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.rhythmeta.maimaid.BuildConfig
 import org.rhythmeta.maimaid.R
+import org.rhythmeta.maimaid.ui.best.Best50ExportAction
 import org.rhythmeta.maimaid.core.AppContainer
 import org.rhythmeta.maimaid.core.data.StaticManifest
 import org.rhythmeta.maimaid.core.data.CatalogSyncStatus
@@ -112,7 +113,7 @@ internal fun DetailScreen(
     showScoreQueryFilter: Boolean,
     showConstantTableFilter: Boolean = false,
     profileCreateRequested: Boolean,
-    bestTableExportRequested: Boolean,
+    bestTableExportAction: Best50ExportAction?,
     bestTableFilterRequested: Boolean = false,
     bestTableSelectedPage: Int = 0,
     chartPreviewShareFormat: ChartPackageFormat? = null,
@@ -286,7 +287,7 @@ internal fun DetailScreen(
             versions = state.gameVersions,
             categories = state.songCategories,
             contentTopPadding = songContentTopPadding,
-            exportRequested = bestTableExportRequested,
+            exportAction = bestTableExportAction,
             onExportRequestHandled = onBestTableExportRequestHandled,
             filterRequested = bestTableFilterRequested,
             onFilterRequestHandled = onBestTableFilterRequestHandled,

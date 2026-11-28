@@ -97,6 +97,8 @@ import org.rhythmeta.maimaid.ui.catalog.SongCoverSource
 import org.rhythmeta.maimaid.ui.catalog.SongNavigationHost
 import org.rhythmeta.maimaid.ui.best.BestTableNewPage
 import org.rhythmeta.maimaid.ui.best.BestTablePageSwitcher
+import org.rhythmeta.maimaid.ui.best.Best50ExportAction
+import org.rhythmeta.maimaid.ui.best.Best50ExportMenu
 import org.rhythmeta.maimaid.ui.community.CommunityAliasCandidatesPage
 import org.rhythmeta.maimaid.ui.community.CommunityAliasPageSwitcher
 import org.rhythmeta.maimaid.ui.common.DetailScreen
@@ -275,7 +277,8 @@ fun MaimaidApp(
     var showConstantTableFilter by rememberSaveable { mutableStateOf(false) }
     var showHomeProfileEditor by rememberSaveable { mutableStateOf(false) }
     var profileCreateRequested by rememberSaveable { mutableStateOf(false) }
-    var bestTableExportRequested by rememberSaveable { mutableStateOf(false) }
+    // One-shot exports must not replay a gallery save after the Activity is recreated.
+    var bestTableExportAction by remember { mutableStateOf<Best50ExportAction?>(null) }
     var bestTableFilterRequested by rememberSaveable { mutableStateOf(false) }
     var bestTableFilterActive by rememberSaveable { mutableStateOf(false) }
     var bestTableSelectedPage by rememberSaveable { mutableIntStateOf(BestTableNewPage) }
@@ -1036,12 +1039,10 @@ fun MaimaidApp(
                                 },
                             )
                         }
-                        IconButton(onClick = { bestTableExportRequested = true }) {
-                            Icon(
-                                imageVector = Icons.Rounded.IosShare,
-                                contentDescription = stringResource(R.string.best50_export),
-                            )
-                        }
+                        Best50ExportMenu(
+                            exporting = bestTableExportAction != null,
+                            onActionSelected = { bestTableExportAction = it },
+                        )
                     }
                     AppDetail.RandomSong -> {
                         IconButton(onClick = { randomSongFilterRequested = true }) {
@@ -1244,7 +1245,7 @@ fun MaimaidApp(
                     showScoreQueryFilter = showScoreQueryFilter,
                     showConstantTableFilter = showConstantTableFilter,
                     profileCreateRequested = profileCreateRequested,
-                    bestTableExportRequested = bestTableExportRequested,
+                    bestTableExportAction = bestTableExportAction,
                     bestTableFilterRequested = bestTableFilterRequested,
                     bestTableSelectedPage = bestTableSelectedPage,
                     chartPreviewShareFormat = chartPreviewShareFormat,
@@ -1252,7 +1253,7 @@ fun MaimaidApp(
                     randomSongFilterRequested = randomSongFilterRequested,
                     randomSongSessionState = randomSongSessionState,
                     onProfileCreateRequestHandled = { profileCreateRequested = false },
-                    onBestTableExportRequestHandled = { bestTableExportRequested = false },
+                    onBestTableExportRequestHandled = { bestTableExportAction = null },
                     onBestTableFilterRequestHandled = { bestTableFilterRequested = false },
                     onBestTableFilterActiveChanged = { bestTableFilterActive = it },
                     onChartPreviewShareHandled = { chartPreviewShareFormat = null },
