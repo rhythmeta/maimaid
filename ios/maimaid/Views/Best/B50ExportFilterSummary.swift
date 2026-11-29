@@ -87,6 +87,7 @@ enum B50ExportFilterSummary {
             Group(key: "difficulty", values: values(
                 filters.selectedDifficulties, order: difficultyOrder, transform: difficulty
             )),
+            Group(key: "level", values: filters.hasLevelRangeFilter ? [Value(text: levelRange(filters))] : []),
             Group(key: "genre", values: values(filters.selectedCategories) { Value(text: $0) }),
             Group(key: "type", values: values(filters.selectedTypes, order: ["DX", "STD"]) {
                 Value(text: ["standard", "std"].contains($0.lowercased()) ? "STD" : $0.uppercased())
@@ -117,6 +118,12 @@ enum B50ExportFilterSummary {
                 let secondIndex = order.firstIndex(of: second.text) ?? .max
                 return firstIndex == secondIndex ? first.text < second.text : firstIndex < secondIndex
             }
+    }
+
+    private static func levelRange(_ filters: BestTableFilterSettings) -> String {
+        let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(1))
+            .grouping(.never).locale(Locale(identifier: "en_US_POSIX"))
+        return "\(filters.minLevel.formatted(format)) – \(filters.maxLevel.formatted(format))"
     }
 
     private static func difficulty(_ value: String) -> Value {
@@ -255,7 +262,7 @@ enum B50ExportFilterSummary {
     private static let contentWidth = right - left
     private static let lineHeight: CGFloat = 22
     private static let groupGap: CGFloat = 25
-    private static let chartKeys: Set<String> = ["difficulty", "genre", "type"]
+    private static let chartKeys: Set<String> = ["difficulty", "level", "genre", "type"]
     private static let difficultyOrder = ["Basic", "Advanced", "Expert", "Master", "Re:Master"]
     private static let rankOrder = ["SSS+", "SSS", "SS+", "SS", "S+", "S", "AAA", "AA", "A", "BBB", "BB", "B", "C", "D"]
 }

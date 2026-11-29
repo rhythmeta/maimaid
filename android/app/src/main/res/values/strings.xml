@@ -463,6 +463,7 @@
 	<string name="best50_export_constant_fitted">Fitted constants</string>
 	<string name="best50_export_constant_version">Version constants</string>
 	<string name="best50_export_filter_difficulty">Difficulty</string>
+	<string name="best50_export_filter_level">Constant</string>
 	<string name="best50_export_filter_category">Category</string>
 	<string name="best50_export_filter_type">Type</string>
 	<string name="best50_export_filter_rank">Rank</string>

@@ -12,7 +12,8 @@ struct B50ExportFilterRenderTests {
     @Test("Filtered exports keep neutral separators and colored values in both themes", arguments: [false, true])
     func rendersNeutralSeparators(dark: Bool) throws {
         let filters = BestTableFilterSettings(
-            selectedDifficulties: ["basic", "master"], selectedFC: ["AP", "FC"], selectedFS: ["FDX", "FS"]
+            selectedDifficulties: ["basic", "master"], minLevel: 13.7, maxLevel: 14.5,
+            selectedFC: ["AP", "FC"], selectedFS: ["FDX", "FS"]
         )
         let document = document(filters: filters)
         let summary = try #require(document.filterSummary)
@@ -20,6 +21,7 @@ struct B50ExportFilterRenderTests {
         #expect(image.width == 3840)
         #expect(image.height == Int((document.height * scale).rounded()))
         #expect(summary.backgroundBottom == 292)
+        #expect(summary.texts.contains { $0.text == "13.7 – 14.5" && $0.tone == .primary })
         let background = dark ? B50ExportTestPixel(17, 19, 22) : B50ExportTestPixel(246, 246, 246)
         let card = dark ? B50ExportTestPixel(29, 32, 38) : B50ExportTestPixel(255, 255, 255)
         let primary = dark ? B50ExportTestPixel(238, 240, 242) : B50ExportTestPixel(41, 41, 41)
@@ -56,7 +58,8 @@ struct B50ExportFilterRenderTests {
         let document = document(filters: denseFilters(), locale: locale)
         let summary = try #require(document.filterSummary)
         #expect(document.labels.filterTitle == title)
-        #expect(summary.texts.filter { $0.size == 9.5 }.count == 7)
+        #expect(summary.texts.filter { $0.size == 9.5 }.count == 8)
+        #expect(summary.texts.contains { $0.text == "13.7 – 14.5" })
         #expect(summary.backgroundBottom >= 314)
         #expect(document.sectionTop == summary.backgroundBottom + 24)
         let image = try render(filters: denseFilters(), locale: locale)
@@ -108,6 +111,7 @@ struct B50ExportFilterRenderTests {
     private func denseFilters() -> BestTableFilterSettings {
         BestTableFilterSettings(
             selectedDifficulties: ["basic", "advanced", "expert", "master", "remaster"],
+            minLevel: 13.7, maxLevel: 14.5,
             selectedCategories: ["POPS＆アニメ", "niconico＆ボーカロイド", "東方Project", "ゲーム＆バラエティ", "maimai"],
             selectedTypes: ["dx", "std"],
             selectedRanks: ["SSS+", "SSS", "SS+", "SS", "S+", "S", "AAA", "AA", "A", "BBB", "BB", "B", "C", "D"],

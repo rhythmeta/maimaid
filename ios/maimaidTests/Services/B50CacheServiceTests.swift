@@ -20,6 +20,39 @@ struct B50CacheServiceTests {
         #expect(cache.b50Result.b35.map(\.diff) == ["master"])
     }
 
+    @Test("Changing constant bounds invalidates cached selections")
+    func levelRangeChanges() async throws {
+        let fixture = try B50CacheTestFixture()
+        let cache = B50CacheService()
+        cache.updateSongs(fixture.songs)
+        var filters = BestTableFilterSettings(selectedDifficulties: ["master", "expert"])
+
+        #expect(await fixture.calculate(cache, filters: filters))
+        #expect(cache.b50Result.b35.map(\.diff) == ["master"])
+        filters.maxLevel = 14
+        #expect(await fixture.calculate(cache, filters: filters))
+        #expect(cache.b50Result.b35.map(\.diff) == ["expert"])
+        #expect(await fixture.calculate(cache, filters: filters) == false)
+        filters.minLevel = 13.5
+        #expect(await fixture.calculate(cache, filters: filters))
+        #expect(cache.b50Result.b35.isEmpty)
+    }
+
+    @Test("The constant range uses the currently selected calculation mode")
+    func levelRangeUsesCalculationMode() async throws {
+        let fixture = try B50CacheTestFixture()
+        let cache = B50CacheService()
+        cache.updateSongs(fixture.songs)
+        let sheet = try #require(fixture.songs.first { $0.songIdentifier == "expert" }?.sheets.first)
+        sheet.multiverInternalLevelValue = ["PRiSM PLUS": 14]
+        let filters = BestTableFilterSettings(selectedDifficulties: ["expert"], minLevel: 13.5, maxLevel: 14.5)
+
+        #expect(await fixture.calculate(cache, filters: filters, constantMode: .server))
+        #expect(cache.b50Result.b35.isEmpty)
+        #expect(await fixture.calculate(cache, filters: filters, constantMode: .version))
+        #expect(cache.b50Result.b35.map(\.level) == [14])
+    }
+
     @Test("FC and FS updates invalidate a filter result without changing achievement or DX score")
     func statusOnlyChanges() async throws {
         let fixture = try B50CacheTestFixture()
@@ -66,14 +99,15 @@ struct B50CacheServiceTests {
         cache.updateSongs(fixture.songs)
 
         #expect(await fixture.calculate(
-            cache, filters: BestTableFilterSettings(selectedDifficulties: ["basic"]), theoretical: true
+            cache, filters: BestTableFilterSettings(selectedDifficulties: ["basic"], minLevel: 1, maxLevel: 2),
+            theoretical: true
         ))
         #expect(cache.b50Result.b35.map(\.diff) == ["master", "expert"])
         #expect(cache.b50Result.b35.allSatisfy { $0.achievement == 101 && $0.fc == "app" })
         fixture.profile.b35Count = 99
         fixture.expertScore.rate = 90
         #expect(await fixture.calculate(
-            cache, filters: BestTableFilterSettings(selectedDifficulties: ["expert"]),
+            cache, filters: BestTableFilterSettings(selectedDifficulties: ["expert"], minLevel: 14, maxLevel: 14),
             theoretical: true, constantMode: .fitted
         ) == false)
     }

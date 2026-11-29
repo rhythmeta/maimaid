@@ -10,6 +10,39 @@ import org.rhythmeta.maimaid.core.data.Best50FilterSettings
 
 class Best50ExportFilterSummaryTest {
     @Test
+    fun `active constant range is shown after difficulty with one decimal place`() {
+        val layout = layout(Best50ExportConfiguration(filters = Best50FilterSettings(
+            selectedDifficulties = setOf("master"), minLevel = 13.7, maxLevel = 14.0,
+        )))
+
+        assertEquals("13.7 – 14.0", valueText(layout, "level"))
+        assertEquals(
+            listOf(labels.groupLabels.getValue("difficulty"), labels.groupLabels.getValue("level")),
+            layout.texts.filter { it.size == 9.5f }.map { it.text },
+        )
+        assertInsideContent(layout)
+    }
+
+    @Test
+    fun `default dormant and theoretical ranges do not appear in the annotation`() {
+        listOf(
+            Best50ExportConfiguration(filters = Best50FilterSettings(selectedDifficulties = setOf("master"))),
+            Best50ExportConfiguration(filters = Best50FilterSettings(minLevel = 13.7, maxLevel = 14.0),
+                constantMode = Best50ConstantMode.Fitted),
+            Best50ExportConfiguration(theoretical = true, filters = Best50FilterSettings(
+                selectedDifficulties = setOf("master"), minLevel = 13.7, maxLevel = 14.0,
+            )),
+        ).forEach { configuration ->
+            val summary = layout(configuration)
+            assertFalse(summary.texts.any { it.text == labels.groupLabels.getValue("level") })
+        }
+        assertNull(Best50ExportFilterSummary.layout(
+            Best50ExportConfiguration(filters = Best50FilterSettings(minLevel = 13.7, maxLevel = 14.0)),
+            labels, ::measure,
+        ))
+    }
+
+    @Test
     fun `default calculation without filters leaves the original layout unchanged`() {
         assertNull(Best50ExportFilterSummary.layout(Best50ExportConfiguration(), labels, ::measure))
     }
@@ -243,6 +276,6 @@ class Best50ExportFilterSummaryTest {
         defaultConstant = "Default constants",
         fittedConstant = "Fitted constants",
         versionConstant = "Version constants",
-        groupLabels = groupKeys.associateWith { "group:$it" },
+        groupLabels = (groupKeys + "level").associateWith { "group:$it" },
     )
 }

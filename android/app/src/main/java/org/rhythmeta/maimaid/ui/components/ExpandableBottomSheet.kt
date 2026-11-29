@@ -86,6 +86,7 @@ import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.RangeSlider
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -413,7 +414,7 @@ private fun ConfigurePlatformDialog(handle: DialogWindowHandle) {
 
 /**
  * Best 50 options sheet: theoretical mode, game version, capacity, calculation constants, and the
- * quick filters that narrow the rendered list (difficulty, category, chart type, rank, FC, and FS).
+ * quick filters applied before selection (difficulty, constant range, category, type, rank, FC, FS).
  * Theoretical mode keeps only the version and version-constant controls because the list is a
  * synthetic maximum instead of the player's scores.
  */
@@ -568,7 +569,54 @@ internal fun BestTableSettingsSheet(
                                 )
                             }
                         }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.catalog_filter_level_range),
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                text = "${filterSettings.minLevel} - ${filterSettings.maxLevel}",
+                                style = MiuixTheme.textStyles.body1,
+                                color = if (filterSettings.selectedDifficulties.isEmpty()) {
+                                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                } else {
+                                    MiuixTheme.colorScheme.primary
+                                },
+                            )
+                        }
+                        RangeSlider(
+                            value = filterSettings.minLevel.toFloat()..filterSettings.maxLevel.toFloat(),
+                            onValueChange = { range ->
+                                onFilterSettingsChange(
+                                    filterSettings.copy(
+                                        minLevel = (range.start * 10f).roundToInt() / 10.0,
+                                        maxLevel = (range.endInclusive * 10f).roundToInt() / 10.0,
+                                    ),
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = filterSettings.selectedDifficulties.isNotEmpty(),
+                            valueRange = 1f..15f,
+                            steps = 139,
+                        )
                     }
+                    Text(
+                        text = stringResource(R.string.catalog_filter_level_range_hint),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                    )
                 }
                 item {
                     BestTableSettingSection(title = stringResource(R.string.catalog_filter_category)) {

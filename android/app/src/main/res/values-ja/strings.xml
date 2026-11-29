@@ -448,6 +448,7 @@
 	<string name="best50_export_constant_fitted">フィッティング定数</string>
 	<string name="best50_export_constant_version">バージョン定数</string>
 	<string name="best50_export_filter_difficulty">難易度</string>
+	<string name="best50_export_filter_level">定数</string>
 	<string name="best50_export_filter_category">カテゴリ</string>
 	<string name="best50_export_filter_type">タイプ</string>
 	<string name="best50_export_filter_rank">ランク</string>

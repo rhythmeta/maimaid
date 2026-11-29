@@ -2,13 +2,24 @@ package org.rhythmeta.maimaid.ui.best
 
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.rhythmeta.maimaid.core.data.RatingUtils
 import org.rhythmeta.maimaid.core.data.Best50FilterSettings
 import org.rhythmeta.maimaid.core.data.filteredBy
 
 class BestTableFilterTest {
+    @Test
+    fun `selected difficulty applies the full default range as in catalog`() {
+        val entries = listOf(0.99, 1.0, 15.0, 15.01).map { level -> entry("$level", level = level) }
+
+        val filtered = entries.filteredBy(Best50FilterSettings(selectedDifficulties = setOf("master")))
+
+        assertEquals(listOf(1.0, 15.0), filtered.map { it.level })
+    }
+
     @Test
     fun `empty settings keep every entry`() {
         val entries = listOf(entry("a"), entry("b"))
@@ -136,6 +147,48 @@ class BestTableFilterTest {
     }
 
     @Test
+    fun `saved filters without range retain default bounds and narrowed range round trips`() {
+        val legacy = Json.decodeFromString<Best50FilterSettings>(
+            """{"selectedDifficulties":["master"],"selectedDxStars":[5]}""",
+        )
+        assertEquals(1.0, legacy.minLevel, 0.0)
+        assertEquals(15.0, legacy.maxLevel, 0.0)
+        assertFalse(legacy.hasLevelRangeFilter)
+
+        val narrowed = legacy.copy(minLevel = 13.7, maxLevel = 14.4)
+        assertTrue(narrowed.hasLevelRangeFilter)
+        assertEquals(narrowed, Json.decodeFromString<Best50FilterSettings>(Json.encodeToString(narrowed)))
+    }
+
+    @Test
+    fun `constant range includes both endpoints and accepts an equal bound`() {
+        val entries = listOf(13.6, 13.7, 14.0, 14.4, 14.49, 14.5).map { level ->
+            entry(level.toString(), level = level)
+        }
+        val filters = Best50FilterSettings(
+            selectedDifficulties = setOf("master"), minLevel = 13.7, maxLevel = 14.4,
+        )
+
+        assertEquals(listOf("13.7", "14.0", "14.4"), entries.filteredBy(filters).map { it.sheetKey })
+        assertEquals(listOf("13.7"), entries.filteredBy(filters.copy(maxLevel = 13.7)).map { it.sheetKey })
+    }
+
+    @Test
+    fun `clearing difficulty selection preserves dormant bounds without restricting any result`() {
+        val entries = listOf(entry("low", level = 3.0), entry("high", level = 14.49))
+        val dormant = Best50FilterSettings(minLevel = 13.7, maxLevel = 14.4)
+
+        assertTrue(dormant.isEmpty)
+        assertFalse(dormant.hasLevelRangeFilter)
+        assertSame(entries, entries.filteredBy(dormant))
+        assertEquals(entries, entries.filteredBy(dormant.copy(selectedRanks = setOf("SSS+"))))
+        assertEquals(
+            dormant,
+            Json.decodeFromString<Best50FilterSettings>(Json.encodeToString(dormant)),
+        )
+    }
+
+    @Test
     fun `entries keep all selected dimensions`() {
         val entries = listOf(
             entry("match", difficulty = "master", category = "maimai", type = "dx"),
@@ -169,6 +222,7 @@ class BestTableFilterTest {
         fs: String? = "fsdp",
         dxScore: Int = 3000,
         maxDxScore: Int = 3000,
+        level: Double = 15.0,
     ) = RatingUtils.Entry(
         sheetKey = sheetKey,
         songIdentifier = sheetKey,
@@ -177,7 +231,7 @@ class BestTableFilterTest {
         imageName = "",
         achievement = achievement,
         rating = 300,
-        level = 15.0,
+        level = level,
         difficulty = difficulty,
         type = type,
         dxScore = dxScore,

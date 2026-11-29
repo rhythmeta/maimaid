@@ -25,6 +25,7 @@ struct Best50FilterCalculationTests {
 
     @Test("Every filter dimension applies before the capacity limit", arguments: [
         BestTableFilterSettings(selectedDifficulties: ["expert"]),
+        BestTableFilterSettings(selectedDifficulties: ["master", "expert"], minLevel: 14, maxLevel: 14),
         BestTableFilterSettings(selectedCategories: ["niconico"]),
         BestTableFilterSettings(selectedTypes: ["std"]),
         BestTableFilterSettings(selectedRanks: ["SS+"]),
@@ -51,6 +52,17 @@ struct Best50FilterCalculationTests {
     func noFilters() async {
         let result = await RatingUtils.calculateB50(
             input: input(), b35Count: 1, b15Count: 1, latestVersion: "PRiSM PLUS"
+        )
+
+        #expect(result.b35.map(\.songIdentifier) == ["old-unmatched"])
+        #expect(result.b15.map(\.songIdentifier) == ["new-unmatched"])
+    }
+
+    @Test("Constant bounds do not restrict candidates when no difficulty is selected")
+    func dormantLevelRange() async {
+        let result = await RatingUtils.calculateB50(
+            input: input(), b35Count: 1, b15Count: 1, latestVersion: "PRiSM PLUS",
+            filters: BestTableFilterSettings(minLevel: 13, maxLevel: 14)
         )
 
         #expect(result.b35.map(\.songIdentifier) == ["old-unmatched"])

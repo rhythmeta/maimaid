@@ -269,7 +269,7 @@ struct RangeSlider: View {
                             .onChanged { value in
                                 let relativeX = Double(value.location.x / totalWidth)
                                 let newValue = range.lowerBound + relativeX * rangeSpan
-                                let steppedValue = (newValue / step).rounded() * step
+                                let steppedValue = Self.snappedValue(newValue, step: step)
                                 let clampedValue = Swift.min(
                                     Swift.max(range.lowerBound, steppedValue), range.upperBound)
 
@@ -305,6 +305,12 @@ struct RangeSlider: View {
             }
         }
         .frame(height: 24)
+    }
+
+    /// Divide by decimal ticks so values such as 13.7 match stored chart constants exactly.
+    static func snappedValue(_ value: Double, step: Double) -> Double {
+        let ticksPerUnit = 1 / step
+        return (value * ticksPerUnit).rounded() / ticksPerUnit
     }
 }
 

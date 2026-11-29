@@ -331,6 +331,36 @@
         }
       }
     },
+    "best50ExportFilterLevel": {
+      "comment": "Constant range label in a Best 50 image export.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Constant"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定數"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定数"
+          }
+        }
+      }
+    },
     "best50ExportFilterRank": {
       "comment": "Filter summary label in a Best 50 image export.",
       "extractionState": "manual",

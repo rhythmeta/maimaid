@@ -117,6 +117,27 @@ class Best50ImageExporterTest {
     }
 
     @Test
+    fun rendersConstantRangeSummaryInBothThemes() = runBlocking {
+        listOf(false, true).forEach { dark ->
+            renderAndInspect(
+                name = if (dark) "constant-range-dark" else "constant-range-light",
+                entries = fixtureEntries(),
+                dark = dark,
+                expectedHeight = outputHeight(1792),
+                exportConfiguration = Best50ExportConfiguration(
+                    filters = Best50FilterSettings(
+                        selectedDifficulties = setOf("master", "remaster"),
+                        minLevel = 13.7, maxLevel = 14.5,
+                    ),
+                ),
+            ) { bitmap ->
+                assertSummaryGeometry(bitmap, dark, bandBottom = 292)
+                assertTrue("range text remains visible in the summary", bitmap.countTextPixels(Rect(58, 262, 550, 278), dark) > 100)
+            }
+        }
+    }
+
+    @Test
     fun rendersSimpleFilterSummaryInBothThemes() = runBlocking {
         listOf(false, true).forEach { dark ->
             renderAndInspect(

@@ -447,6 +447,7 @@
 	<string name="best50_export_constant_fitted">拟合定数</string>
 	<string name="best50_export_constant_version">版本定数</string>
 	<string name="best50_export_filter_difficulty">难度</string>
+	<string name="best50_export_filter_level">定数</string>
 	<string name="best50_export_filter_category">分类</string>
 	<string name="best50_export_filter_type">类型</string>
 	<string name="best50_export_filter_rank">评级</string>

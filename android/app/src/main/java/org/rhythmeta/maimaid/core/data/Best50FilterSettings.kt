@@ -16,7 +16,13 @@ data class Best50FilterSettings(
     val selectedDxStars: Set<Int> = emptySet(),
     val selectedFc: Set<String> = emptySet(),
     val selectedFs: Set<String> = emptySet(),
+    val minLevel: Double = 1.0,
+    val maxLevel: Double = 15.0,
 ) {
+    /** Bounds remain saved when difficulty selection is cleared, but no longer restrict results. */
+    val hasLevelRangeFilter: Boolean
+        get() = selectedDifficulties.isNotEmpty() && (minLevel > 1.0 || maxLevel < 15.0)
+
     val isEmpty: Boolean
         get() = selectedDifficulties.isEmpty() &&
             selectedCategories.isEmpty() &&

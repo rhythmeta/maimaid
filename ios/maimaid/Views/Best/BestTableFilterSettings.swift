@@ -2,6 +2,8 @@ import Foundation
 
 struct BestTableFilterSettings: Codable, Equatable, Sendable {
     var selectedDifficulties: Set<String> = []
+    var minLevel = 1.0
+    var maxLevel = 15.0
     var selectedCategories: Set<String> = []
     var selectedTypes: Set<String> = []
     var selectedRanks: Set<String> = []
@@ -19,11 +21,13 @@ struct BestTableFilterSettings: Codable, Equatable, Sendable {
             && selectedFS.isEmpty
     }
 
+    /// The range remains stored but dormant until a difficulty is selected.
+    var hasLevelRangeFilter: Bool {
+        !selectedDifficulties.isEmpty && (minLevel > 1 || maxLevel < 15)
+    }
+
     func matches(entry: RatingUtils.RatingEntry, songCategory: String?) -> Bool {
-        if !selectedDifficulties.isEmpty,
-           !selectedDifficulties.contains(entry.diff.lowercased()) {
-            return false
-        }
+        guard matchesDifficultyAndLevel(entry) else { return false }
 
         if !selectedCategories.isEmpty {
             guard let songCategory, selectedCategories.contains(songCategory) else { return false }
@@ -52,12 +56,20 @@ struct BestTableFilterSettings: Codable, Equatable, Sendable {
         return selectedDXStars.isEmpty
             || selectedDXStars.contains(RatingUtils.dxStars(dxScore: entry.dxScore, maxDxScore: entry.maxDxScore))
     }
+
+    private func matchesDifficultyAndLevel(_ entry: RatingUtils.RatingEntry) -> Bool {
+        selectedDifficulties.isEmpty || (
+            selectedDifficulties.contains(entry.diff.lowercased()) && entry.level >= minLevel && entry.level <= maxLevel
+        )
+    }
 }
 
 extension BestTableFilterSettings {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         selectedDifficulties = try container.decode(Set<String>.self, forKey: .selectedDifficulties)
+        minLevel = try container.decodeIfPresent(Double.self, forKey: .minLevel) ?? 1
+        maxLevel = try container.decodeIfPresent(Double.self, forKey: .maxLevel) ?? 15
         selectedCategories = try container.decode(Set<String>.self, forKey: .selectedCategories)
         selectedTypes = try container.decode(Set<String>.self, forKey: .selectedTypes)
         selectedRanks = try container.decode(Set<String>.self, forKey: .selectedRanks)

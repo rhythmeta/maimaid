@@ -106,6 +106,63 @@ class Best50CalculatorTest {
     }
 
     @Test
+    fun `constant range refills both full capacities from candidates below the unfiltered cutoff`() {
+        val capacities = listOf("old" to 35, "new" to 15)
+        val rows = capacities.flatMap { (group, capacity) ->
+            val excluded = List(capacity) { index ->
+                row().copy(sheetKey = "$group-excluded-$index", internalLevelValue = 15.0)
+            }
+            val matching = List(capacity + 1) { index ->
+                row().copy(
+                    sheetKey = "$group-match-$index",
+                    internalLevelValue = if (index % 2 == 0) 13.7 else 14.4,
+                )
+            }
+            (excluded + matching).map { candidate ->
+                candidate.copy(
+                    songIdentifier = candidate.sheetKey,
+                    songVersion = if (group == "old") "DX" else "CiRCLE",
+                    sheetVersion = if (group == "old") "DX" else "CiRCLE",
+                )
+            }
+        }
+        val filters = Best50FilterSettings(
+            selectedDifficulties = setOf("master"), minLevel = 13.7, maxLevel = 14.4,
+        )
+
+        val unfiltered = calculateRows(rows)
+        val filtered = calculateRows(rows, filters = filters)
+
+        capacities.forEach { (group, capacity) ->
+            val original = if (group == "old") unfiltered.b35 else unfiltered.b15
+            val selected = if (group == "old") filtered.b35 else filtered.b15
+            assertEquals(capacity, selected.size)
+            assertTrue(original.all { it.sheetKey.startsWith("$group-excluded-") })
+            assertTrue(selected.all { it.sheetKey.startsWith("$group-match-") })
+            assertTrue(selected.all { it.level in 13.7..14.4 })
+        }
+        assertEquals((filtered.b35 + filtered.b15).sumOf { it.rating }, filtered.total)
+    }
+
+    @Test
+    fun `constant range checks the resolved constant without rounding fitted values`() {
+        val filters = Best50FilterSettings(
+            selectedDifficulties = setOf("master"), minLevel = 13.7, maxLevel = 14.4,
+        )
+        val historicalSheet = sheet().copy(multiverInternalLevelValue = mapOf("CiRCLE" to 13.7))
+        val results = Best50ConstantMode.entries.associateWith { mode ->
+            calculate(
+                server = "jp", sheet = historicalSheet, constantMode = mode,
+                chartFit = chartFit(14.49), filters = filters,
+            )
+        }
+
+        assertEquals(13.9, results.getValue(Best50ConstantMode.Server).b15.single().level, 0.0)
+        assertEquals(13.7, results.getValue(Best50ConstantMode.Version).b15.single().level, 0.0)
+        assertTrue(results.getValue(Best50ConstantMode.Fitted).isEmpty)
+    }
+
+    @Test
     fun `changing and clearing filters always selects from the original candidates`() {
         val rows = listOf(
             row().copy(sheetKey = "expert", difficulty = "expert", achievement = 100.5),
@@ -436,6 +493,7 @@ class Best50CalculatorTest {
                 version = row.sheetVersion,
                 difficulty = row.difficulty,
                 type = row.type,
+                internalLevelValue = row.internalLevelValue,
             )
         },
         server = "jp",

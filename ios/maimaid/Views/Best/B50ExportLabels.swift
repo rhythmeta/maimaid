@@ -61,8 +61,13 @@ struct B50ExportLabels {
         defaultConstant = localized(.Best50Export.best50ExportConstantDefault)
         fittedConstant = localized(.Best50Export.best50ExportConstantFitted)
         versionConstant = localized(.Best50Export.best50ExportConstantVersion)
-        filterGroupLabels = [
+        filterGroupLabels = Self.groupLabels(localized: localized)
+    }
+
+    private static func groupLabels(localized: (LocalizedStringResource) -> String) -> [String: String] {
+        [
             "difficulty": localized(.Best50Export.best50ExportFilterDifficulty),
+            "level": localized(.Best50Export.best50ExportFilterLevel),
             "genre": localized(.Best50Export.best50ExportFilterCategory),
             "type": localized(.Best50Export.best50ExportFilterType),
             "rank": localized(.Best50Export.best50ExportFilterRank),

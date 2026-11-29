@@ -78,6 +78,7 @@ internal object Best50ImageExporter {
                     versionConstant = context.getString(R.string.best50_export_constant_version),
                     groupLabels = mapOf(
                         "difficulty" to context.getString(R.string.best50_export_filter_difficulty),
+                        "level" to context.getString(R.string.best50_export_filter_level),
                         "genre" to context.getString(R.string.best50_export_filter_category),
                         "type" to context.getString(R.string.best50_export_filter_type),
                         "rank" to context.getString(R.string.best50_export_filter_rank),

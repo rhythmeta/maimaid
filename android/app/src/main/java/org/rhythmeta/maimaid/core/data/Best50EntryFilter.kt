@@ -10,6 +10,7 @@ internal fun List<RatingUtils.Entry>.filteredBy(
     return filter { entry ->
         (settings.selectedDifficulties.isEmpty() ||
             entry.difficulty.lowercase(Locale.ROOT) in settings.selectedDifficulties) &&
+            (settings.selectedDifficulties.isEmpty() || entry.level in settings.minLevel..settings.maxLevel) &&
             (settings.selectedCategories.isEmpty() || entry.category in settings.selectedCategories) &&
             (settings.selectedTypes.isEmpty() || entry.type.normalizedChartType() in settings.selectedTypes) &&
             (settings.selectedRanks.isEmpty() || RatingUtils.rank(entry.achievement) in settings.selectedRanks) &&

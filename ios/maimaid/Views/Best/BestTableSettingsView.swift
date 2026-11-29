@@ -17,15 +17,6 @@ struct BestTableSettingsView: View {
     let onReset: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
-
-    private let difficulties = [
-        (value: "basic", label: "Basic"),
-        (value: "advanced", label: "Advanced"),
-        (value: "expert", label: "Expert"),
-        (value: "master", label: "Master"),
-        (value: "remaster", label: "Re:Master")
-    ]
     private let types = ["std", "dx"]
     private let ranks = ["SSS+", "SSS", "SS+", "SS", "S+", "S", "AAA", "AA", "A", "BBB", "BB", "B", "C", "D"]
     private let fcOptions = ["AP+", "AP", "FC+", "FC"]
@@ -174,19 +165,7 @@ struct BestTableSettingsView: View {
 
     @ViewBuilder
     private var filterSections: some View {
-        Section("filter.difficulty") {
-            FlowLayout(spacing: 10) {
-                ForEach(difficulties, id: \.value) { difficulty in
-                    FilterChip(
-                        title: difficulty.label,
-                        isSelected: preferences.filters.selectedDifficulties.contains(difficulty.value),
-                        color: ThemeUtils.colorForDifficulty(difficulty.value, nil, colorScheme)
-                    ) {
-                        toggle(difficulty.value, keyPath: \.selectedDifficulties)
-                    }
-                }
-            }
-        }
+        BestTableDifficultyFilterSection(filters: $preferences.filters)
 
         Section("filter.category") {
             FlowLayout(spacing: 10) {

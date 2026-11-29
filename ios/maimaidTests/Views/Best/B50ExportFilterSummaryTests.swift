@@ -5,6 +5,31 @@ import Testing
 
 @MainActor
 struct B50ExportFilterSummaryTests {
+    @Test("A narrowed constant range follows difficulty and shows both inclusive endpoints")
+    func activeConstantRange() throws {
+        let layout = try #require(summary(BestTableFilterSettings(
+            selectedDifficulties: ["master"], minLevel: 13.7, maxLevel: 14
+        )))
+
+        #expect(valueText(layout, group: "level") == "13.7 – 14.0")
+        #expect(layout.texts.filter { $0.size == 9.5 }.map(\.text) == [
+            labels.filterGroupLabels["difficulty"], labels.filterGroupLabels["level"]
+        ].compactMap { $0 })
+        verifyBounds(layout)
+    }
+
+    @Test("Dormant and full ranges do not add an export annotation")
+    func inactiveConstantRanges() throws {
+        let dormant = BestTableFilterSettings(minLevel: 13.7, maxLevel: 14)
+        #expect(summary(dormant) == nil)
+        let defaultRange = try #require(summary(BestTableFilterSettings(selectedDifficulties: ["master"])))
+        #expect(defaultRange.texts.contains { $0.text == labels.filterGroupLabels["level"] } == false)
+        let theoretical = try #require(summary(BestTableFilterSettings(
+            selectedDifficulties: ["master"], minLevel: 13.7, maxLevel: 14
+        ), theoretical: true))
+        #expect(theoretical.texts.map(\.text) == [labels.theoreticalTitle, labels.versionConstant])
+    }
+
     @Test("Unfiltered default exports retain their original header")
     func defaultSettings() {
         #expect(summary() == nil)

@@ -121,6 +121,9 @@ internal object Best50ExportFilterSummary {
 
     private fun groups(filters: Best50FilterSettings): List<Group> = listOf(
         Group("difficulty", values(filters.selectedDifficulties, DifficultyOrder, ::difficulty)),
+        Group("level", if (filters.hasLevelRangeFilter) {
+            listOf(Value(String.format(Locale.ROOT, "%.1f – %.1f", filters.minLevel, filters.maxLevel)))
+        } else emptyList()),
         Group("genre", values(filters.selectedCategories) { Value(it) }),
         Group("type", values(filters.selectedTypes, listOf("DX", "STD")) { value ->
             Value(when (value.lowercase(Locale.ROOT)) {
@@ -291,7 +294,7 @@ internal object Best50ExportFilterSummary {
     private const val ContentWidth = Right - Left
     private const val LineHeight = 22f
     private const val GroupGap = 25f
-    private val ChartKeys = setOf("difficulty", "genre", "type")
+    private val ChartKeys = setOf("difficulty", "level", "genre", "type")
     private val DifficultyOrder = listOf("Basic", "Advanced", "Expert", "Master", "Re:Master")
     private val RankOrder = listOf(
         "SSS+", "SSS", "SS+", "SS", "S+", "S", "AAA", "AA", "A", "BBB", "BB", "B", "C", "D",
