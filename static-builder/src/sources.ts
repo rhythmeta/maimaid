@@ -5,6 +5,11 @@ export const sources: StaticSourceTarget[] = [
 		activeUrl: "https://raw.githubusercontent.com/gekichumai/dxrating/refs/heads/main/packages/dxdata/dxdata.json",
 		fallbackUrls: [],
 	},
+	{
+		category: "arcade_songs",
+		activeUrl: "https://dp4p6x0xfi5o9.cloudfront.net/maimai/data.json",
+		fallbackUrls: [],
+	},
 	{ category: "songid_json", activeUrl: new URL("../songid.json", import.meta.url).href, fallbackUrls: [] },
 	{ category: "utage_note_json", activeUrl: new URL("../utage_chart_stats.json", import.meta.url).href, fallbackUrls: [] },
 	{ category: "lxns_aliases", activeUrl: "https://maimai.lxns.net/api/v0/maimai/alias/list", fallbackUrls: [] },

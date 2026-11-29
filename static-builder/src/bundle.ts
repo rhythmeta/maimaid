@@ -4,6 +4,7 @@ import { parse as parseYaml } from "yaml";
 import { AppError } from "./errors.js";
 import { difficultyByLevelIndex, normalizeChartType } from "./compat.js";
 import { mergeChartStatsPayloads } from "./chart-fit.js";
+import { mergeArcadeSongsCatalog } from "./catalog-supplement.js";
 
 /**
  * Pure half of the static bundle build: fetch upstream sources, normalize them,
@@ -1192,16 +1193,46 @@ export const composeBundlePayload = async (
 	const sourceMeta: Record<string, unknown> = {};
 	const resources: Record<string, unknown> = {};
 
-	const commonFetched = await mapWithConcurrency(commonSources, 4, async (source) => ({
-		source,
-		fetched: await fetchStaticSourceFromTargets(source.category, [source.activeUrl, ...source.fallbackUrls]),
-	}));
+	const commonFetched = await mapWithConcurrency(commonSources, 4, async (source) => {
+		try {
+			return {
+				source,
+				fetched: await fetchStaticSourceFromTargets(source.category, [source.activeUrl, ...source.fallbackUrls]),
+				error: null,
+			};
+		} catch (error) {
+			// A supplementary catalog outage must not block the primary catalog.
+			if (source.category !== "arcade_songs") throw error;
+			return { source, fetched: null, error: error instanceof Error ? error.message : "unknown_error" };
+		}
+	});
 	for (const item of commonFetched) {
+		if (!item.fetched) {
+			sourceMeta[item.source.category] = { url: item.source.activeUrl, contentType: null, error: item.error };
+			continue;
+		}
 		resources[item.source.category] = item.fetched.content;
 		sourceMeta[item.source.category] = {
 			url: item.fetched.url,
 			contentType: item.fetched.contentType,
 		};
+	}
+
+	if (resources.arcade_songs !== undefined) {
+		const metadata = toRecord(sourceMeta.arcade_songs) ?? {};
+		try {
+			const supplemental = mergeArcadeSongsCatalog(resources.data_json, resources.arcade_songs);
+			resources.data_json = supplemental.dataJson;
+			sourceMeta.arcade_songs = {
+				...metadata,
+				updateTime: toRecord(resources.arcade_songs)?.updateTime ?? null,
+				...supplemental.stats,
+				error: null,
+			};
+		} catch (error) {
+			sourceMeta.arcade_songs = { ...metadata, error: error instanceof Error ? error.message : "unknown_error" };
+		}
+		delete resources.arcade_songs;
 	}
 
 	if (resources.lxns_song_list === undefined) {

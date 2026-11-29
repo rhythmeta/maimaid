@@ -7,6 +7,18 @@ Image URLs use Cloudflare's `/cdn-cgi/image/format=png/` transformation and
 retain the original Worker paths as fallbacks. Native clients request PNG
 directly.
 
+The catalog uses [dxrating's dxdata](https://github.com/gekichumai/dxrating)
+as its primary source and supplements it with
+[arcade-songs](https://arcade-songs.zetaraku.dev/maimai/), using the site's
+[public JSON feed](https://dp4p6x0xfi5o9.cloudfront.net/maimai/data.json).
+The merge keeps existing song IDs, chart identities, constants and version
+history, fills missing fields, and adds missing songs, charts and metadata.
+LXNS then validates CN availability for the combined catalog. The supplement
+is optional: a failed request or invalid feed is recorded in `sourceMeta`
+and the build continues with dxdata. Successful builds record the supplemental
+feed's update time and added song/chart counts there. The catalog's primary
+`updateTime` stays unchanged because it anchors regional constant selection.
+
 The scheduled static bundle workflow also mirrors the chart preview assets
 described by the ADX catalog. `chart-assets/index.json` is a separate lookup
 table; it maps each stable chart ID to content-addressed `maidata.txt` and

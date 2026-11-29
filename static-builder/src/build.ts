@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { collectStaticAssetCandidates, type StaticAssetCandidate } from "./assets.js";
 import { promoteEmbeddedCovers } from "./cover-hd.js";
-import { composeBundlePayload, computeBundleMd5 } from "./bundle.js";
+import { composeBundlePayload, computeBundleMd5, toRecord } from "./bundle.js";
 import { communityIndex } from "./community-index.js";
 import { downloadFirstAvailableImage, downloadImageFromSource } from "./download.js";
 import {
@@ -73,6 +73,12 @@ const downloadAsset = async (candidate: StaticAssetCandidate) => {
 const writeStaticTree = async () => {
 	console.log(`[build] ${sources.length} public sources`);
 	const composed = await composeBundlePayload(sources, async () => ({ payload: { charts: {}, diff_data: {} }, meta: {} }));
+	const supplement = toRecord(composed.sourceMeta.arcade_songs);
+	if (supplement?.error) {
+		console.warn(`[catalog] arcade-songs supplement unavailable: ${supplement.error}`);
+	} else if (supplement) {
+		console.log(`[catalog] arcade-songs added ${supplement.addedSongCount} song(s), ${supplement.addedChartCount} chart(s)`);
+	}
 
 	const createdAt = new Date().toISOString();
 	const version = `bundle-${Date.parse(createdAt)}`;
