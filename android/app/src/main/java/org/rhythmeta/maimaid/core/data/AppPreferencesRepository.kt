@@ -1,6 +1,8 @@
 package org.rhythmeta.maimaid.core.data
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -20,7 +22,8 @@ import org.rhythmeta.maimaid.ui.theme.effectiveFor
 private val Context.appPreferencesDataStore by preferencesDataStore(name = "app_preferences")
 
 class AppPreferencesRepository(
-    private val context: Context,
+    context: Context,
+    private val dataStore: DataStore<Preferences> = context.appPreferencesDataStore,
 ) {
 
     private val backupSettingKinds = mapOf(
@@ -51,12 +54,13 @@ class AppPreferencesRepository(
         "best50_constant_mode" to "string",
         "best50_filter_settings" to "string",
         "best50_theoretical" to "bool",
+        "constant_table_settings" to "string",
         "chart_audio_offset_ms" to "int",
         "chart_preview_settings" to "string"
     )
 
     suspend fun exportBackupSettings(): List<org.rhythmeta.backup.proto.BackupProtocol.Setting> =
-        context.appPreferencesDataStore.data.first().asMap().mapNotNull { (key, value) ->
+        dataStore.data.first().asMap().mapNotNull { (key, value) ->
             val kind = backupSettingKinds[key.name] ?: return@mapNotNull null
             org.rhythmeta.backup.proto.BackupProtocol.Setting.newBuilder()
                 .setKey("android.maimaid.${key.name}").setKind(kind).apply {
@@ -75,7 +79,7 @@ class AppPreferencesRepository(
             require(backupSettingKinds[name] == value.kind) { "Unsupported personal setting." }
             if (value.kind == "int") require(value.integerValue in Int.MIN_VALUE..Int.MAX_VALUE)
         }
-        context.appPreferencesDataStore.edit { values ->
+        dataStore.edit { values ->
             for ((name, kind) in backupSettingKinds) when (kind) {
                 "int" -> values.remove(intPreferencesKey(name))
                 "string" -> values.remove(stringPreferencesKey(name))
@@ -92,7 +96,7 @@ class AppPreferencesRepository(
         }
     }
 
-    val themeSettings: Flow<AppThemeSettings> = context.appPreferencesDataStore.data.map { preferences ->
+    val themeSettings: Flow<AppThemeSettings> = dataStore.data.map { preferences ->
         val colorMode = ColorMode.fromValue(preferences[ColorModeKey] ?: ColorMode.SYSTEM.value)
         val paletteStyle = preferences[ColorStyleKey]
             // PaletteStyle is no longer an enum, so the stored text is read back through its
@@ -121,7 +125,7 @@ class AppPreferencesRepository(
     }
 
     suspend fun setThemeSettings(settings: AppThemeSettings) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[ColorModeKey] = settings.colorMode.value
             preferences[KeyColorKey] = settings.keyColor
             preferences[ColorStyleKey] = settings.paletteStyle.toString()
@@ -165,21 +169,21 @@ class AppPreferencesRepository(
         setThemeSettings(transform(current))
     }
 
-	val showScannerBoundingBoxes: Flow<Boolean> = context.appPreferencesDataStore.data.map { preferences ->
+	val showScannerBoundingBoxes: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[ShowScannerBoundingBoxesKey] ?: false
     }
 
-    val thirdPartyScoreSyncEnabled: Flow<Boolean> = context.appPreferencesDataStore.data.map { preferences ->
+    val thirdPartyScoreSyncEnabled: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[ThirdPartyScoreSyncEnabledKey] ?: false
     }
 
-    val catalogSortOption: Flow<CatalogSortOption> = context.appPreferencesDataStore.data.map { preferences ->
+    val catalogSortOption: Flow<CatalogSortOption> = dataStore.data.map { preferences ->
         preferences[CatalogSortOptionKey]
             ?.let { stored -> CatalogSortOption.entries.firstOrNull { it.name == stored } }
             ?: CatalogSortOption.DefaultOrder
     }
 
-    val catalogSortAscending: Flow<Boolean> = context.appPreferencesDataStore.data.map { preferences ->
+    val catalogSortAscending: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[CatalogSortAscendingKey] ?: true
     }
 
@@ -190,7 +194,7 @@ class AppPreferencesRepository(
 
     /** Speed / display / audio settings for the chart preview page. */
     val chartPreviewSettings: Flow<org.rhythmeta.maimaid.core.chart.ChartPreviewSettings> =
-        context.appPreferencesDataStore.data.map { preferences ->
+        dataStore.data.map { preferences ->
             preferences[ChartPreviewSettingsKey]?.let { encoded ->
                 runCatching {
                     preferencesJson.decodeFromString<
@@ -206,122 +210,144 @@ class AppPreferencesRepository(
     suspend fun setChartPreviewSettings(
         settings: org.rhythmeta.maimaid.core.chart.ChartPreviewSettings,
     ) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[ChartPreviewSettingsKey] = preferencesJson.encodeToString(settings)
         }
     }
 
     /** Audio offset for chart preview in milliseconds. Positive values delay the music. */
-    val chartAudioOffsetMs: Flow<Int> = context.appPreferencesDataStore.data.map { preferences ->
+    val chartAudioOffsetMs: Flow<Int> = dataStore.data.map { preferences ->
         preferences[ChartAudioOffsetMsKey] ?: 0
     }
 
     suspend fun setChartAudioOffsetMs(value: Int) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[ChartAudioOffsetMsKey] = value.coerceIn(-500, 500)
         }
     }
 
-    val catalogGridColumns: Flow<Int> = context.appPreferencesDataStore.data.map { preferences ->
+    val catalogGridColumns: Flow<Int> = dataStore.data.map { preferences ->
         normalizeGridColumns(preferences[CatalogGridColumnsKey])
     }
 
-    val catalogHideUnavailableSongs: Flow<Boolean> = context.appPreferencesDataStore.data.map { preferences ->
+    val catalogHideUnavailableSongs: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[CatalogHideUnavailableSongsKey] ?: false
     }
 
-    val catalogShowPlayableSongsOnly: Flow<Boolean> = context.appPreferencesDataStore.data.map { preferences ->
+    val catalogShowPlayableSongsOnly: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[CatalogShowPlayableSongsOnlyKey] ?: false
     }
 
-    val scoreQueryDisplayMode: Flow<ScoreQueryDisplayMode> = context.appPreferencesDataStore.data.map { preferences ->
+    val scoreQueryDisplayMode: Flow<ScoreQueryDisplayMode> = dataStore.data.map { preferences ->
         preferences[ScoreQueryDisplayModeKey]
             ?.let { stored -> ScoreQueryDisplayMode.entries.firstOrNull { it.name == stored } }
             ?: ScoreQueryDisplayMode.Grid
     }
 
-    val scoreQueryGridColumns: Flow<Int> = context.appPreferencesDataStore.data.map { preferences ->
+    val scoreQueryGridColumns: Flow<Int> = dataStore.data.map { preferences ->
         normalizeGridColumns(preferences[ScoreQueryGridColumnsKey])
     }
 
-    val scoreQuerySortMode: Flow<ScoreQuerySortMode> = context.appPreferencesDataStore.data.map { preferences ->
+    val scoreQuerySortMode: Flow<ScoreQuerySortMode> = dataStore.data.map { preferences ->
         preferences[ScoreQuerySortModeKey]
             ?.let { stored -> ScoreQuerySortMode.entries.firstOrNull { it.name == stored } }
             ?: ScoreQuerySortMode.Rating
     }
 
-    val scoreQuerySortAscending: Flow<Boolean> = context.appPreferencesDataStore.data.map { preferences ->
+    val scoreQuerySortAscending: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[ScoreQuerySortAscendingKey] ?: false
     }
 
-    val best50ConstantMode: Flow<Best50ConstantMode> = context.appPreferencesDataStore.data.map { preferences ->
+    val best50ConstantMode: Flow<Best50ConstantMode> = dataStore.data.map { preferences ->
         preferences[Best50ConstantModeKey]
             ?.let { stored -> Best50ConstantMode.entries.firstOrNull { it.name == stored } }
             ?: Best50ConstantMode.Server
     }
 
     /** Quick filters for the Best 50 table; persisted so they survive navigation and restarts. */
-    val best50FilterSettings: Flow<Best50FilterSettings> = context.appPreferencesDataStore.data.map { preferences ->
+    val best50FilterSettings: Flow<Best50FilterSettings> = dataStore.data.map { preferences ->
         preferences[Best50FilterSettingsKey]?.let { encoded ->
             runCatching { preferencesJson.decodeFromString<Best50FilterSettings>(encoded) }.getOrNull()
         } ?: Best50FilterSettings()
     }
 
     /** Whether the Best 50 page shows the theoretical maximum list for the selected version. */
-    val best50Theoretical: Flow<Boolean> = context.appPreferencesDataStore.data.map { preferences ->
+    val best50Theoretical: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[Best50TheoreticalKey] ?: false
     }
 
+    /** Constant-table bounds, score display, and filters travel together in backups. */
+    val constantTableSettings: Flow<ConstantTableSettings> = dataStore.data.map { preferences ->
+        decodeConstantTableSettings(preferences[ConstantTableSettingsKey])
+    }
+
+    suspend fun setConstantTableSettings(settings: ConstantTableSettings) {
+        dataStore.edit { preferences ->
+            preferences[ConstantTableSettingsKey] = preferencesJson.encodeToString(settings.normalized())
+        }
+    }
+
+    suspend fun updateConstantTableSettings(transform: (ConstantTableSettings) -> ConstantTableSettings) {
+        dataStore.edit { preferences ->
+            val current = decodeConstantTableSettings(preferences[ConstantTableSettingsKey])
+            preferences[ConstantTableSettingsKey] = preferencesJson.encodeToString(transform(current).normalized())
+        }
+    }
+
+    private fun decodeConstantTableSettings(encoded: String?): ConstantTableSettings = encoded?.let {
+        runCatching { preferencesJson.decodeFromString<ConstantTableSettings>(it).normalized() }.getOrNull()
+    } ?: ConstantTableSettings()
+
 	suspend fun setShowScannerBoundingBoxes(show: Boolean) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[ShowScannerBoundingBoxesKey] = show
         }
     }
 
     suspend fun setThirdPartyScoreSyncEnabled(enabled: Boolean) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[ThirdPartyScoreSyncEnabledKey] = enabled
         }
     }
 
     suspend fun setCatalogSortOption(sortOption: CatalogSortOption) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[CatalogSortOptionKey] = sortOption.name
         }
     }
 
     suspend fun setCatalogSortAscending(ascending: Boolean) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[CatalogSortAscendingKey] = ascending
         }
     }
 
     suspend fun setCatalogGridColumns(columns: Int) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[CatalogGridColumnsKey] = normalizeGridColumns(columns)
         }
     }
 
     suspend fun setCatalogHideUnavailableSongs(hide: Boolean) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[CatalogHideUnavailableSongsKey] = hide
         }
     }
 
     suspend fun setCatalogShowPlayableSongsOnly(show: Boolean) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[CatalogShowPlayableSongsOnlyKey] = show
         }
     }
 
     suspend fun setScoreQueryDisplayMode(displayMode: ScoreQueryDisplayMode) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[ScoreQueryDisplayModeKey] = displayMode.name
         }
     }
 
     suspend fun setScoreQueryGridColumns(columns: Int) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[ScoreQueryGridColumnsKey] = normalizeGridColumns(columns)
         }
     }
@@ -329,31 +355,31 @@ class AppPreferencesRepository(
     private fun normalizeGridColumns(columns: Int?): Int = if (columns == 3) 3 else 5
 
     suspend fun setScoreQuerySortMode(sortMode: ScoreQuerySortMode) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[ScoreQuerySortModeKey] = sortMode.name
         }
     }
 
     suspend fun setScoreQuerySortAscending(ascending: Boolean) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[ScoreQuerySortAscendingKey] = ascending
         }
     }
 
     suspend fun setBest50ConstantMode(mode: Best50ConstantMode) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[Best50ConstantModeKey] = mode.name
         }
     }
 
     suspend fun setBest50FilterSettings(settings: Best50FilterSettings) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[Best50FilterSettingsKey] = preferencesJson.encodeToString(settings)
         }
     }
 
     suspend fun setBest50Theoretical(enabled: Boolean) {
-        context.appPreferencesDataStore.edit { preferences ->
+        dataStore.edit { preferences ->
             preferences[Best50TheoreticalKey] = enabled
         }
     }
@@ -388,5 +414,6 @@ class AppPreferencesRepository(
         val Best50ConstantModeKey = stringPreferencesKey("best50_constant_mode")
         val Best50FilterSettingsKey = stringPreferencesKey("best50_filter_settings")
         val Best50TheoreticalKey = booleanPreferencesKey("best50_theoretical")
+        val ConstantTableSettingsKey = stringPreferencesKey("constant_table_settings")
     }
 }

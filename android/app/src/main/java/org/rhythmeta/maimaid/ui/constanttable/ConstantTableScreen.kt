@@ -1,22 +1,27 @@
 package org.rhythmeta.maimaid.ui.constanttable
 
 import android.content.Context
-import android.content.Intent
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.SaveAlt
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,11 +42,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.data.StaticAssetUrls
@@ -63,10 +69,13 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.RangeSlider
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -86,8 +95,31 @@ internal fun ConstantTableScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
-    var isExporting by remember { mutableStateOf(false) }
+    var exportAction by remember { mutableStateOf<ConstantTableExportAction?>(null) }
+    val exportImage: (ConstantTableExportAction) -> Unit = { action ->
+        if (exportAction == null && !state.isRangePending && state.sections.isNotEmpty()) {
+            val snapshot = state
+            exportAction = action
+            scope.launch {
+                val message = try {
+                    exportConstantTable(context, action, snapshot, container, darkTheme)
+                    if (action == ConstantTableExportAction.SaveToGallery) R.string.best50_saved_to_gallery else null
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    Log.w("ConstantTableExport", "Unable to export constant table image", error)
+                    R.string.constant_table_export_failed
+                } finally {
+                    exportAction = null
+                }
+                if (message != null) {
+                    snackbarHostState.showSnackbar(context.getString(message), duration = SnackbarDuration.Short)
+                }
+            }
+        }
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
@@ -111,15 +143,16 @@ internal fun ConstantTableScreen(
                         CircularProgressIndicator()
                     }
                 }
-            } else if (state.response.availableBaseLevels.isEmpty()) {
-                item(key = "empty") { ConstantTableEmpty() }
             } else {
                 item(key = "settings") {
                     ConstantTableSettings(
-                        availableBaseLevels = state.response.availableBaseLevels,
-                        selectedBaseLevel = state.selectedBaseLevel,
+                        minLevel = state.selectedMinLevel,
+                        maxLevel = state.selectedMaxLevel,
+                        availableMinLevel = state.availableMinLevel,
+                        availableMaxLevel = state.availableMaxLevel,
                         includeScores = state.includeScores,
-                        onSelectBaseLevel = viewModel::selectBaseLevel,
+                        onConstantRangeChange = viewModel::setConstantRange,
+                        onConstantRangeChangeFinished = viewModel::finishConstantRangeChange,
                         onIncludeScoresChange = viewModel::setIncludeScores,
                     )
                 }
@@ -130,41 +163,45 @@ internal fun ConstantTableScreen(
                     )
                 }
                 item(key = "export") {
-                    Button(
-                        onClick = {
-                            val baseLevel = state.selectedBaseLevel ?: return@Button
-                            isExporting = true
-                            scope.launch {
-                                shareConstantTable(
-                                    context = context,
-                                    baseLevel = baseLevel,
-                                    sections = state.sections,
-                                    includeScores = state.includeScores,
-                                    userName = state.response.userName,
-                                    container = container,
-                                    darkTheme = darkTheme,
-                                )
-                                isExporting = false
-                            }
-                        },
-                        enabled = state.sections.isNotEmpty() && !isExporting,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColorsPrimary(),
-                        insideMargin = PaddingValues(vertical = 14.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        if (isExporting) {
-                            CircularProgressIndicator(size = 20.dp, strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(20.dp))
+                        ConstantTableExportAction.entries.forEach { action ->
+                            Button(
+                                onClick = { exportImage(action) },
+                                enabled = state.sections.isNotEmpty() && !state.isRangePending && exportAction == null,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                colors = if (action == ConstantTableExportAction.SaveToGallery) {
+                                    ButtonDefaults.buttonColors(
+                                        color = MiuixTheme.colorScheme.secondaryContainer,
+                                        contentColor = MiuixTheme.colorScheme.onSecondaryContainer,
+                                    )
+                                } else ButtonDefaults.buttonColorsPrimary(),
+                                insideMargin = PaddingValues(horizontal = 8.dp, vertical = 14.dp),
+                            ) {
+                                if (exportAction == action) {
+                                    CircularProgressIndicator(size = 20.dp, strokeWidth = 2.dp)
+                                } else {
+                                    Icon(
+                                        if (action == ConstantTableExportAction.SaveToGallery) Icons.Rounded.SaveAlt else Icons.Rounded.Share,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(
+                                        if (action == ConstantTableExportAction.SaveToGallery) R.string.best50_save_to_gallery
+                                        else R.string.constant_table_export,
+                                    ),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
                         }
-                        Text(
-                            text = stringResource(
-                                if (isExporting) R.string.constant_table_exporting
-                                else R.string.constant_table_export,
-                            ),
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
                     }
+                }
+                if (state.sections.isEmpty()) {
+                    item(key = "empty") { ConstantTableEmpty() }
                 }
                 state.sections.forEachIndexed { index, section ->
                     item(key = "section-${section.levelLabel}") {
@@ -183,6 +220,10 @@ internal fun ConstantTableScreen(
             state = listState,
             trackPadding = PaddingValues(top = contentTopPadding + 12.dp, bottom = 32.dp),
         )
+        SnackbarHost(
+            state = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp),
+        )
     }
     CatalogFilterDialog(
         show = showFilterDialog,
@@ -197,13 +238,15 @@ internal fun ConstantTableScreen(
 
 @Composable
 private fun ConstantTableSettings(
-    availableBaseLevels: List<Int>,
-    selectedBaseLevel: Int?,
+    minLevel: Double,
+    maxLevel: Double,
+    availableMinLevel: Double,
+    availableMaxLevel: Double,
     includeScores: Boolean,
-    onSelectBaseLevel: (Int) -> Unit,
+    onConstantRangeChange: (Double, Double) -> Unit,
+    onConstantRangeChangeFinished: () -> Unit,
     onIncludeScoresChange: (Boolean) -> Unit,
 ) {
-    val labels = availableBaseLevels.map(org.rhythmeta.maimaid.core.data.ConstantTableCalculator::baseLevelLabel)
     SmallTitle(
         text = stringResource(R.string.constant_table_settings),
         insideMargin = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
@@ -215,12 +258,28 @@ private fun ConstantTableSettings(
         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
     ) {
         Column {
-            WindowDropdownPreference(
-                items = labels,
-                selectedIndex = availableBaseLevels.indexOf(selectedBaseLevel).coerceAtLeast(0),
-                title = stringResource(R.string.constant_table_level),
-                onSelectedIndexChange = { index -> onSelectBaseLevel(availableBaseLevels[index]) },
-            )
+            Column(modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 2.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.catalog_filter_level_range),
+                        style = MiuixTheme.textStyles.body1,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = String.format(Locale.getDefault(), "%.1f – %.1f", minLevel, maxLevel),
+                        style = MiuixTheme.textStyles.body1,
+                        color = MiuixTheme.colorScheme.primary,
+                    )
+                }
+                RangeSlider(
+                    value = minLevel.toFloat()..maxLevel.toFloat(),
+                    onValueChange = { range -> onConstantRangeChange(range.start.toDouble(), range.endInclusive.toDouble()) },
+                    onValueChangeFinished = onConstantRangeChangeFinished,
+                    valueRange = availableMinLevel.toFloat()..availableMaxLevel.toFloat(),
+                    steps = ((availableMaxLevel - availableMinLevel) * 10).toInt() - 1,
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -439,46 +498,44 @@ private fun ConstantTableEmpty() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.constant_table_empty), style = MiuixTheme.textStyles.title3)
+        Text(stringResource(R.string.constant_table_range_empty), style = MiuixTheme.textStyles.title3)
         Text(
-            stringResource(R.string.constant_table_empty_description),
+            stringResource(R.string.constant_table_range_empty_description),
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
     }
 }
 
-private suspend fun shareConstantTable(
+private enum class ConstantTableExportAction { SaveToGallery, Share }
+
+private suspend fun exportConstantTable(
     context: Context,
-    baseLevel: Int,
-    sections: List<ConstantTableSection>,
-    includeScores: Boolean,
-    userName: String?,
+    action: ConstantTableExportAction,
+    state: ConstantTableUiState,
     container: AppContainer,
     darkTheme: Boolean,
 ) {
-    val file = ConstantTableImageExporter.renderToCache(
+    val file = checkNotNull(ConstantTableImageExporter.renderToCache(
         context = context,
-        baseLevel = baseLevel,
-        sections = sections,
-        includeScores = includeScores,
-        userName = userName,
+        minLevel = state.selectedMinLevel,
+        maxLevel = state.selectedMaxLevel,
+        sections = state.sections,
+        includeScores = state.includeScores,
         coverImageStore = container.coverImageStore,
         darkTheme = darkTheme,
-    ) ?: return
-    val uri = runCatching {
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    }.getOrNull() ?: return
-    context.startActivity(
-        Intent.createChooser(
-            Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            },
-            null,
-        ),
-    )
+        filterSettings = state.filterSettings,
+        server = state.response.server,
+        version = state.response.version,
+    )) { "Unable to render constant table image" }
+    when (action) {
+        ConstantTableExportAction.SaveToGallery -> try {
+            ConstantTableImageActions.saveToGallery(context, file)
+        } finally {
+            file.delete()
+        }
+        ConstantTableExportAction.Share -> context.startActivity(ConstantTableImageActions.chooserIntent(context, file))
+    }
 }
 
 private fun constantLevelColor(label: String, index: Int): Color = when (((label.toDoubleOrNull() ?: 0.0) * 10).toInt() % 10) {

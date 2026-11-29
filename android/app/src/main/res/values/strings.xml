@@ -371,12 +371,12 @@
 	<string name="constant_table_settings">Export settings</string>
 	<string name="constant_table_level">Base level</string>
 	<string name="constant_table_include_scores">Include scores</string>
-	<string name="constant_table_include_scores_summary">Show rank, FC, and FS on each jacket</string>
+	<string name="constant_table_include_scores_summary">Show achievement, rank, FC, and sync status</string>
 	<string name="constant_table_regular_only">Regular charts</string>
 	<string name="constant_table_regular_only_summary">Utage charts are excluded</string>
 	<string name="constant_table_count">%1$d charts · %2$d sections</string>
 	<string name="constant_table_section_count">%1$d charts</string>
-	<string name="constant_table_export">Export image</string>
+	<string name="constant_table_export">Share image</string>
 	<string name="constant_table_exporting">Creating image…</string>
 	<string name="constant_table_empty">No constant data</string>
 	<string name="constant_table_empty_description">Update the song catalog and try again.</string>
@@ -947,4 +947,17 @@
     <string name="otogame_step_import">Step 2 · Import</string>
     <string name="import_operating_profile">You are operating on</string>
     <string name="astrodx_manual_import_action">Choose AstroDX cache manually</string>
+	<string name="constant_table_image_chart_count">Charts</string>
+	<string name="constant_table_image_group_count">Constant groups</string>
+	<string name="constant_table_image_song_count">Songs</string>
+	<string name="constant_table_image_generation_date">Generated on</string>
+	<string name="constant_table_image_played">Played %1$d / %2$d</string>
+	<string name="constant_table_image_type">Chart type</string>
+	<string name="constant_table_image_combo">FC / AP distribution</string>
+	<string name="constant_table_image_sync">Sync distribution</string>
+	<string name="constant_table_image_filters">Chart filters</string>
+	<string name="constant_table_image_unplayed">Unplayed</string>
+	<string name="constant_table_export_failed">Unable to create or save image</string>
+	<string name="constant_table_range_empty">No matching charts</string>
+	<string name="constant_table_range_empty_description">Adjust the constant range or filters and try again.</string>
 </resources>

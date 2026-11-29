@@ -3,7 +3,6 @@ package org.rhythmeta.maimaid.ui.constanttable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -17,10 +16,14 @@ import org.rhythmeta.maimaid.ui.catalog.CatalogFilterSettings
 data class ConstantTableUiState(
     val isLoading: Boolean = true,
     val response: ConstantTableResponse = ConstantTableResponse(),
-    val selectedBaseLevel: Int? = null,
+    val selectedMinLevel: Double = 14.0,
+    val selectedMaxLevel: Double = 15.0,
+    val availableMinLevel: Double = 1.0,
+    val availableMaxLevel: Double = 15.0,
     val includeScores: Boolean = false,
     val filterSettings: CatalogFilterSettings = CatalogFilterSettings(),
     val sections: List<ConstantTableSection> = emptyList(),
+    val isRangePending: Boolean = false,
 ) {
     val chartCount: Int get() = sections.sumOf { it.entries.size }
 }
@@ -28,20 +31,28 @@ data class ConstantTableUiState(
 class ConstantTableViewModel(
     container: AppContainer,
 ) : ViewModel() {
-    private val selectedBaseLevel = MutableStateFlow<Int?>(null)
-    private val includeScores = MutableStateFlow(false)
-    private val filterSettings = MutableStateFlow(CatalogFilterSettings())
+    private val settingsController = ConstantTableSettingsController(
+        scope = viewModelScope,
+        storedSettings = container.appPreferencesRepository.constantTableSettings,
+        updateSettings = container.appPreferencesRepository::updateConstantTableSettings,
+    )
 
-    val state = combine(
+    private val calculatedState = combine(
         container.constantTableRepository.observeConstantTable()
             .map<ConstantTableResponse, ConstantTableResponse?> { it }
             .onStart { emit(null) },
-        selectedBaseLevel,
-        includeScores,
-        filterSettings,
-    ) { response, requestedBaseLevel, scoresIncluded, filters ->
-        if (response == null) {
-            ConstantTableUiState(includeScores = scoresIncluded, filterSettings = filters)
+        settingsController.appliedSettings,
+    ) { response, settings ->
+        val selectedRange = (settings?.minLevel ?: 14.0)..(settings?.maxLevel ?: 15.0)
+        val scoresIncluded = settings?.includeScores ?: false
+        val filters = settings?.catalogFilters() ?: CatalogFilterSettings()
+        if (response == null || settings == null) {
+            ConstantTableUiState(
+                selectedMinLevel = selectedRange.start,
+                selectedMaxLevel = selectedRange.endInclusive,
+                includeScores = scoresIncluded,
+                filterSettings = filters,
+            )
         } else {
             val filteredResponse = response.copy(
                 entries = response.entries.filter { entry ->
@@ -50,36 +61,47 @@ class ConstantTableViewModel(
                         (filters.selectedVersions.isEmpty() || entry.version in filters.selectedVersions)
                 },
             )
-            val levels = filteredResponse.availableBaseLevels
-            val resolvedBaseLevel = requestedBaseLevel
-                ?.takeIf(levels::contains)
-                ?: 14.takeIf(levels::contains)
-                ?: levels.firstOrNull()
             ConstantTableUiState(
                 isLoading = false,
-                selectedBaseLevel = resolvedBaseLevel,
+                selectedMinLevel = selectedRange.start,
+                selectedMaxLevel = selectedRange.endInclusive,
                 includeScores = scoresIncluded,
                 filterSettings = filters,
                 response = filteredResponse,
-                sections = resolvedBaseLevel?.let(filteredResponse::sections).orEmpty(),
+                sections = filteredResponse.sections(selectedRange.start, selectedRange.endInclusive, scoresIncluded),
             )
         }
+    }
+
+    // Only the applied range triggers chart filtering and sorting; thumb feedback stays immediate.
+    val state = combine(calculatedState, settingsController.requestedSettings) { calculated, settings ->
+        val selectedRange = (settings?.minLevel ?: 14.0)..(settings?.maxLevel ?: 15.0)
+        calculated.copy(
+            selectedMinLevel = selectedRange.start,
+            selectedMaxLevel = selectedRange.endInclusive,
+            isRangePending = selectedRange.start != calculated.selectedMinLevel ||
+                selectedRange.endInclusive != calculated.selectedMaxLevel,
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = ConstantTableUiState(),
     )
 
-    fun selectBaseLevel(baseLevel: Int) {
-        selectedBaseLevel.value = baseLevel
+    fun setConstantRange(minLevel: Double, maxLevel: Double) {
+        settingsController.setConstantRange(minLevel, maxLevel)
+    }
+
+    fun finishConstantRangeChange() {
+        settingsController.finishConstantRangeChange()
     }
 
     fun setIncludeScores(include: Boolean) {
-        includeScores.value = include
+        settingsController.setIncludeScores(include)
     }
 
     fun setFilterSettings(settings: CatalogFilterSettings) {
-        filterSettings.value = settings
+        settingsController.setFilterSettings(settings)
     }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {

@@ -356,12 +356,12 @@
 	<string name="constant_table_settings">書き出し設定</string>
 	<string name="constant_table_level">基準レベル</string>
 	<string name="constant_table_include_scores">スコアを表示</string>
-	<string name="constant_table_include_scores_summary">ジャケットにランク、FC、FSを表示</string>
+	<string name="constant_table_include_scores_summary">達成率、ランク、FC、シンク状態を表示</string>
 	<string name="constant_table_regular_only">通常譜面</string>
 	<string name="constant_table_regular_only_summary">宴会場譜面は対象外です</string>
 	<string name="constant_table_count">%1$d譜面 · %2$dセクション</string>
 	<string name="constant_table_section_count">%1$d譜面</string>
-	<string name="constant_table_export">画像を書き出す</string>
+	<string name="constant_table_export">画像を共有</string>
 	<string name="constant_table_exporting">画像を生成中…</string>
 	<string name="constant_table_empty">譜面定数データがありません</string>
 	<string name="constant_table_empty_description">楽曲データを更新して再試行してください。</string>
@@ -920,4 +920,17 @@
     <string name="otogame_step_import">手順 2 · インポート</string>
     <string name="import_operating_profile">操作対象：</string>
     <string name="astrodx_manual_import_action">AstroDX の cache を手動選択</string>
+	<string name="constant_table_image_chart_count">譜面数</string>
+	<string name="constant_table_image_group_count">定数グループ</string>
+	<string name="constant_table_image_song_count">収録楽曲</string>
+	<string name="constant_table_image_generation_date">生成日</string>
+	<string name="constant_table_image_played">プレイ済み %1$d / %2$d</string>
+	<string name="constant_table_image_type">譜面タイプ</string>
+	<string name="constant_table_image_combo">FC / AP 分布</string>
+	<string name="constant_table_image_sync">シンク状態の分布</string>
+	<string name="constant_table_image_filters">譜面の絞り込み</string>
+	<string name="constant_table_image_unplayed">未プレイ</string>
+	<string name="constant_table_export_failed">画像を生成または保存できませんでした</string>
+	<string name="constant_table_range_empty">条件に一致する譜面がありません</string>
+	<string name="constant_table_range_empty_description">定数の範囲や絞り込み条件を変更してください。</string>
 </resources>

@@ -15,13 +15,16 @@ class ConstantTableRepository(
         catalogRepository.sheets,
         scoreRepository.observeActiveScores(),
         profileRepository.activeProfile,
-    ) { songs, sheets, scores, profile ->
+        catalogRepository.versions,
+    ) { songs, sheets, scores, profile, versions ->
+        val server = profile?.server ?: "jp"
         ConstantTableCalculator.build(
             songs = songs,
             sheets = sheets,
-            scores = scores,
+            scores = scores.filter { it.profileId == profile?.id },
             userName = profile?.name,
-            server = profile?.server ?: "jp",
+            server = server,
+            version = RatingUtils.latestVersionForServer(songs, sheets, versions, server),
         )
     }.flowOn(Dispatchers.Default)
 }

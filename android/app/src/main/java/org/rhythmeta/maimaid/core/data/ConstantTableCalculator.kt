@@ -1,6 +1,7 @@
 package org.rhythmeta.maimaid.core.data
 
 import java.util.Locale
+import kotlin.math.floor
 import org.rhythmeta.maimaid.core.database.ScoreEntity
 import org.rhythmeta.maimaid.core.database.SheetEntity
 import org.rhythmeta.maimaid.core.database.SongEntity
@@ -19,6 +20,7 @@ data class ConstantTableEntry(
     val category: String? = null,
     val version: String? = null,
     val isFavorite: Boolean = false,
+    val achievement: Double? = null,
 )
 
 data class ConstantTableSection(
@@ -29,11 +31,14 @@ data class ConstantTableSection(
 data class ConstantTableResponse(
     val entries: List<ConstantTableEntry> = emptyList(),
     val userName: String? = null,
+    val server: String = "jp",
+    val version: String? = null,
 ) {
-    val availableBaseLevels: List<Int>
-        get() = entries.map(ConstantTableCalculator::bucketBaseLevel).distinct().sortedDescending()
-
-    fun sections(baseLevel: Int): List<ConstantTableSection> = ConstantTableCalculator.sections(entries, baseLevel)
+    fun sections(
+        minLevel: Double,
+        maxLevel: Double,
+        includeScores: Boolean = false,
+    ): List<ConstantTableSection> = ConstantTableCalculator.sections(entries, minLevel, maxLevel, includeScores)
 }
 
 object ConstantTableCalculator {
@@ -43,6 +48,7 @@ object ConstantTableCalculator {
         scores: List<ScoreEntity>,
         userName: String? = null,
         server: String = "jp",
+        version: String? = null,
     ): ConstantTableResponse {
         val songsById = songs
             .asSequence()
@@ -62,7 +68,7 @@ object ConstantTableCalculator {
                 ?: metadata.internalLevel?.toDoubleOrNull()
                 ?: metadata.level.toDoubleOrNull()
                 ?: return@mapNotNull null
-            if (level <= 0.0) return@mapNotNull null
+            if (!level.isFinite() || level <= 0.0) return@mapNotNull null
             val score = scoresBySheet[sheet.sheetKey]
             ConstantTableEntry(
                 id = sheet.sheetKey,
@@ -78,27 +84,34 @@ object ConstantTableCalculator {
                 category = song.category,
                 version = song.version,
                 isFavorite = song.isFavorite,
+                achievement = score?.achievement,
             )
         }.sortedWith(entryComparator)
-        return ConstantTableResponse(entries, userName?.trim()?.takeIf(String::isNotEmpty))
+        return ConstantTableResponse(
+            entries = entries,
+            userName = userName?.trim()?.takeIf(String::isNotEmpty),
+            server = server,
+            version = version,
+        )
     }
 
-    fun sections(entries: List<ConstantTableEntry>, baseLevel: Int): List<ConstantTableSection> = entries
-        .filter { bucketBaseLevel(it) == baseLevel }
+    fun sections(
+        entries: List<ConstantTableEntry>,
+        minLevel: Double,
+        maxLevel: Double,
+        includeScores: Boolean = false,
+    ): List<ConstantTableSection> = entries
+        .filter { it.level >= minLevel - LevelPrecisionTolerance && it.level <= maxLevel + LevelPrecisionTolerance }
         .groupBy { constantKey(it.level) }
-        .map { (level, group) -> ConstantTableSection(level, group.sortedWith(entryComparator)) }
+        .map { (level, group) ->
+            ConstantTableSection(level, group.sortedWith(if (includeScores) scoreComparator else entryComparator))
+        }
         .sortedByDescending { it.levelLabel.toDoubleOrNull() ?: 0.0 }
-
-    fun bucketBaseLevel(entry: ConstantTableEntry): Int = bucketBaseLevel(entry.level)
-
-    fun bucketBaseLevel(level: Double): Int = if (level >= 15.0) 14 else kotlin.math.floor(level).toInt()
-
-    fun baseLevelLabel(baseLevel: Int): String = if (baseLevel == 14) "14~15" else baseLevel.toString()
 
     private fun constantKey(level: Double): String = String.format(
         Locale.ROOT,
         "%.1f",
-        kotlin.math.floor(level * 10.0) / 10.0,
+        floor(level * 10.0 + LevelPrecisionTolerance) / 10.0,
     )
 
     private fun isUtage(song: SongEntity): Boolean =
@@ -110,6 +123,11 @@ object ConstantTableCalculator {
         { it.type.lowercase(Locale.ROOT) },
         ConstantTableEntry::id,
     )
+
+    private val scoreComparator = compareByDescending<ConstantTableEntry> { it.achievement }
+        .then(entryComparator)
+
+    private const val LevelPrecisionTolerance = 0.0000001
 
     private fun difficultyOrder(difficulty: String): Int = when (difficulty.lowercase()) {
         "basic" -> 0

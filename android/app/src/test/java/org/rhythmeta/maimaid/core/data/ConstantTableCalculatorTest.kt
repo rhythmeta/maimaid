@@ -23,6 +23,7 @@ class ConstantTableCalculatorTest {
         assertEquals(1, result.entries.size)
         assertEquals(13.4, result.entries.single().level, 0.0)
         assertEquals("SSS+", result.entries.single().rank)
+        assertEquals(100.5, result.entries.single().achievement ?: 0.0, 0.0)
     }
 
     @Test
@@ -47,16 +48,46 @@ class ConstantTableCalculatorTest {
     }
 
     @Test
-    fun `fifteen constants belong to fourteen through fifteen bucket`() {
+    fun `range includes both decimal endpoints and groups constants descending`() {
         val entries = listOf(
             entry("a", "A", 15.0),
             entry("b", "B", 14.9),
+            entry("d", "D", 14.0),
             entry("c", "C", 13.9),
         )
 
-        assertEquals(listOf(14, 13), ConstantTableResponse(entries).availableBaseLevels)
-        assertEquals(listOf("15.0", "14.9"), ConstantTableCalculator.sections(entries, 14).map { it.levelLabel })
-        assertEquals("14~15", ConstantTableCalculator.baseLevelLabel(14))
+        assertEquals(
+            listOf("15.0", "14.9", "14.0"),
+            ConstantTableResponse(entries).sections(14.0, 15.0).map { it.levelLabel },
+        )
+    }
+
+    @Test
+    fun `single decimal constant excludes adjacent constants`() {
+        val entries = listOf(
+            entry("a", "A", 14.4),
+            entry("b", "B", 14.5),
+            entry("c", "C", 14.6),
+        )
+
+        assertEquals(
+            listOf("b"),
+            ConstantTableCalculator.sections(entries, 14.5, 14.5).single().entries.map { it.id },
+        )
+        assertEquals(emptyList<ConstantTableSection>(), ConstantTableCalculator.sections(entries, 13.0, 13.9))
+    }
+
+    @Test
+    fun `decimal range handles floating point endpoint representation`() {
+        val entries = listOf(
+            entry("a", "A", 14.3 - 0.0000000001),
+            entry("b", "B", 14.4 + 0.0000000001),
+            entry("c", "C", 14.5),
+        )
+
+        val sections = ConstantTableCalculator.sections(entries, 14.3, 14.4)
+        assertEquals(listOf("14.4", "14.3"), sections.map { it.levelLabel })
+        assertEquals(listOf("b", "a"), sections.flatMap { it.entries }.map { it.id })
     }
 
     @Test
@@ -67,8 +98,30 @@ class ConstantTableCalculatorTest {
             entry("c", "Alpha", 14.5, "expert"),
         )
 
-        assertEquals(listOf("c", "a", "b"), ConstantTableCalculator.sections(entries, 14).single().entries.map { it.id })
+        assertEquals(listOf("c", "a", "b"), ConstantTableCalculator.sections(entries, 14.0, 14.9).single().entries.map { it.id })
         assertNull(ConstantTableCalculator.build(emptyList(), emptyList(), emptyList()).userName)
+    }
+
+    @Test
+    fun `scores sort by achievement with unplayed last and stable title difficulty ties`() {
+        val entries = listOf(
+            entry("unplayed", "AAA", 14.5),
+            entry("zero", "Zero", 14.5).copy(achievement = 0.0),
+            entry("high", "Zeta", 14.5).copy(achievement = 100.5),
+            entry("tie-master", "Same", 14.5, "master").copy(achievement = 100.0),
+            entry("tie-remaster", "Same", 14.5, "remaster").copy(achievement = 100.0),
+            entry("tie-title", "Alpha", 14.5).copy(achievement = 100.0),
+        )
+
+        val scoreSections = ConstantTableCalculator.sections(entries, 14.5, 14.5, includeScores = true)
+        assertEquals(
+            listOf("high", "tie-title", "tie-remaster", "tie-master", "zero", "unplayed"),
+            scoreSections.single().entries.map { it.id },
+        )
+        assertEquals(
+            listOf("unplayed", "tie-title", "tie-remaster", "tie-master", "zero", "high"),
+            ConstantTableCalculator.sections(entries, 14.5, 14.5).single().entries.map { it.id },
+        )
     }
 
     private fun song(id: String, title: String, category: String = "maimai") = SongEntity(

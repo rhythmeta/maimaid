@@ -355,12 +355,12 @@
 	<string name="constant_table_settings">匯出設定</string>
 	<string name="constant_table_level">基礎等級</string>
 	<string name="constant_table_include_scores">包含成績</string>
-	<string name="constant_table_include_scores_summary">在封面上顯示評級、FC 和 FS</string>
+	<string name="constant_table_include_scores_summary">顯示達成率、評級、FC 和同步狀態</string>
 	<string name="constant_table_regular_only">普通譜面</string>
 	<string name="constant_table_regular_only_summary">已排除宴會場譜面</string>
 	<string name="constant_table_count">%1$d 張譜面 · %2$d 個分組</string>
 	<string name="constant_table_section_count">%1$d 張譜面</string>
-	<string name="constant_table_export">匯出圖片</string>
+	<string name="constant_table_export">分享圖片</string>
 	<string name="constant_table_exporting">正在生成圖片…</string>
 	<string name="constant_table_empty">暫無定數資料</string>
 	<string name="constant_table_empty_description">請更新曲庫後重試。</string>
@@ -918,4 +918,17 @@
     <string name="otogame_step_import">步驟 2 · 匯入</string>
     <string name="import_operating_profile">你正在操作：</string>
     <string name="astrodx_manual_import_action">手動選擇 AstroDX 存檔 cache</string>
+	<string name="constant_table_image_chart_count">譜面總數</string>
+	<string name="constant_table_image_group_count">定數組</string>
+	<string name="constant_table_image_song_count">收錄歌曲</string>
+	<string name="constant_table_image_generation_date">生成日期</string>
+	<string name="constant_table_image_played">已遊玩 %1$d / %2$d</string>
+	<string name="constant_table_image_type">譜面類型</string>
+	<string name="constant_table_image_combo">FC / AP 分布</string>
+	<string name="constant_table_image_sync">同步狀態分布</string>
+	<string name="constant_table_image_filters">篩選譜面</string>
+	<string name="constant_table_image_unplayed">未遊玩</string>
+	<string name="constant_table_export_failed">生成或儲存圖片失敗</string>
+	<string name="constant_table_range_empty">暫無符合條件的譜面</string>
+	<string name="constant_table_range_empty_description">請調整定數區間或篩選條件後重試。</string>
 </resources>
