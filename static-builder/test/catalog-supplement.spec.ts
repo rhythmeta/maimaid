@@ -68,6 +68,8 @@ describe("mergeArcadeSongsCatalog", () => {
 			matchedSongCount: 1,
 			addedSongCount: 1,
 			addedChartCount: 2,
+			skippedRetiredSongCount: 0,
+			skippedRetiredChartCount: 0,
 		});
 	});
 

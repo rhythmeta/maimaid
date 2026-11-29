@@ -9,6 +9,8 @@ export type CatalogSupplementStats = {
 	matchedSongCount: number;
 	addedSongCount: number;
 	addedChartCount: number;
+	skippedRetiredSongCount: number;
+	skippedRetiredChartCount: number;
 };
 
 const toRecord = (value: unknown): CatalogRecord | null =>
@@ -52,6 +54,20 @@ const sheetKey = (sheet: CatalogRecord) => {
 
 const withSongVersion = (sheet: CatalogRecord, song: CatalogRecord): CatalogRecord =>
 	isMissing(sheet.version) && !isMissing(song.version) ? { ...sheet, version: song.version } : sheet;
+
+/**
+ * Old banquet archives use different IDs from their later revivals. Importing
+ * these retired identities creates duplicate songs and can attach pre-revival
+ * versions/dates to current charts. Only explicit unavailability counts here;
+ * absent region data cannot establish that a chart has been retired.
+ */
+const isRetiredUtageSong = (sheets: CatalogRecord[]): boolean =>
+	sheets.length > 0 &&
+	sheets.every((sheet) => {
+		if (normalizeChartType(typeof sheet.type === "string" ? sheet.type : undefined) !== "utage") return false;
+		const regions = toRecord(sheet.regions);
+		return regions !== null && Object.keys(regions).length > 0 && Object.values(regions).every((value) => value === false);
+	});
 
 const supplementalSongs = (root: CatalogRecord | null): CatalogRecord[] => {
 	if (!Array.isArray(root?.songs) || root.songs.length === 0) {
@@ -107,6 +123,8 @@ const mergeMetadata = (primary: unknown, supplement: unknown, key: string): unkn
  * arcade-songs shares dxdata's stable song IDs and sheet schema. Keep dxdata's
  * identities, constants/history, and availability; add missing songs, sheets,
  * metadata, and fields before the usual region and catalog normalization.
+ * Supplement-only retired banquet archives are excluded, including former
+ * identities of revived charts; existing primary entries are always retained.
  */
 export const mergeArcadeSongsCatalog = (
 	primaryPayload: unknown,
@@ -126,6 +144,8 @@ export const mergeArcadeSongsCatalog = (
 		matchedSongCount: 0,
 		addedSongCount: 0,
 		addedChartCount: 0,
+		skippedRetiredSongCount: 0,
+		skippedRetiredChartCount: 0,
 	};
 
 	for (const extraSong of extraSongs) {
@@ -133,6 +153,11 @@ export const mergeArcadeSongsCatalog = (
 		stats.supplementalChartCount += extraSheets.length;
 		const index = indices.get(extraSong.songId);
 		if (index === undefined) {
+			if (isRetiredUtageSong(extraSheets)) {
+				stats.skippedRetiredSongCount += 1;
+				stats.skippedRetiredChartCount += extraSheets.length;
+				continue;
+			}
 			indices.set(extraSong.songId, songs.length);
 			songs.push({ ...extraSong, sheets: extraSheets.map((sheet) => withSongVersion(sheet, extraSong)) });
 			stats.addedSongCount += 1;

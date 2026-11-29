@@ -78,6 +78,9 @@ const writeStaticTree = async () => {
 		console.warn(`[catalog] arcade-songs supplement unavailable: ${supplement.error}`);
 	} else if (supplement) {
 		console.log(`[catalog] arcade-songs added ${supplement.addedSongCount} song(s), ${supplement.addedChartCount} chart(s)`);
+		console.log(
+			`[catalog] arcade-songs skipped ${supplement.skippedRetiredSongCount} retired utage song(s), ${supplement.skippedRetiredChartCount} chart(s)`,
+		);
 	}
 
 	const createdAt = new Date().toISOString();
