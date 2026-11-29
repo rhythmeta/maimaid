@@ -10,7 +10,7 @@ enum CloudSnapshotStore {
     "scoreQuery.sortMode", "scoreQuery.sortAscending", "songs.sortOption", "songs.sortAscending",
     "songs.gridColumns",
     "collections.sortOption", "collections.sortAscending", "collections.gridColumns", "filter.hideDeletedSongs",
-    "filter.showOnlyPlayableSongs"
+    "filter.showOnlyPlayableSongs", "constantTable.settings"
   ]
   struct Environment {
     let directory: URL
@@ -191,6 +191,7 @@ enum CloudSnapshotStore {
     try foreign.serializedData().write(
       to: environment.foreignURL, options: [.atomic, .completeFileProtection])
     if environment.notifyChanges {
+      NotificationCenter.default.post(name: .maimaiPersonalSettingsDidRestore, object: nil)
       ScoreService.shared.invalidateAllCaches()
       ScoreService.shared.notifyActiveProfileChanged()
     }

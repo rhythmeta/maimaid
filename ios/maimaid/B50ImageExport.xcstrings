@@ -1,0 +1,36 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "b50ImageExportFailed": {
+      "comment": "Shown when rendering, encoding, or preparing a Best 50 image for sharing fails.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to create the Best 50 image. Please try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法生成 B50 图片，请重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法產生 B50 圖片，請重試。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "B50 の画像を作成できませんでした。もう一度お試しください。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

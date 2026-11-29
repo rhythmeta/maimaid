@@ -8,6 +8,8 @@ struct FilterView: View {
     let allCategories: [String]
     let allVersions: [String]
     var showsDifficultyAndType: Bool = true
+    var persistsQuickFilters: Bool = true
+    var resetSettings: FilterSettings?
     let allDifficulties = ["Basic", "Advanced", "Expert", "Master", "Re: Master"]
     let allTypes = ["dx", "std", "utage"]
 
@@ -63,7 +65,9 @@ struct FilterView: View {
                                         ForEach(allDifficulties, id: \.self) { diff in
                                             FilterChip(
                                                 title: diff,
-                                                isSelected: settings.selectedDifficulties.contains(internalName(for: diff)),
+                                                isSelected: settings.selectedDifficulties.contains(
+                                                    internalName(for: diff)
+                                                ),
                                                 color: ThemeUtils.colorForDifficulty(
                                                     internalName(for: diff), nil, colorScheme)
                                             ) {
@@ -170,16 +174,16 @@ struct FilterView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("filter.reset") {
                         withAnimation(.spring(response: 0.3)) {
-                            settings = FilterSettings()
+                            settings = resetSettings ?? FilterSettings()
                         }
                     }
                 }
             }
             .onChange(of: settings.hideDeletedSongs) { _, newValue in
-                UserDefaults.app.hideDeletedSongs = newValue
+                if persistsQuickFilters { UserDefaults.app.hideDeletedSongs = newValue }
             }
             .onChange(of: settings.showOnlyPlayableSongs) { _, newValue in
-                UserDefaults.app.showOnlyPlayableSongs = newValue
+                if persistsQuickFilters { UserDefaults.app.showOnlyPlayableSongs = newValue }
             }
         }
     }
@@ -217,102 +221,6 @@ struct FilterView: View {
 }
 
 // MARK: - Components
-
-struct RangeSlider: View {
-    @Binding var minValue: Double
-    @Binding var maxValue: Double
-    let range: ClosedRange<Double>
-    let step: Double
-    var isActive: Bool = true
-    @State private var draggingHandle: DraggingHandle = .none
-
-    private enum DraggingHandle {
-        case none, min, max
-    }
-
-    var body: some View {
-        GeometryReader { geometry in
-            let totalWidth = geometry.size.width
-            let rangeSpan = range.upperBound - range.lowerBound
-
-            ZStack(alignment: .leading) {
-                // Track
-                Capsule()
-                    .fill(Color.primary.opacity(0.1))
-                    .frame(height: 4)
-
-                // Active Track
-                Capsule()
-                    .fill(isActive ? Color.blue : Color.gray.opacity(0.5))
-                    .frame(width: CGFloat((maxValue - minValue) / rangeSpan) * totalWidth, height: 4)
-                    .offset(x: CGFloat((minValue - range.lowerBound) / rangeSpan) * totalWidth)
-
-                // Min Handle (Visual)
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: 24, height: 24)
-                    .shadow(radius: 2, y: 1)
-                    .offset(x: CGFloat((minValue - range.lowerBound) / rangeSpan) * totalWidth - 12)
-
-                // Max Handle (Visual)
-                Circle()
-                    .fill(Color.white)
-                    .frame(width: 24, height: 24)
-                    .shadow(radius: 2, y: 1)
-                    .offset(x: CGFloat((maxValue - range.lowerBound) / rangeSpan) * totalWidth - 12)
-
-                // Gesture Overlay
-                Color.clear
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { value in
-                                let relativeX = Double(value.location.x / totalWidth)
-                                let newValue = range.lowerBound + relativeX * rangeSpan
-                                let steppedValue = Self.snappedValue(newValue, step: step)
-                                let clampedValue = Swift.min(
-                                    Swift.max(range.lowerBound, steppedValue), range.upperBound)
-
-                                if draggingHandle == .none {
-                                    // Logic to pick a handle when they overlap or determine closest
-                                    if abs(clampedValue - minValue) < abs(clampedValue - maxValue) {
-                                        draggingHandle = .min
-                                    } else if abs(clampedValue - minValue) > abs(clampedValue - maxValue) {
-                                        draggingHandle = .max
-                                    } else {
-                                        // Exactly overlapping! Pick based on movement direction
-                                        if value.translation.width < 0 {
-                                            draggingHandle = .min
-                                        } else if value.translation.width > 0 {
-                                            draggingHandle = .max
-                                        }
-                                    }
-                                }
-
-                                switch draggingHandle {
-                                case .min:
-                                    minValue = Swift.min(clampedValue, maxValue)
-                                case .max:
-                                    maxValue = Swift.max(clampedValue, minValue)
-                                case .none:
-                                    break
-                                }
-                            }
-                            .onEnded { _ in
-                                draggingHandle = .none
-                            }
-                    )
-            }
-        }
-        .frame(height: 24)
-    }
-
-    /// Divide by decimal ticks so values such as 13.7 match stored chart constants exactly.
-    static func snappedValue(_ value: Double, step: Double) -> Double {
-        let ticksPerUnit = 1 / step
-        return (value * ticksPerUnit).rounded() / ticksPerUnit
-    }
-}
 
 // MARK: - Components
 

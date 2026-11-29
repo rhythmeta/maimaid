@@ -354,6 +354,8 @@
 	<string name="detail_song">歌曲详情</string>
 	<string name="constant_table_settings">导出设置</string>
 	<string name="constant_table_level">基础等级</string>
+	<string name="constant_table_minimum_level">定数下限</string>
+	<string name="constant_table_maximum_level">定数上限</string>
 	<string name="constant_table_include_scores">包含成绩</string>
 	<string name="constant_table_include_scores_summary">显示达成率、评级、FC 和同步状态</string>
 	<string name="constant_table_regular_only">普通谱面</string>

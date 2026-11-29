@@ -355,6 +355,8 @@
 	<string name="detail_song">楽曲詳細</string>
 	<string name="constant_table_settings">書き出し設定</string>
 	<string name="constant_table_level">基準レベル</string>
+	<string name="constant_table_minimum_level">定数の下限</string>
+	<string name="constant_table_maximum_level">定数の上限</string>
 	<string name="constant_table_include_scores">スコアを表示</string>
 	<string name="constant_table_include_scores_summary">達成率、ランク、FC、シンク状態を表示</string>
 	<string name="constant_table_regular_only">通常譜面</string>

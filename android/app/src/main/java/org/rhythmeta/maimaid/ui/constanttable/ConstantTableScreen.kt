@@ -69,7 +69,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.RangeSlider
+import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
@@ -148,10 +148,9 @@ internal fun ConstantTableScreen(
                     ConstantTableSettings(
                         minLevel = state.selectedMinLevel,
                         maxLevel = state.selectedMaxLevel,
-                        availableMinLevel = state.availableMinLevel,
-                        availableMaxLevel = state.availableMaxLevel,
                         includeScores = state.includeScores,
-                        onConstantRangeChange = viewModel::setConstantRange,
+                        onMinimumLevelChange = viewModel::setMinimumLevel,
+                        onMaximumLevelChange = viewModel::setMaximumLevel,
                         onConstantRangeChangeFinished = viewModel::finishConstantRangeChange,
                         onIncludeScoresChange = viewModel::setIncludeScores,
                     )
@@ -240,10 +239,9 @@ internal fun ConstantTableScreen(
 private fun ConstantTableSettings(
     minLevel: Double,
     maxLevel: Double,
-    availableMinLevel: Double,
-    availableMaxLevel: Double,
     includeScores: Boolean,
-    onConstantRangeChange: (Double, Double) -> Unit,
+    onMinimumLevelChange: (Double) -> Unit,
+    onMaximumLevelChange: (Double) -> Unit,
     onConstantRangeChangeFinished: () -> Unit,
     onIncludeScoresChange: (Boolean) -> Unit,
 ) {
@@ -258,26 +256,21 @@ private fun ConstantTableSettings(
         colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
     ) {
         Column {
-            Column(modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 2.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.catalog_filter_level_range),
-                        style = MiuixTheme.textStyles.body1,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = String.format(Locale.getDefault(), "%.1f – %.1f", minLevel, maxLevel),
-                        style = MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.primary,
-                    )
-                }
-                RangeSlider(
-                    value = minLevel.toFloat()..maxLevel.toFloat(),
-                    onValueChange = { range -> onConstantRangeChange(range.start.toDouble(), range.endInclusive.toDouble()) },
+            Column(
+                modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ConstantTableLevelSlider(
+                    label = stringResource(R.string.constant_table_minimum_level),
+                    value = minLevel,
+                    onValueChange = onMinimumLevelChange,
                     onValueChangeFinished = onConstantRangeChangeFinished,
-                    valueRange = availableMinLevel.toFloat()..availableMaxLevel.toFloat(),
-                    steps = ((availableMaxLevel - availableMinLevel) * 10).toInt() - 1,
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                )
+                ConstantTableLevelSlider(
+                    label = stringResource(R.string.constant_table_maximum_level),
+                    value = maxLevel,
+                    onValueChange = onMaximumLevelChange,
+                    onValueChangeFinished = onConstantRangeChangeFinished,
                 )
             }
             Row(
@@ -301,6 +294,37 @@ private fun ConstantTableSettings(
                 Switch(checked = includeScores, onCheckedChange = onIncludeScoresChange)
             }
         }
+    }
+}
+
+@Composable
+private fun ConstantTableLevelSlider(
+    label: String,
+    value: Double,
+    onValueChange: (Double) -> Unit,
+    onValueChangeFinished: () -> Unit,
+) {
+    Column {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = label,
+                style = MiuixTheme.textStyles.body1,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = String.format(Locale.getDefault(), "%.1f", value),
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.primary,
+            )
+        }
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onValueChange(it.toDouble()) },
+            onValueChangeFinished = onValueChangeFinished,
+            valueRange = 1f..15f,
+            steps = 139,
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp).semantics { contentDescription = label },
+        )
     }
 }
 

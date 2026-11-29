@@ -23,6 +23,8 @@ class ConstantTableSettingsControllerTest {
         runCurrent()
         assertNull(controller.requestedSettings.value)
         controller.setConstantRange(12.5, 13.2)
+        controller.setMinimumLevel(12.5)
+        controller.setMaximumLevel(13.2)
         controller.setIncludeScores(true)
         assertEquals(0, writes)
         val saved = ConstantTableSettings(12.5, 13.2, true, setOf("POPS"), setOf("PRiSM"), true)
@@ -59,6 +61,82 @@ class ConstantTableSettingsControllerTest {
         runCurrent()
         assertEquals(12.5, controller.appliedSettings.value?.minLevel)
         assertEquals(12.5, stored.value.minLevel, 0.0)
+        assertEquals(2, writes)
+    }
+
+    @Test
+    fun independentEndpointsFollowAcrossCrossingsExactValuesAndBoundaries() = runTest {
+        val cases = listOf(
+            EndpointCase(true, 13.7..14.2, 14.6, 14.6..14.6),
+            EndpointCase(false, 13.7..14.2, 13.3, 13.3..13.3),
+            EndpointCase(true, 14.0..15.0, 12.7, 12.7..13.7),
+            EndpointCase(false, 13.7..14.2, 14.9, 13.9..14.9),
+            EndpointCase(true, 14.0..15.0, 1.0, 1.0..2.0),
+            EndpointCase(false, 1.0..2.0, 15.0, 14.0..15.0),
+            EndpointCase(true, 1.0..2.0, 15.0, 15.0..15.0),
+            EndpointCase(false, 14.0..15.0, 1.0, 1.0..1.0),
+            EndpointCase(true, 14.2..14.2, 14.2, 14.2..14.2),
+            EndpointCase(false, 14.2..14.2, 14.2, 14.2..14.2),
+            EndpointCase(true, 13.7..14.2, 13.94, 13.9..14.2),
+            EndpointCase(false, 13.7..14.2, 14.06, 13.7..14.1),
+        )
+        cases.forEach { case ->
+            val saved = ConstantTableSettings(minLevel = case.original.start, maxLevel = case.original.endInclusive)
+            val stored = MutableStateFlow(saved)
+            val controller = ConstantTableSettingsController(backgroundScope, stored) { update ->
+                stored.value = update(stored.value)
+            }
+            runCurrent()
+
+            if (case.isMinimum) controller.setMinimumLevel(case.requested)
+            else controller.setMaximumLevel(case.requested)
+
+            assertEquals(case.expected.start, controller.requestedSettings.value?.minLevel)
+            assertEquals(case.expected.endInclusive, controller.requestedSettings.value?.maxLevel)
+            assertEquals(saved, controller.appliedSettings.value)
+            assertEquals(saved, stored.value)
+            controller.finishConstantRangeChange()
+            runCurrent()
+            assertEquals(case.expected.start, controller.appliedSettings.value?.minLevel)
+            assertEquals(case.expected.endInclusive, controller.appliedSettings.value?.maxLevel)
+            assertEquals(case.expected.start, stored.value.minLevel, 0.0)
+            assertEquals(case.expected.endInclusive, stored.value.maxLevel, 0.0)
+        }
+    }
+
+    @Test
+    fun consecutiveEndpointChangesKeepFollowingAndDebounceTheLastSelection() = runTest {
+        val stored = MutableStateFlow(ConstantTableSettings())
+        var writes = 0
+        val controller = ConstantTableSettingsController(backgroundScope, stored) { update ->
+            writes++
+            stored.value = update(stored.value)
+        }
+        runCurrent()
+        controller.setMinimumLevel(13.0)
+        controller.setMinimumLevel(12.9)
+        controller.setMinimumLevel(12.8)
+        runCurrent()
+        assertEquals(12.8, controller.requestedSettings.value?.minLevel)
+        assertEquals(13.8, controller.requestedSettings.value?.maxLevel)
+        advanceTimeBy(179)
+        assertEquals(14.0, controller.appliedSettings.value?.minLevel)
+        assertEquals(0, writes)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(12.8, controller.appliedSettings.value?.minLevel)
+        assertEquals(13.8, controller.appliedSettings.value?.maxLevel)
+        assertEquals(1, writes)
+
+        controller.setMaximumLevel(14.0)
+        controller.setMaximumLevel(14.1)
+        controller.setMaximumLevel(14.2)
+        assertEquals(13.2, controller.requestedSettings.value?.minLevel)
+        assertEquals(14.2, controller.requestedSettings.value?.maxLevel)
+        controller.finishConstantRangeChange()
+        runCurrent()
+        assertEquals(13.2, stored.value.minLevel, 0.0)
+        assertEquals(14.2, stored.value.maxLevel, 0.0)
         assertEquals(2, writes)
     }
 
@@ -124,4 +202,11 @@ class ConstantTableSettingsControllerTest {
         assertEquals(restored, controller.requestedSettings.value)
         assertEquals(restored, controller.appliedSettings.value)
     }
+
+    private data class EndpointCase(
+        val isMinimum: Boolean,
+        val original: ClosedFloatingPointRange<Double>,
+        val requested: Double,
+        val expected: ClosedFloatingPointRange<Double>,
+    )
 }

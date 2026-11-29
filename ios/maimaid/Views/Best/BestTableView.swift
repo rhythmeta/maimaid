@@ -21,6 +21,10 @@ struct BestTableView: View {
 
     @State private var showSettings = false
     @State private var isExporting = false
+    @State private var exportTask: Task<Void, Never>?
+    @State private var shareURL: URL?
+    @State private var showsShareSheet = false
+    @State private var showsExportError = false
 
     // MARK: - 临时版本覆盖 (退出页面即失效)
     @State private var overriddenVersion: String?
@@ -186,6 +190,14 @@ struct BestTableView: View {
                 onReset: resetSettings
             )
         }
+        .sheet(isPresented: $showsShareSheet, onDismiss: cleanShareFile) {
+            if let shareURL { ShareSheetView(items: [shareURL]) }
+        }
+        .alert("bestTable.action.export", isPresented: $showsExportError) {
+            Button("common.ok", role: .cancel) { }
+        } message: {
+            Text(.B50ImageExport.b50ImageExportFailed)
+        }
         .onAppear {
             migrateLegacyConstantModeIfNeeded()
             isVisible = true
@@ -206,6 +218,7 @@ struct BestTableView: View {
         }
         .onDisappear {
             isVisible = false
+            exportTask?.cancel()
             calculationTask?.cancel()
             calculationTask = nil
             pendingCalculationID = nil
@@ -299,11 +312,15 @@ struct BestTableView: View {
         let exportTheoretical = preferences.theoretical
         isExporting = true
 
-        Task { @MainActor in
-            let image = B50ExportView.renderImage(
-                b35: b35,
-                b15: b15,
-                totalRating: totalRating,
+        exportTask = Task { @MainActor in
+            defer {
+                isExporting = false
+                exportTask = nil
+            }
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            guard let image = B50ExportView.renderCGImage(
+                b35: b35, b15: b15, totalRating: totalRating,
                 userName: profile.userName,
                 currentVersion: exportVersion,
                 constantMode: exportConstantMode,
@@ -312,32 +329,31 @@ struct BestTableView: View {
                 avatarData: profile.avatarData,
                 filters: exportFilters,
                 theoretical: exportTheoretical
-            )
-
-            isExporting = false
-
-            guard let image else { return }
-
-            guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                  let rootVC = scene.windows.first?.rootViewController else {
+            ) else {
+                showsExportError = true
                 return
             }
-
-            var topVC = rootVC
-            while let presented = topVC.presentedViewController {
-                topVC = presented
+            do {
+                let url = try await B50ImageActions.prepareShare(image: image)
+                guard !Task.isCancelled, isVisible else {
+                    B50ImageActions.cleanupShareFile(url)
+                    return
+                }
+                cleanShareFile()
+                shareURL = url
+                showsShareSheet = true
+            } catch is CancellationError {
+                return
+            } catch {
+                guard !Task.isCancelled, isVisible else { return }
+                showsExportError = true
             }
-
-            let activityVC = UIActivityViewController(activityItems: [image], applicationActivities: nil)
-
-            if let popover = activityVC.popoverPresentationController {
-                popover.sourceView = topVC.view
-                popover.sourceRect = CGRect(x: topVC.view.bounds.midX, y: 0, width: 0, height: 0)
-                popover.permittedArrowDirections = []
-            }
-
-            topVC.present(activityVC, animated: true)
         }
+    }
+
+    private func cleanShareFile() {
+        if let shareURL { B50ImageActions.cleanupShareFile(shareURL) }
+        shareURL = nil
     }
 
     // MARK: - Capacity

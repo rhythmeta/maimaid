@@ -370,6 +370,8 @@
 	<string name="detail_song">Song details</string>
 	<string name="constant_table_settings">Export settings</string>
 	<string name="constant_table_level">Base level</string>
+	<string name="constant_table_minimum_level">Minimum constant</string>
+	<string name="constant_table_maximum_level">Maximum constant</string>
 	<string name="constant_table_include_scores">Include scores</string>
 	<string name="constant_table_include_scores_summary">Show achievement, rank, FC, and sync status</string>
 	<string name="constant_table_regular_only">Regular charts</string>

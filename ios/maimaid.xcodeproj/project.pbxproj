@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		37D90C31303E0AB600214267 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = 37D90C30303E0AB600214267 /* SwiftProtobuf */; };
 		37D90C33303E0AB600214267 /* SwiftProtobufPluginLibrary in Frameworks */ = {isa = PBXBuildFile; productRef = 37D90C32303E0AB600214267 /* SwiftProtobufPluginLibrary */; };
+		37E6CDAE30BBF4F300464EA4 /* WebP in Frameworks */ = {isa = PBXBuildFile; productRef = 37E6CDAD30BBF4F300464EA4 /* WebP */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -59,6 +60,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				37D90C33303E0AB600214267 /* SwiftProtobufPluginLibrary in Frameworks */,
+				37E6CDAE30BBF4F300464EA4 /* WebP in Frameworks */,
 				37D90C31303E0AB600214267 /* SwiftProtobuf in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -116,6 +118,7 @@
 			packageProductDependencies = (
 				37D90C30303E0AB600214267 /* SwiftProtobuf */,
 				37D90C32303E0AB600214267 /* SwiftProtobufPluginLibrary */,
+				37E6CDAD30BBF4F300464EA4 /* WebP */,
 			);
 			productName = maimaid;
 			productReference = 37C9C3DD2F4CDAAB002CBF7A /* maimaid.app */;
@@ -177,6 +180,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				37D90C2F303E0AB600214267 /* XCRemoteSwiftPackageReference "swift-protobuf" */,
+				37E6CDAC30BBF4F300464EA4 /* XCRemoteSwiftPackageReference "Swift-WebP" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 375868E02F4C78EB006316F5;
@@ -594,6 +598,14 @@
 				minimumVersion = 1.38.1;
 			};
 		};
+		37E6CDAC30BBF4F300464EA4 /* XCRemoteSwiftPackageReference "Swift-WebP" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ainame/Swift-WebP";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.7.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -606,6 +618,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 37D90C2F303E0AB600214267 /* XCRemoteSwiftPackageReference "swift-protobuf" */;
 			productName = SwiftProtobufPluginLibrary;
+		};
+		37E6CDAD30BBF4F300464EA4 /* WebP */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 37E6CDAC30BBF4F300464EA4 /* XCRemoteSwiftPackageReference "Swift-WebP" */;
+			productName = WebP;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

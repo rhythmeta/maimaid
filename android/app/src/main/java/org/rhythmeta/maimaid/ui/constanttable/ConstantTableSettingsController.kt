@@ -73,6 +73,21 @@ internal class ConstantTableSettingsController(
         }
     }
 
+    fun setMinimumLevel(level: Double) {
+        val current = requested.value ?: return
+        if (!level.isFinite()) return
+        // Independent sliders send the adjusted opposite endpoint on every callback.
+        previousRequestedRange = current.minLevel..current.maxLevel
+        setConstantRange(level, maxOf(level, current.maxLevel))
+    }
+
+    fun setMaximumLevel(level: Double) {
+        val current = requested.value ?: return
+        if (!level.isFinite()) return
+        previousRequestedRange = current.minLevel..current.maxLevel
+        setConstantRange(minOf(current.minLevel, level), level)
+    }
+
     fun setConstantRange(minLevel: Double, maxLevel: Double) {
         val current = requested.value ?: return
         if (!minLevel.isFinite() || !maxLevel.isFinite()) return

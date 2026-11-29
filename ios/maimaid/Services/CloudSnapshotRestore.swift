@@ -23,6 +23,11 @@ extension CloudSnapshotStore {
         let value = try PropertyListSerialization.propertyList(from: item.bytesValue, format: nil)
           as? [String: Any], let value = value["value"]
       else { throw CloudBackupError.invalid("Invalid personal setting.") }
+      if key == ConstantTablePreferences.settingsKey {
+        guard let data = value as? Data,
+          (try? JSONDecoder().decode(ConstantTableSettings.self, from: data)) != nil
+        else { throw CloudBackupError.invalid("Invalid constant-table setting.") }
+      }
       settings[key] = value
     }
     return settings

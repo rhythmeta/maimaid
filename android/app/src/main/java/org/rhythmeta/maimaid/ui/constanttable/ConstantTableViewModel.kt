@@ -92,6 +92,14 @@ class ConstantTableViewModel(
         settingsController.setConstantRange(minLevel, maxLevel)
     }
 
+    fun setMinimumLevel(level: Double) {
+        settingsController.setMinimumLevel(level)
+    }
+
+    fun setMaximumLevel(level: Double) {
+        settingsController.setMaximumLevel(level)
+    }
+
     fun finishConstantRangeChange() {
         settingsController.finishConstantRangeChange()
     }
