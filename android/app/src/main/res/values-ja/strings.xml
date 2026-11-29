@@ -359,8 +359,7 @@
 	<string name="constant_table_maximum_level">定数の上限</string>
 	<string name="constant_table_include_scores">スコアを表示</string>
 	<string name="constant_table_include_scores_summary">達成率、ランク、FC、シンク状態を表示</string>
-	<string name="constant_table_regular_only">通常譜面</string>
-	<string name="constant_table_regular_only_summary">宴会場譜面は対象外です</string>
+	<string name="constant_table_regular_only">通常譜面（宴譜面を除く）</string>
 	<string name="constant_table_count">%1$d譜面 · %2$dセクション</string>
 	<string name="constant_table_section_count">%1$d譜面</string>
 	<string name="constant_table_export">画像を共有</string>
@@ -935,4 +934,9 @@
 	<string name="constant_table_export_failed">画像を生成または保存できませんでした</string>
 	<string name="constant_table_range_empty">条件に一致する譜面がありません</string>
 	<string name="constant_table_range_empty_description">定数の範囲や絞り込み条件を変更してください。</string>
+	<string name="constant_table_utage_only">宴譜面（通常譜面を除く）</string>
+	<string name="constant_table_image_utage_title">宴譜面定数表</string>
+	<string name="constant_table_utage_badge">宴</string>
+	<string name="constant_table_utage_empty">一致する宴譜面がありません</string>
+	<string name="constant_table_utage_empty_description">絞り込み条件を調整するか、サーバーを切り替えてください。</string>
 </resources>

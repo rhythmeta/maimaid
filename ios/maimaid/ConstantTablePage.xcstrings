@@ -151,36 +151,6 @@
         }
       }
     },
-    "constantTableScoresDescription": {
-      "comment": "Constant table page or image action text.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show achievements, ranks, and FC/FS status."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "显示达成率、评级和 FC/FS 状态。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "顯示達成率、評級和 FC/FS 狀態。"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "達成率、ランク、FC/FS の状態を表示します。"
-          }
-        }
-      }
-    },
     "constantTableLowerBound": {
       "comment": "Accessible label for a constant range slider thumb.",
       "extractionState": "manual",
@@ -237,6 +207,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "定数の上限"
+          }
+        }
+      }
+    },
+    "constantTableRegularOnly": {
+      "comment": "Label for the mutually exclusive regular/Utage constant-table mode switch.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular charts (Utage excluded)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "普通谱面（已排除宴谱）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "普通譜面（已排除宴譜）"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通常譜面（宴譜面を除外）"
+          }
+        }
+      }
+    },
+    "constantTableUtageOnly": {
+      "comment": "Label for the mutually exclusive regular/Utage constant-table mode switch.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utage charts (regular charts excluded)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宴谱面（已排除普通谱面）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宴譜面（已排除普通譜面）"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宴譜面（通常譜面を除外）"
+          }
+        }
+      }
+    },
+    "constantTableUtageEmpty": {
+      "comment": "Empty state for Utage mode, where the constant range does not apply.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching Utage charts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有符合条件的宴谱"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有符合條件的宴譜"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条件に合う宴譜面がありません"
+          }
+        }
+      }
+    },
+    "constantTableUtageEmptyDescription": {
+      "comment": "Empty state for Utage mode, where the constant range does not apply.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust the filters or switch servers."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请调整筛选条件或切换服务器。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請調整篩選條件或切換伺服器。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "絞り込み条件を変更するか、サーバーを切り替えてください。"
           }
         }
       }

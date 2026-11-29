@@ -97,13 +97,11 @@ final class ConstantTableViewModel {
                 await Task.yield()
                 guard !Task.isCancelled else { return }
             }
-            guard !song.category.localizedStandardContains("utage"),
-                  !song.category.localizedStandardContains("宴") else { continue }
             loadedSongs[song.songIdentifier] = song
             for sheet in song.sheets {
-                guard !sheet.type.localizedStandardContains("utage"),
-                      ServerChartPolicy.isPlayable(sheet, on: server),
-                      let level = ServerChartPolicy.metadata(for: sheet, on: server).ratingLevel else { continue }
+                guard ServerChartPolicy.isPlayable(sheet, on: server) else { continue }
+                guard let level = Self.constantLevel(for: sheet, server: server),
+                      level.isFinite, level > 0 else { continue }
                 let score = Self.score(for: sheet, in: scoreMap)
                 loadedEntries.append(ConstantTableEntry(
                     id: "\(sheet.songIdentifier)_\(sheet.type)_\(sheet.difficulty)",
@@ -120,6 +118,22 @@ final class ConstantTableViewModel {
         songMap = loadedSongs
         applyImmediately()
         isLoading = false
+    }
+
+    private static func constantLevel(for sheet: Sheet, server: GameServer) -> Double? {
+        // Resolve explicit internal constants before the policy's display-level fallback.
+        let internalLevel: Double?
+        switch server {
+        case .jp:
+            internalLevel = sheet.internalLevelValue ?? sheet.internalLevel.flatMap(Double.init)
+        case .intl:
+            internalLevel = sheet.intlInternalLevelValue ?? sheet.intlInternalLevel.flatMap(Double.init)
+        case .cn:
+            internalLevel = sheet.cnInternalLevelValue ?? sheet.cnInternalLevel.flatMap(Double.init)
+        }
+        let metadata = ServerChartPolicy.metadata(for: sheet, on: server)
+        return internalLevel ?? metadata.internalLevelValue ?? metadata.internalLevel.flatMap(Double.init)
+            ?? metadata.levelValue ?? Double(metadata.level)
     }
 
     private static func score(for sheet: Sheet, in scores: [String: Score]) -> Score? {

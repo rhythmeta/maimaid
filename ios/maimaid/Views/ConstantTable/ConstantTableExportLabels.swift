@@ -16,14 +16,17 @@ struct ConstantTableExportLabels {
     let favorite: String
     let unplayed: String
     let empty: String
+    let utage: String
 
-    init(server: String, version: String?, played: Int, total: Int, locale: Locale) {
+    init(server: String, version: String?, played: Int, total: Int, locale: Locale, utageOnly: Bool = false) {
         func localized(_ resource: LocalizedStringResource) -> String {
             var resource = resource
             resource.locale = locale
             return String(localized: resource)
         }
-        title = localized(.ConstantTableExport.constantTableExportTitle)
+        title = localized(utageOnly ? .ConstantTableExport.constantTableExportUtageTitle
+                                   : .ConstantTableExport.constantTableExportTitle)
+        utage = localized(.ConstantTableExport.constantTableExportUtageCharts)
         charts = localized(.ConstantTableExport.constantTableExportCharts)
         groups = localized(.ConstantTableExport.constantTableExportGroups)
         songs = localized(.ConstantTableExport.constantTableExportSongs)

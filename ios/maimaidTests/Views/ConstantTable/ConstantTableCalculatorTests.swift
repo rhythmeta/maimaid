@@ -54,13 +54,45 @@ struct ConstantTableCalculatorTests {
             == ["match"])
     }
 
+    @Test("Utage mode excludes regular charts and retains combined filters and score ordering")
+    func utageMode() {
+        let entries = [
+            entry("regular", achievement: 100.5, favorite: true),
+            entry("utage", achievement: 99, favorite: true, type: "utage"),
+            entry("category", achievement: 100, category: "宴会場", favorite: true),
+            entry("unplayed", favorite: true, type: "utage"),
+            entry("notFavorite", achievement: 100.5, type: "utage")
+        ]
+        let regular = ConstantTableSettings(showFavoritesOnly: true)
+        let utage = ConstantTableSettings(includeScores: true, showFavoritesOnly: true, utageOnly: true)
+
+        #expect(ConstantTableCalculator.sections(entries: entries, settings: regular)
+            .flatMap(\.entries).map(\.id) == ["regular"])
+        #expect(ConstantTableCalculator.sections(entries: entries, settings: utage)
+            .flatMap(\.entries).map(\.id) == ["category", "utage", "unplayed"])
+    }
+
+    @Test("Utage includes every constant group regardless of the retained regular-chart range")
+    func utageIgnoresRange() {
+        let entries = (1...15).map { level in
+            entry("utage-\(level)", level: Double(level), type: "utage")
+        } + [entry("regular", level: 14)]
+        let settings = ConstantTableSettings(minLevel: 14, maxLevel: 14.1, utageOnly: true)
+        let sections = ConstantTableCalculator.sections(entries: entries, settings: settings)
+
+        #expect(sections.count == 15)
+        #expect(sections.first?.levelLabel == "15.0")
+        #expect(sections.last?.levelLabel == "1.0")
+        #expect(sections.flatMap(\.entries).allSatisfy { $0.isUtage })
+    }
+
     private func entry(
         _ name: String, level: Double = 14, achievement: Double? = nil,
-        category: String = "maimai", version: String? = nil, favorite: Bool = false
+        category: String = "maimai", version: String? = nil, favorite: Bool = false, type: String = "dx"
     ) -> ConstantTableEntry {
         ConstantTableEntry(
             id: name, songIdentifier: name, songTitle: name, imageName: "", difficulty: "master",
-            type: "dx", level: level, category: category, version: version, isFavorite: favorite,
+            type: type, level: level, category: category, version: version, isFavorite: favorite,
             rank: achievement.map { RatingUtils.calculateRank(achievement: $0) }, fc: nil, fs: nil,
             achievement: achievement
         )

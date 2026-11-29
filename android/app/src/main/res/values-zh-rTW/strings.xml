@@ -358,8 +358,7 @@
 	<string name="constant_table_maximum_level">定數上限</string>
 	<string name="constant_table_include_scores">包含成績</string>
 	<string name="constant_table_include_scores_summary">顯示達成率、評級、FC 和同步狀態</string>
-	<string name="constant_table_regular_only">普通譜面</string>
-	<string name="constant_table_regular_only_summary">已排除宴會場譜面</string>
+	<string name="constant_table_regular_only">普通譜面（已排除宴譜）</string>
 	<string name="constant_table_count">%1$d 張譜面 · %2$d 個分組</string>
 	<string name="constant_table_section_count">%1$d 張譜面</string>
 	<string name="constant_table_export">分享圖片</string>
@@ -933,4 +932,9 @@
 	<string name="constant_table_export_failed">生成或儲存圖片失敗</string>
 	<string name="constant_table_range_empty">暫無符合條件的譜面</string>
 	<string name="constant_table_range_empty_description">請調整定數區間或篩選條件後重試。</string>
+	<string name="constant_table_utage_only">宴譜面（已排除普通譜面）</string>
+	<string name="constant_table_image_utage_title">宴譜定數表</string>
+	<string name="constant_table_utage_badge">宴</string>
+	<string name="constant_table_utage_empty">沒有符合條件的宴譜</string>
+	<string name="constant_table_utage_empty_description">請調整篩選條件或切換伺服器後重試。</string>
 </resources>

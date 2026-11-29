@@ -34,7 +34,7 @@ struct ConstantTableBackupTests {
         let saved = ConstantTableSettings(
             minLevel: 13.7, maxLevel: 14.2, includeScores: true,
             selectedCategories: ["maimai"], selectedVersions: ["BUDDiES"],
-            showFavoritesOnly: true, hideUnavailableSongs: true, showPlayableSongsOnly: true
+            showFavoritesOnly: true, hideUnavailableSongs: true, showPlayableSongsOnly: true, utageOnly: true
         )
         preferences.settings = saved
         let exported = try CloudSnapshotStore.export(context: context, environment: environment)

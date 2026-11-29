@@ -20,8 +20,9 @@ struct ConstantTableExportDocument {
         } + (sections.isEmpty ? 195 : 0) + 88
     }
     var rangeLabel: String {
-        let minimum = Self.number(settings.minLevel, decimals: 1)
-        let maximum = Self.number(settings.maxLevel, decimals: 1)
+        let levels = settings.utageOnly ? entries.map(\.level).filter(\.isFinite) : []
+        let minimum = Self.number(levels.min() ?? settings.minLevel, decimals: 1)
+        let maximum = Self.number(levels.max() ?? settings.maxLevel, decimals: 1)
         return minimum == maximum ? minimum : "\(minimum)–\(maximum)"
     }
 
@@ -44,7 +45,8 @@ struct ConstantTableExportDocument {
         let entries = sections.flatMap(\.entries)
         labels = ConstantTableExportLabels(
             server: server, version: currentVersion,
-            played: entries.filter { $0.achievement != nil }.count, total: entries.count, locale: locale
+            played: entries.filter { $0.achievement != nil }.count, total: entries.count, locale: locale,
+            utageOnly: settings.utageOnly
         )
         let components = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
         self.date = [components.year ?? 0, components.month ?? 0, components.day ?? 0]

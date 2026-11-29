@@ -31,10 +31,10 @@ struct ConstantTableSettingsTests {
         let settings = ConstantTableSettings(
             minLevel: 13.7, maxLevel: 14.2, includeScores: true,
             selectedCategories: ["maimai"], selectedVersions: ["BUDDiES"],
-            showFavoritesOnly: true, hideUnavailableSongs: true, showPlayableSongsOnly: true
+            showFavoritesOnly: true, hideUnavailableSongs: true, showPlayableSongsOnly: true, utageOnly: true
         )
         let decoded = try JSONDecoder().decode(ConstantTableSettings.self, from: JSONEncoder().encode(settings))
-        var converted = ConstantTableSettings(minLevel: 13.7, maxLevel: 14.2, includeScores: true)
+        var converted = ConstantTableSettings(minLevel: 13.7, maxLevel: 14.2, includeScores: true, utageOnly: true)
         converted.updateFilters(settings.filterSettings)
 
         #expect(decoded == settings)

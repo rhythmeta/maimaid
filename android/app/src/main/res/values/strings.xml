@@ -374,8 +374,7 @@
 	<string name="constant_table_maximum_level">Maximum constant</string>
 	<string name="constant_table_include_scores">Include scores</string>
 	<string name="constant_table_include_scores_summary">Show achievement, rank, FC, and sync status</string>
-	<string name="constant_table_regular_only">Regular charts</string>
-	<string name="constant_table_regular_only_summary">Utage charts are excluded</string>
+	<string name="constant_table_regular_only">Regular charts (Utage excluded)</string>
 	<string name="constant_table_count">%1$d charts · %2$d sections</string>
 	<string name="constant_table_section_count">%1$d charts</string>
 	<string name="constant_table_export">Share image</string>
@@ -962,4 +961,9 @@
 	<string name="constant_table_export_failed">Unable to create or save image</string>
 	<string name="constant_table_range_empty">No matching charts</string>
 	<string name="constant_table_range_empty_description">Adjust the constant range or filters and try again.</string>
+	<string name="constant_table_utage_only">Utage charts (regular excluded)</string>
+	<string name="constant_table_image_utage_title">Utage Constant Table</string>
+	<string name="constant_table_utage_badge">宴</string>
+	<string name="constant_table_utage_empty">No matching Utage charts</string>
+	<string name="constant_table_utage_empty_description">Adjust filters or switch servers and try again.</string>
 </resources>

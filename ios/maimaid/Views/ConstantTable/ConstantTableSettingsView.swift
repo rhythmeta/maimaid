@@ -10,6 +10,7 @@ struct ConstantTableSettingsView: View {
                 title: .ConstantTablePage.constantTableLowerBound,
                 value: $model.minimumLevel, onEditingChanged: model.finishRangeChange
             )
+            .disabled(preferences.settings.utageOnly)
             .listRowBackground(
                 UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
                     .fill(.background)
@@ -19,8 +20,11 @@ struct ConstantTableSettingsView: View {
                 title: .ConstantTablePage.constantTableUpperBound,
                 value: $model.maximumLevel, onEditingChanged: model.finishRangeChange
             )
+            .disabled(preferences.settings.utageOnly)
             .listRowBackground(Rectangle().fill(.background))
             Toggle("scoreQuery.export.mode.scores", isOn: $preferences.settings.includeScores)
+                .listRowBackground(Rectangle().fill(.background))
+            ConstantTableSummaryView(utageOnly: $preferences.settings.utageOnly)
                 .listRowBackground(
                     UnevenRoundedRectangle(bottomLeadingRadius: 24, bottomTrailingRadius: 24)
                         .fill(.background)
@@ -28,16 +32,6 @@ struct ConstantTableSettingsView: View {
                 .listRowSeparator(.hidden, edges: .bottom)
         } header: {
             Text(.ConstantTablePage.constantTableSettingsTitle)
-        } footer: {
-            VStack(alignment: .leading) {
-                ConstantTableSummaryView(
-                    chartCount: model.chartCount, sectionCount: model.sections.count,
-                    isLoading: model.isLoading
-                )
-                if preferences.settings.includeScores {
-                    Text(.ConstantTablePage.constantTableScoresDescription)
-                }
-            }
         }
     }
 }

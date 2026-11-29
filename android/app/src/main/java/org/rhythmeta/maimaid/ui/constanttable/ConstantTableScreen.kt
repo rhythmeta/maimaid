@@ -149,16 +149,12 @@ internal fun ConstantTableScreen(
                         minLevel = state.selectedMinLevel,
                         maxLevel = state.selectedMaxLevel,
                         includeScores = state.includeScores,
+                        utageOnly = state.utageOnly,
                         onMinimumLevelChange = viewModel::setMinimumLevel,
                         onMaximumLevelChange = viewModel::setMaximumLevel,
                         onConstantRangeChangeFinished = viewModel::finishConstantRangeChange,
                         onIncludeScoresChange = viewModel::setIncludeScores,
-                    )
-                }
-                item(key = "summary") {
-                    ConstantTableSummary(
-                        chartCount = state.chartCount,
-                        sectionCount = state.sections.size,
+                        onUtageOnlyChange = viewModel::setUtageOnly,
                     )
                 }
                 item(key = "export") {
@@ -200,7 +196,7 @@ internal fun ConstantTableScreen(
                     }
                 }
                 if (state.sections.isEmpty()) {
-                    item(key = "empty") { ConstantTableEmpty() }
+                    item(key = "empty") { ConstantTableEmpty(utageOnly = state.utageOnly) }
                 }
                 state.sections.forEachIndexed { index, section ->
                     item(key = "section-${section.levelLabel}") {
@@ -240,10 +236,12 @@ private fun ConstantTableSettings(
     minLevel: Double,
     maxLevel: Double,
     includeScores: Boolean,
+    utageOnly: Boolean,
     onMinimumLevelChange: (Double) -> Unit,
     onMaximumLevelChange: (Double) -> Unit,
     onConstantRangeChangeFinished: () -> Unit,
     onIncludeScoresChange: (Boolean) -> Unit,
+    onUtageOnlyChange: (Boolean) -> Unit,
 ) {
     SmallTitle(
         text = stringResource(R.string.constant_table_settings),
@@ -263,12 +261,14 @@ private fun ConstantTableSettings(
                 ConstantTableLevelSlider(
                     label = stringResource(R.string.constant_table_minimum_level),
                     value = minLevel,
+                    enabled = !utageOnly,
                     onValueChange = onMinimumLevelChange,
                     onValueChangeFinished = onConstantRangeChangeFinished,
                 )
                 ConstantTableLevelSlider(
                     label = stringResource(R.string.constant_table_maximum_level),
                     value = maxLevel,
+                    enabled = !utageOnly,
                     onValueChange = onMaximumLevelChange,
                     onValueChangeFinished = onConstantRangeChangeFinished,
                 )
@@ -293,6 +293,22 @@ private fun ConstantTableSettings(
                 }
                 Switch(checked = includeScores, onCheckedChange = onIncludeScoresChange)
             }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Switch) { onUtageOnlyChange(!utageOnly) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (utageOnly) R.string.constant_table_utage_only else R.string.constant_table_regular_only,
+                    ),
+                    style = MiuixTheme.textStyles.body1,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = utageOnly, onCheckedChange = onUtageOnlyChange)
+            }
         }
     }
 }
@@ -301,6 +317,7 @@ private fun ConstantTableSettings(
 private fun ConstantTableLevelSlider(
     label: String,
     value: Double,
+    enabled: Boolean,
     onValueChange: (Double) -> Unit,
     onValueChangeFinished: () -> Unit,
 ) {
@@ -309,15 +326,17 @@ private fun ConstantTableLevelSlider(
             Text(
                 text = label,
                 style = MiuixTheme.textStyles.body1,
+                color = if (enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = String.format(Locale.getDefault(), "%.1f", value),
                 style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.primary,
+                color = if (enabled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
             )
         }
         Slider(
+            enabled = enabled,
             value = value.toFloat(),
             onValueChange = { onValueChange(it.toDouble()) },
             onValueChangeFinished = onValueChangeFinished,
@@ -325,32 +344,6 @@ private fun ConstantTableLevelSlider(
             steps = 139,
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp).semantics { contentDescription = label },
         )
-    }
-}
-
-@Composable
-private fun ConstantTableSummary(chartCount: Int, sectionCount: Int) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.constant_table_regular_only), style = MiuixTheme.textStyles.body1)
-                Text(
-                    stringResource(R.string.constant_table_regular_only_summary),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
-            Text(
-                text = stringResource(R.string.constant_table_count, chartCount, sectionCount),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-            )
-        }
     }
 }
 
@@ -420,7 +413,8 @@ private fun ConstantTableJacket(
 ) {
     val context = LocalContext.current
     val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
-    val difficultyColor = SongVisualUtils.difficultyColor(entry.difficulty, entry.type, darkTheme)
+    val difficultyColor = if (entry.isUtage) SongVisualUtils.utageColor(darkTheme)
+    else SongVisualUtils.difficultyColor(entry.difficulty, entry.type, darkTheme)
     val cachedCover = remember(entry.imageName) { container.coverImageStore.fileFor(entry.imageName) }
     val coverModel = remember(context, cachedCover, entry.imageName) {
         ImageRequest.Builder(context)
@@ -461,6 +455,11 @@ private fun ConstantTableJacket(
                     modifier = Modifier.fillMaxSize(),
                     onSuccess = { result -> coverNavigation.onPainter(result.painter) },
                 )
+            }
+            if (entry.isUtage) {
+                Box(modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                    ConstantTableBadge(entry.utageKind ?: stringResource(R.string.constant_table_utage_badge), difficultyColor)
+                }
             }
             if (includeScores) {
                 Column(
@@ -514,7 +513,7 @@ private fun ConstantTableBadge(text: String, color: Color?) {
 }
 
 @Composable
-private fun ConstantTableEmpty() {
+private fun ConstantTableEmpty(utageOnly: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -522,9 +521,14 @@ private fun ConstantTableEmpty() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.constant_table_range_empty), style = MiuixTheme.textStyles.title3)
         Text(
-            stringResource(R.string.constant_table_range_empty_description),
+            stringResource(if (utageOnly) R.string.constant_table_utage_empty else R.string.constant_table_range_empty),
+            style = MiuixTheme.textStyles.title3,
+        )
+        Text(
+            stringResource(
+                if (utageOnly) R.string.constant_table_utage_empty_description else R.string.constant_table_range_empty_description,
+            ),
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )

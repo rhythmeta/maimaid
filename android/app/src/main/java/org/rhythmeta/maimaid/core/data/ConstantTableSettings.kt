@@ -13,6 +13,7 @@ data class ConstantTableSettings(
     val showFavoritesOnly: Boolean = false,
     val hideUnavailableSongs: Boolean = false,
     val showPlayableSongsOnly: Boolean = false,
+    val utageOnly: Boolean = false,
 ) {
     /** Restored settings use the lower bound as the anchor, independent of slider drag history. */
     fun normalized(): ConstantTableSettings {

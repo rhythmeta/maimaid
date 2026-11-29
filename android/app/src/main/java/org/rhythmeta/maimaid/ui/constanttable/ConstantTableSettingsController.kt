@@ -30,6 +30,7 @@ internal class ConstantTableSettingsController(
     private var rangeRevision = 0L
     private var pendingRange: ClosedFloatingPointRange<Double>? = null
     private var pendingIncludeScores: Boolean? = null
+    private var pendingUtageOnly: Boolean? = null
     private var pendingFilters: CatalogFilterSettings? = null
     private var lastStoredSettings: ConstantTableSettings? = null
 
@@ -50,6 +51,7 @@ internal class ConstantTableSettingsController(
                     // Acknowledge only the latest local value for each independent setting.
                     if (pendingRange == storedRange) pendingRange = null
                     if (pendingIncludeScores == normalized.includeScores) pendingIncludeScores = null
+                    if (pendingUtageOnly == normalized.utageOnly) pendingUtageOnly = null
                     if (pendingFilters == storedFilters) pendingFilters = null
                     val range = pendingRange ?: storedRange
                     val filters = pendingFilters ?: storedFilters
@@ -57,6 +59,7 @@ internal class ConstantTableSettingsController(
                         minLevel = range.start,
                         maxLevel = range.endInclusive,
                         includeScores = pendingIncludeScores ?: normalized.includeScores,
+                        utageOnly = pendingUtageOnly ?: normalized.utageOnly,
                     ).withCatalogFilters(filters)
                     requested.value = next
                     val appliedRange = if (pendingRange == null) range else {
@@ -166,6 +169,24 @@ internal class ConstantTableSettingsController(
                     updateSettings { it.withCatalogFilters(supportedFilters) }
                     if (pendingFilters == supportedFilters && lastStoredSettings?.catalogFilters() == supportedFilters) {
                         pendingFilters = null
+                    }
+                }
+            }
+        }
+    }
+
+    fun setUtageOnly(utageOnly: Boolean) {
+        val current = requested.value ?: return
+        if (current.utageOnly == utageOnly) return
+        pendingUtageOnly = utageOnly
+        requested.value = current.copy(utageOnly = utageOnly)
+        applied.value = checkNotNull(applied.value).copy(utageOnly = utageOnly)
+        scope.launch {
+            writeMutex.withLock {
+                if (pendingUtageOnly == utageOnly) {
+                    updateSettings { it.copy(utageOnly = utageOnly) }
+                    if (pendingUtageOnly == utageOnly && lastStoredSettings?.utageOnly == utageOnly) {
+                        pendingUtageOnly = null
                     }
                 }
             }

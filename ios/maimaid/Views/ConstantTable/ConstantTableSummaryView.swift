@@ -1,25 +1,13 @@
 import SwiftUI
 
 struct ConstantTableSummaryView: View {
-    let chartCount: Int
-    let sectionCount: Int
-    let isLoading: Bool
+    @Binding var utageOnly: Bool
 
     var body: some View {
-        HStack {
-            Text("scoreQuery.export.regularOnly")
-            Spacer()
-            if isLoading {
-                ProgressView().controlSize(.small)
-            } else {
-                Text(
-                    "\(chartCount.formatted()) \(String(localized: "scoreQuery.export.charts")) · "
-                        + "\(sectionCount.formatted()) \(String(localized: "scoreQuery.export.sections"))"
-                )
-                .monospacedDigit()
-            }
+        Toggle(isOn: $utageOnly) {
+            Text(utageOnly
+                 ? .ConstantTablePage.constantTableUtageOnly
+                 : .ConstantTablePage.constantTableRegularOnly)
         }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
     }
 }

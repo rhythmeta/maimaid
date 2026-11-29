@@ -48,6 +48,87 @@ class ConstantTableImageExporterTest {
     }
 
     @Test
+    fun utageChartsUsePinkMarkersAndKindBadgesInBothModesAndThemes() = runBlocking {
+        val source = fixtureEntries().first()
+        val entries = listOf("光", "協", null).mapIndexed { index, kind ->
+            source.copy(
+                id = "utage-$index",
+                type = "utage",
+                isUtage = true,
+                utageKind = kind,
+                achievement = if (index == 0) 100.5 else null,
+                rank = if (index == 0) "SSS+" else null,
+            )
+        }
+        val sections = listOf(ConstantTableSection("14.5", entries))
+        listOf(false, true).forEach { scores ->
+            listOf(false, true).forEach { dark ->
+                render("utage-${if (scores) "scores" else "constants"}-${if (dark) "dark" else "light"}", sections, scores, dark) { bitmap ->
+                    assertEquals(3840, bitmap.width)
+                    val marker = bitmap.pixel(45, 274 + 40)
+                    assertTrue("utage constant sections use a pink marker", Color.red(marker) > Color.green(marker) + 25)
+                    val border = bitmap.pixel(172, 274 + 22 + 35)
+                    assertTrue("utage jackets use a pink border", Color.red(border) > Color.green(border) + 20)
+                    val badge = bitmap.pixel(172 + 87, 274 + 22 + 11)
+                    assertTrue("utage kind badge uses a plum background", Color.red(badge) > Color.green(badge) + 10)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun chartBadgesFitTheirTextAndKeepTheSameRightInset() = runBlocking {
+        // A missing jacket gives every badge the same flat background, making its
+        // visible bounds measurable without depending on the artwork or font metrics.
+        val source = fixtureEntries().first().copy(imageName = "missing-badge-fixture.png", achievement = null)
+        val entries = listOf(
+            source.copy(id = "badge-dx", type = "dx"),
+            source.copy(id = "badge-std", type = "std"),
+            source.copy(id = "badge-short-kind", type = "utage", isUtage = true, utageKind = "光"),
+            source.copy(id = "badge-long-kind", type = "utage", isUtage = true, utageKind = "多人"),
+        )
+        render("content-sized-chart-badges", listOf(ConstantTableSection("14.5", entries)), false, false) { bitmap ->
+            val bounds = entries.indices.map { column ->
+                val darkPixels = (4..89).filter { offset ->
+                    val x = ((172f + column * 104.5f + offset) * SCALE).roundToInt()
+                    val y = ((274f + 22f + 6f) * SCALE).roundToInt()
+                    val pixel = bitmap.getPixel(x, y)
+                    Color.red(pixel) < 100 && Color.green(pixel) < 100 && Color.blue(pixel) < 100
+                }
+                requireNotNull(darkPixels.firstOrNull())..requireNotNull(darkPixels.lastOrNull())
+            }
+            assertTrue("STD badge grows wider than DX", bounds[1].first < bounds[0].first)
+            assertTrue("a two-character utage kind grows wider than a single character", bounds[3].first < bounds[2].first)
+            assertTrue("the single-character badge uses less space than STD", bounds[2].first > bounds[1].first)
+            assertTrue("all badges retain the same right inset", bounds.maxOf { it.last } - bounds.minOf { it.last } <= 1)
+        }
+    }
+
+    @Test
+    fun utageHeaderUsesTheActualConstantRangeInsteadOfTheRegularChartRange() = runBlocking {
+        val entry = fixtureEntries().first().copy(type = "utage", isUtage = true, utageKind = "光")
+        val sections = listOf(
+            ConstantTableSection("14.5", listOf(entry.copy(level = 14.5))),
+            ConstantTableSection("8.0", listOf(entry.copy(id = "utage-low", level = 8.0))),
+        )
+        var originalHeader = emptyList<Int>()
+        render("utage-actual-range-header", sections, false, false, minLevel = 8.0, maxLevel = 14.5) { bitmap ->
+            originalHeader = (65..145 step 2).flatMap { y -> (805..1415 step 2).map { x -> bitmap.pixel(x, y) } }
+        }
+        render("utage-actual-range-header-ignored-sliders", sections, false, false, minLevel = 1.0, maxLevel = 2.0) { bitmap ->
+            val header = (65..145 step 2).flatMap { y -> (805..1415 step 2).map { x -> bitmap.pixel(x, y) } }
+            assertEquals("utage export uses its charts' 8.0–14.5 constant range instead of the ignored sliders", originalHeader, header)
+        }
+        val widerSections = sections.map { section ->
+            if (section.levelLabel == "14.5") ConstantTableSection("15.0", section.entries.map { it.copy(level = 15.0) }) else section
+        }
+        render("utage-actual-range-header-wider", widerSections, false, false, minLevel = 1.0, maxLevel = 2.0) { bitmap ->
+            val header = (65..145 step 2).flatMap { y -> (805..1415 step 2).map { x -> bitmap.pixel(x, y) } }
+            assertTrue("changing the actual highest constant updates the range in the header", header != originalHeader)
+        }
+    }
+
+    @Test
     fun headerRingsContinueOutsideBothHeaderHeightsInBothThemes() = runBlocking {
         listOf(false, true).forEach { dark ->
             listOf(false, true).forEach { filtered ->
@@ -130,10 +211,12 @@ class ConstantTableImageExporterTest {
         scores: Boolean,
         dark: Boolean,
         filters: CatalogFilterSettings = CatalogFilterSettings(),
+        minLevel: Double = 14.0,
+        maxLevel: Double = 15.0,
         inspect: (Bitmap) -> Unit,
     ) {
         val result = ConstantTableImageExporter.renderToCache(
-            context, 14.0, 15.0, sections, scores, fixtureCoverStore(), dark, filters, "cn", "PRiSM PLUS",
+            context, minLevel, maxLevel, sections, scores, fixtureCoverStore(), dark, filters, "cn", "PRiSM PLUS",
         )
         assertNotNull("$name renders", result)
         val file = requireNotNull(result)

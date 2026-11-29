@@ -13,10 +13,16 @@ as its primary source and supplements it with
 [public JSON feed](https://dp4p6x0xfi5o9.cloudfront.net/maimai/data.json).
 The merge keeps existing song IDs, chart identities, constants and version
 history, fills missing fields, and adds missing songs, charts and metadata.
+Supplement-only banquet songs explicitly unavailable in every region are
+excluded. The feed retains old banquet archives under different IDs from their
+later revivals, so importing those archives would duplicate current songs and
+could fill their missing metadata with pre-revival dates. Existing dxdata
+entries are retained, and missing region information is treated as unknown.
 LXNS then validates CN availability for the combined catalog. The supplement
 is optional: a failed request or invalid feed is recorded in `sourceMeta`
 and the build continues with dxdata. Successful builds record the supplemental
-feed's update time and added song/chart counts there. The catalog's primary
+feed's update time, added song/chart counts, and skipped retired banquet counts
+there. The catalog's primary
 `updateTime` stays unchanged because it anchors regional constant selection.
 
 The scheduled static bundle workflow also mirrors the chart preview assets

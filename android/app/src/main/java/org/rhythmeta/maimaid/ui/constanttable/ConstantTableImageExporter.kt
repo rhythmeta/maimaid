@@ -52,13 +52,14 @@ internal object ConstantTableImageExporter {
         version: String? = null,
     ): File? = withContext(Dispatchers.Default) {
         try {
+            val isUtage = sections.any { section -> section.entries.any(ConstantTableEntry::isUtage) }
             val serverResource = when (server.lowercase(Locale.ROOT)) {
                 "cn" -> R.string.server_cn
                 "intl", "us", "usa" -> R.string.server_intl
                 else -> R.string.server_jp
             }
             val labels = Labels(
-                title = context.getString(R.string.detail_constant_table),
+                title = context.getString(if (isUtage) R.string.constant_table_image_utage_title else R.string.detail_constant_table),
                 version = listOfNotNull(version?.takeIf(String::isNotBlank), context.getString(serverResource)).joinToString(" · "),
                 charts = context.getString(R.string.constant_table_image_chart_count),
                 groups = context.getString(R.string.constant_table_image_group_count),
@@ -70,6 +71,7 @@ internal object ConstantTableImageExporter {
                     sections.sumOf { it.entries.size },
                 ),
                 types = context.getString(R.string.constant_table_image_type),
+                utageBadge = context.getString(R.string.constant_table_utage_badge),
                 ranks = context.getString(R.string.best50_export_rank_distribution),
                 combo = context.getString(R.string.constant_table_image_combo),
                 sync = context.getString(R.string.constant_table_image_sync),
@@ -121,6 +123,7 @@ internal object ConstantTableImageExporter {
         val generated: String,
         val played: String,
         val types: String,
+        val utageBadge: String,
         val ranks: String,
         val combo: String,
         val sync: String,
@@ -150,10 +153,15 @@ internal object ConstantTableImageExporter {
             else section
         }
         private val entries = this.sections.flatMap(ConstantTableSection::entries)
-        private val palette = Palette(darkTheme)
+        private val isUtage = entries.any(ConstantTableEntry::isUtage)
+        private val palette = Palette(darkTheme, isUtage)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
         private val typefaces = mutableMapOf<Int, Typeface>()
-        private val rangeLabel = if (minLevel == maxLevel) format(minLevel, 1) else "${format(minLevel, 1)}–${format(maxLevel, 1)}"
+        private val rangeLabel = run {
+            val lower = if (isUtage) entries.minOfOrNull(ConstantTableEntry::level) ?: minLevel else minLevel
+            val upper = if (isUtage) entries.maxOfOrNull(ConstantTableEntry::level) ?: maxLevel else maxLevel
+            if (lower == upper) format(lower, 1) else "${format(lower, 1)}–${format(upper, 1)}"
+        }
         private val date = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy.MM.dd", Locale.ROOT))
         private val filterParts = buildList {
             if (filters.showFavoritesOnly) add(labels.favorite)
@@ -218,7 +226,9 @@ internal object ConstantTableImageExporter {
         private fun drawHeader(canvas: Canvas) {
             paint.shader = RadialGradient(
                 1212f, 116f, 1000f,
-                intArrayOf(color(if (darkTheme) "#252b33" else "#e8e8e8"), palette.header),
+                intArrayOf(color(if (isUtage) {
+                    if (darkTheme) "#392731" else "#f2dfe7"
+                } else if (darkTheme) "#252b33" else "#e8e8e8"), palette.header),
                 null, Shader.TileMode.CLAMP,
             )
             canvas.drawRect(0f, 0f, WIDTH.toFloat(), headerHeight, paint)
@@ -231,11 +241,11 @@ internal object ConstantTableImageExporter {
             drawHeaderRings(canvas)
             text(canvas, labels.title, 43f, 112f, 64f, palette.primary, 750, tracking = -2f, maxWidth = 700f)
             text(canvas, labels.version, 44f, 140f, 10f, palette.secondary)
-            text(canvas, "CHART CONSTANT", 1415f, 47f, 10f, palette.accent, 600, Paint.Align.RIGHT, 2.5f)
+            text(canvas, if (isUtage) "UTAGE CHART CONSTANT" else "CHART CONSTANT", 1415f, 47f, 10f, palette.accent, 600, Paint.Align.RIGHT, 2.5f)
             val rangeSize = min(94f, 600f / max(1f, measure(rangeLabel, 94f, 800)) * 94f)
             text(canvas, rangeLabel, 1415f, 135f, rangeSize, palette.primary, 800, Paint.Align.RIGHT, -3f)
             line(canvas, 44f, 165f, 1416f, 165f)
-            circle(canvas, 49f, 198f, 3.5f, palette.green)
+            circle(canvas, 49f, 198f, 3.5f, palette.sectionAccent)
             text(canvas, entries.size.toString(), 62f, 206f, 30f, palette.primary, 750, tracking = -1.2f)
             text(canvas, labels.charts, 62f, 226f, 9f, palette.secondary, maxWidth = 135f)
             line(canvas, 200f, 187f, 200f, 227f)
@@ -255,10 +265,7 @@ internal object ConstantTableImageExporter {
                 line(canvas, 514f, 187f, 514f, 227f)
                 text(canvas, date, 546f, 206f, 30f, palette.primary, 750, tracking = -.8f)
                 text(canvas, labels.generated, 546f, 226f, 9f, palette.secondary)
-                drawDistribution(canvas, labels.types, 900f, 516f, listOf(
-                    Bucket("DX", color("#cb907d"), entries.count { it.type.equals("dx", true) }),
-                    Bucket("STANDARD", color("#75a18e"), entries.count { !it.type.equals("dx", true) }),
-                ))
+                drawDistribution(canvas, labels.types, 900f, 516f, chartTypeBuckets())
             }
             if (filterLines.isNotEmpty()) {
                 line(canvas, 44f, 248f, 1416f, 248f)
@@ -268,6 +275,15 @@ internal object ConstantTableImageExporter {
                     text(canvas, value, left, 280f + 19f * index, 10f, palette.secondary, 500, maxWidth = 1416f - left)
                 }
             }
+        }
+
+        private fun chartTypeBuckets(): List<Bucket> = if (isUtage) {
+            listOf(Bucket("UTAGE", palette.utage, entries.size))
+        } else {
+            listOf(
+                Bucket("DX", color("#cb907d"), entries.count { it.type.equals("dx", true) }),
+                Bucket("STANDARD", color("#75a18e"), entries.count { !it.type.equals("dx", true) }),
+            )
         }
 
         private fun drawHeaderRings(canvas: Canvas) {
@@ -331,7 +347,7 @@ internal object ConstantTableImageExporter {
         private fun drawSection(canvas: Canvas, section: ConstantTableSection, top: Float) {
             val height = sectionHeight(section.entries.size)
             line(canvas, 44f, top, 1416f, top)
-            roundRect(canvas, RectF(44f, top + 23f, 47f, top + 59f), palette.green, 1.5f)
+            roundRect(canvas, RectF(44f, top + 23f, 47f, top + 59f), palette.sectionAccent, 1.5f)
             text(canvas, section.levelLabel, 57f, top + 53f, 35f, palette.primary, 750, tracking = -1.4f)
             text(canvas, labels.sectionCount(section.entries.size), 58f, top + 76f, 10f, palette.secondary, maxWidth = 100f)
             if (includeScores) drawVerticalRanks(canvas, section.entries, top, height)
@@ -391,9 +407,20 @@ internal object ConstantTableImageExporter {
             } finally {
                 jacket?.recycle()
             }
-            val isDx = entry.type.equals("dx", true)
-            roundRect(canvas, RectF(x + 65f, y + 4f, x + 90f, y + 19f), withAlpha(color("#17191d"), .86f), 3f)
-            text(canvas, if (isDx) "DX" else "STD", x + 77.5f, y + 14.5f, 7.4f, color(if (isDx) "#f3d298" else "#b6d3e1"), 800, Paint.Align.CENTER)
+            if (entry.isUtage) {
+                paint.style = Paint.Style.STROKE
+                paint.color = palette.utage
+                paint.strokeWidth = 1.5f
+                canvas.drawRoundRect(destination, 6f, 6f, paint)
+                paint.style = Paint.Style.FILL
+                val kind = entry.utageKind?.trim()?.takeIf(String::isNotEmpty)
+                val label = kind ?: labels.utageBadge
+                drawChartBadge(canvas, label, x, y, withAlpha(color("#351f2b"), .91f), color("#f7c0dc"))
+            } else {
+                val isDx = entry.type.equals("dx", true)
+                drawChartBadge(canvas, if (isDx) "DX" else "STD", x, y, withAlpha(color("#17191d"), .86f),
+                    color(if (isDx) "#f3d298" else "#b6d3e1"))
+            }
             text(canvas, entry.songTitle, x, y + 110f, 10.2f, palette.primary, 600, maxWidth = JACKET_SIZE)
             if (!includeScores) return
             if (played) {
@@ -412,6 +439,26 @@ internal object ConstantTableImageExporter {
                     if (darkTheme) "#e8a957" else "#c6802e"
                 } else "#879fbd"))
             }
+        }
+
+        private fun drawChartBadge(
+            canvas: Canvas,
+            label: String,
+            x: Float,
+            y: Float,
+            @ColorInt background: Int,
+            @ColorInt foreground: Int,
+        ) {
+            setText(7.4f, foreground, 800)
+            val ink = Rect().also { paint.getTextBounds(label, 0, label.length, it) }
+            val content = if (ink.width() > 75) ellipsized(label, 75f) else label
+            paint.getTextBounds(content, 0, content.length, ink)
+            val right = x + JACKET_SIZE - 4f
+            val top = y + 4f
+            val left = right - ink.width() - 10f
+            roundRect(canvas, RectF(left, top, right, top + ink.height() + 6f), background, 3f)
+            setText(7.4f, foreground, 800)
+            canvas.drawText(content, left + 5f - ink.left, top + 3f - ink.top, paint)
         }
 
         private fun badge(canvas: Canvas, label: String, x: Float, baseline: Float, @ColorInt foreground: Int): Float {
@@ -513,16 +560,20 @@ internal object ConstantTableImageExporter {
         }
     }
 
-    private class Palette(dark: Boolean) {
+    private class Palette(dark: Boolean, isUtage: Boolean) {
         val background = color(if (dark) "#111316" else "#f6f6f6")
         val header = color(if (dark) "#181b20" else "#f1f1f1")
         val primary = color(if (dark) "#eef0f2" else "#292929")
         val secondary = color(if (dark) "#9a9fa9" else "#898989")
         val subtle = color(if (dark) "#5d646f" else "#b6b6b6")
         val line = color(if (dark) "#2c3139" else "#e0e0e0")
-        val accent = color(if (dark) "#b0bbc6" else "#777777")
+        val accent = color(if (isUtage) {
+            if (dark) "#dba9bf" else "#ab6c87"
+        } else if (dark) "#b0bbc6" else "#777777")
         val wash = color(if (dark) "#242931" else "#e9e9e9")
         val green = color(if (dark) "#91b39f" else "#75a18e")
+        val utage = color(if (dark) "#e295ba" else "#be658f")
+        val sectionAccent = if (isUtage) utage else green
     }
 
     private fun decodeSampledBitmap(file: File): Bitmap? {

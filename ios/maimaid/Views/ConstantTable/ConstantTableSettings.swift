@@ -11,6 +11,7 @@ struct ConstantTableSettings: Codable, Equatable, Sendable {
     var showFavoritesOnly = false
     var hideUnavailableSongs = false
     var showPlayableSongsOnly = false
+    var utageOnly = false
 
     var range: ClosedRange<Double> {
         let normalized = normalized()
@@ -101,5 +102,6 @@ extension ConstantTableSettings {
         showFavoritesOnly = try container.decodeIfPresent(Bool.self, forKey: .showFavoritesOnly) ?? false
         hideUnavailableSongs = try container.decodeIfPresent(Bool.self, forKey: .hideUnavailableSongs) ?? false
         showPlayableSongsOnly = try container.decodeIfPresent(Bool.self, forKey: .showPlayableSongsOnly) ?? false
+        utageOnly = try container.decodeIfPresent(Bool.self, forKey: .utageOnly) ?? false
     }
 }

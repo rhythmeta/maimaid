@@ -126,6 +126,62 @@ struct ConstantTableViewModelTests {
         #expect(model.sections.flatMap(\.entries).first?.fc == "app")
     }
 
+    @Test("Utage switching uses internal constants, server availability and active-profile scores")
+    func utageLoadingAndSwitching() async throws {
+        let name = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer {
+            defaults.removePersistentDomain(forName: name)
+            ScoreService.shared.invalidateAllCaches()
+        }
+        let container = try makeContainer()
+        let context = container.mainContext
+        let firstProfile = UserProfile(name: "First", server: "intl", isActive: true)
+        let secondProfile = UserProfile(name: "Second", server: "intl")
+        context.insert(firstProfile)
+        context.insert(secondProfile)
+        let regular = makeSong("regular")
+        let utage = makeSong("utage")
+        utage.sheets[0].type = "utage"
+        utage.sheets[0].difficulty = "光"
+        utage.sheets[0].intlInternalLevelValue = 14.7
+        utage.sheets[0].intlLevelValue = 14
+        let textConstant = makeSong("text", category: "宴会場")
+        textConstant.sheets[0].intlInternalLevelValue = nil
+        textConstant.sheets[0].intlInternalLevel = "10.8"
+        textConstant.sheets[0].intlLevelValue = 10
+        textConstant.sheets[0].levelValue = 14
+        let unavailable = makeSong("unavailable", category: "宴会場")
+        unavailable.sheets[0].regionIntl = false
+        let songs = [regular, utage, textConstant, unavailable]
+        for song in songs { context.insert(song) }
+        context.insert(Score(sheetId: "utage_utage_光", rate: 99, rank: "SS", userProfileId: firstProfile.id))
+        context.insert(Score(sheetId: "utage_utage_光", rate: 100.5, rank: "SSS+", userProfileId: secondProfile.id))
+        try context.save()
+        ScoreService.shared.invalidateAllCaches()
+        let preferences = ConstantTablePreferences(defaults: defaults)
+        preferences.settings.includeScores = true
+        let model = ConstantTableViewModel(preferences: preferences)
+        await model.load(songs: songs, server: .intl, context: context)
+        #expect(model.sections.flatMap(\.entries).map(\.songIdentifier) == ["regular"])
+
+        preferences.settings.utageOnly = true
+        model.applyImmediately()
+        #expect(model.sections.map(\.levelLabel) == ["14.7", "10.8"])
+        #expect(model.sections.flatMap(\.entries).map(\.songIdentifier) == ["utage", "text"])
+        #expect(model.sections.flatMap(\.entries).map(\.achievement) == [99, nil])
+
+        firstProfile.isActive = false
+        secondProfile.isActive = true
+        try context.save()
+        ScoreService.shared.notifyActiveProfileChanged()
+        await model.load(songs: songs, server: .intl, context: context)
+        #expect(model.sections.flatMap(\.entries).map(\.achievement) == [100.5, nil])
+        preferences.settings.utageOnly = false
+        model.applyImmediately()
+        #expect(model.sections.flatMap(\.entries).map(\.songIdentifier) == ["regular"])
+    }
+
     @Test("A superseded task cancelled before loading cannot replace state or restart the spinner")
     func preCancelledLoadPreservesState() async throws {
         let name = UUID().uuidString

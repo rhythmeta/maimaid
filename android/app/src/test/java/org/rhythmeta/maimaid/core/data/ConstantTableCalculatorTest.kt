@@ -9,21 +9,50 @@ import org.rhythmeta.maimaid.core.database.SongEntity
 
 class ConstantTableCalculatorTest {
     @Test
-    fun `build excludes utage and prefers internal level`() {
+    fun `build preserves utage internal constants and modes exclude the other chart kind`() {
         val normal = song("normal", "Song")
         val utage = song("utage", "宴", "宴会場")
         val normalSheet = sheet("normal", 13.0, 13.4)
-        val utageSheet = sheet("utage", 14.0, 14.9, type = "utage")
+        val utageSheet = sheet("utage", 14.0, 14.9, type = "utage").copy(difficulty = "[協]")
         val result = ConstantTableCalculator.build(
             songs = listOf(normal, utage),
             sheets = listOf(normalSheet, utageSheet),
             scores = listOf(score(normalSheet)),
         )
 
-        assertEquals(1, result.entries.size)
-        assertEquals(13.4, result.entries.single().level, 0.0)
-        assertEquals("SSS+", result.entries.single().rank)
-        assertEquals(100.5, result.entries.single().achievement ?: 0.0, 0.0)
+        assertEquals(2, result.entries.size)
+        val regular = result.sections(13.0, 15.0).single().entries.single()
+        assertEquals("normal", regular.songIdentifier)
+        assertEquals(13.4, regular.level, 0.0)
+        assertEquals("SSS+", regular.rank)
+        assertEquals(100.5, regular.achievement ?: 0.0, 0.0)
+        val utageEntry = result.sections(13.0, 15.0, utageOnly = true).single().entries.single()
+        assertEquals("utage", utageEntry.songIdentifier)
+        assertEquals(14.9, utageEntry.level, 0.0)
+        assertEquals("協", utageEntry.utageKind)
+    }
+
+    @Test
+    fun `utage detection supports category or sheet type and respects server availability`() {
+        val categoryUtage = song("category", "Category", "宴会場")
+        val typedUtage = song("typed", "Typed")
+        val unavailable = song("unavailable", "Unavailable", "宴会場")
+        val result = ConstantTableCalculator.build(
+            songs = listOf(categoryUtage, typedUtage, unavailable),
+            sheets = listOf(
+                sheet("category", 14.0, 14.8).copy(difficulty = "光", cnInternalLevelValue = 14.3),
+                sheet("typed", 14.0, null, "UTAGE").copy(difficulty = "宴", internalLevel = "14.4"),
+                sheet("unavailable", 14.0, 14.9, "utage").copy(regionCn = false),
+            ),
+            scores = emptyList(),
+            server = "cn",
+        )
+
+        assertEquals(emptyList<ConstantTableSection>(), result.sections(1.0, 15.0))
+        val utageEntries = result.sections(1.0, 15.0, utageOnly = true).flatMap(ConstantTableSection::entries)
+        assertEquals(listOf("typed", "category"), utageEntries.map(ConstantTableEntry::songIdentifier))
+        assertEquals(listOf(14.4, 14.3), utageEntries.map(ConstantTableEntry::level))
+        assertEquals(listOf("宴", "光"), utageEntries.map(ConstantTableEntry::utageKind))
     }
 
     @Test
@@ -48,6 +77,23 @@ class ConstantTableCalculatorTest {
     }
 
     @Test
+    fun `regional internal text takes precedence over display and base numeric constants`() {
+        val song = song("utage", "Utage", "宴会場")
+        val sheet = sheet("utage", 14.0, 14.6, "utage").copy(
+            difficulty = "光",
+            cnLevelValue = 10.0,
+            cnInternalLevel = "10.8",
+            intlInternalLevel = "11.7",
+        )
+
+        mapOf("jp" to 14.6, "cn" to 10.8, "intl" to 11.7, "us" to 11.7, "usa" to 11.7)
+            .forEach { (server, expected) ->
+                val result = ConstantTableCalculator.build(listOf(song), listOf(sheet), emptyList(), server = server)
+                assertEquals(server, expected, result.entries.single().level, 0.0)
+            }
+    }
+
+    @Test
     fun `range includes both decimal endpoints and groups constants descending`() {
         val entries = listOf(
             entry("a", "A", 15.0),
@@ -59,6 +105,27 @@ class ConstantTableCalculatorTest {
         assertEquals(
             listOf("15.0", "14.9", "14.0"),
             ConstantTableResponse(entries).sections(14.0, 15.0).map { it.levelLabel },
+        )
+    }
+
+    @Test
+    fun `utage mode ignores the regular range and includes every utage constant`() {
+        val entries = listOf(
+            entry("regular", "Regular", 14.5),
+            entry("low-utage", "Low", 3.0).copy(isUtage = true),
+            entry("middle-utage", "Middle", 12.7).copy(isUtage = true),
+            entry("high-utage", "High", 14.7).copy(isUtage = true),
+        )
+
+        assertEquals(
+            listOf("high-utage", "middle-utage", "low-utage"),
+            ConstantTableResponse(entries).sections(14.0, 15.0, utageOnly = true)
+                .flatMap(ConstantTableSection::entries).map(ConstantTableEntry::id),
+        )
+        assertEquals(
+            listOf("regular"),
+            ConstantTableResponse(entries).sections(14.0, 15.0)
+                .flatMap(ConstantTableSection::entries).map(ConstantTableEntry::id),
         )
     }
 

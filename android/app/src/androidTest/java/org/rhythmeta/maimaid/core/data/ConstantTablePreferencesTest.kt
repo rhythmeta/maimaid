@@ -39,6 +39,7 @@ class ConstantTablePreferencesTest {
         showFavoritesOnly = true,
         hideUnavailableSongs = true,
         showPlayableSongsOnly = true,
+        utageOnly = true,
     )
 
     @After
@@ -114,6 +115,7 @@ class ConstantTablePreferencesTest {
             launch { repository.updateConstantTableSettings { it.copy(showFavoritesOnly = true) } }
             launch { repository.updateConstantTableSettings { it.copy(hideUnavailableSongs = true) } }
             launch { repository.updateConstantTableSettings { it.copy(showPlayableSongsOnly = true) } }
+            launch { repository.updateConstantTableSettings { it.copy(utageOnly = true) } }
         }
 
         assertEquals(customSettings, repository.constantTableSettings.first())

@@ -53,9 +53,13 @@ struct ConstantTableExportView: View {
                     .listRowBackground(Color.clear)
             } else if model.sections.isEmpty {
                 ContentUnavailableView {
-                    Label(.ConstantTablePage.constantTableRangeEmpty, systemImage: "music.note.list")
+                    Label(model.appliedSettings.utageOnly
+                          ? .ConstantTablePage.constantTableUtageEmpty
+                          : .ConstantTablePage.constantTableRangeEmpty, systemImage: "music.note.list")
                 } description: {
-                    Text(.ConstantTablePage.constantTableRangeEmptyDescription)
+                    Text(model.appliedSettings.utageOnly
+                         ? .ConstantTablePage.constantTableUtageEmptyDescription
+                         : .ConstantTablePage.constantTableRangeEmptyDescription)
                 }
                 .listRowBackground(Color.clear)
             } else {

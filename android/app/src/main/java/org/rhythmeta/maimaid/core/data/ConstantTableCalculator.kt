@@ -21,6 +21,8 @@ data class ConstantTableEntry(
     val version: String? = null,
     val isFavorite: Boolean = false,
     val achievement: Double? = null,
+    val isUtage: Boolean = false,
+    val utageKind: String? = null,
 )
 
 data class ConstantTableSection(
@@ -38,7 +40,8 @@ data class ConstantTableResponse(
         minLevel: Double,
         maxLevel: Double,
         includeScores: Boolean = false,
-    ): List<ConstantTableSection> = ConstantTableCalculator.sections(entries, minLevel, maxLevel, includeScores)
+        utageOnly: Boolean = false,
+    ): List<ConstantTableSection> = ConstantTableCalculator.sections(entries, minLevel, maxLevel, includeScores, utageOnly)
 }
 
 object ConstantTableCalculator {
@@ -53,19 +56,25 @@ object ConstantTableCalculator {
         val songsById = songs
             .asSequence()
             .filterNot(SongEntity::isRemoved)
-            .filterNot(::isUtage)
             .associateBy(SongEntity::songIdentifier)
         val scoresBySheet = scores.associateBy(ScoreEntity::sheetKey)
         val entries = sheets.mapNotNull { sheet ->
             val song = songsById[sheet.songIdentifier] ?: return@mapNotNull null
-            if (sheet.type.contains("utage", ignoreCase = true) ||
-                !ServerChartPolicy.isPlayable(sheet, server)
-            ) {
+            if (!ServerChartPolicy.isPlayable(sheet, server)) {
                 return@mapNotNull null
             }
+            val isUtage = sheet.type.contains("utage", ignoreCase = true) || isUtage(song)
             val metadata = ServerChartPolicy.metadata(sheet, server)
-            val level = metadata.ratingLevel
+            // Read the raw override before metadata fills missing numbers from display/base levels.
+            val regionalInternalLevel = when (server.lowercase(Locale.ROOT)) {
+                "cn" -> sheet.cnInternalLevelValue ?: sheet.cnInternalLevel?.toDoubleOrNull()
+                "intl", "us", "usa" -> sheet.intlInternalLevelValue ?: sheet.intlInternalLevel?.toDoubleOrNull()
+                else -> null
+            }
+            val level = regionalInternalLevel
+                ?: metadata.internalLevelValue
                 ?: metadata.internalLevel?.toDoubleOrNull()
+                ?: metadata.levelValue
                 ?: metadata.level.toDoubleOrNull()
                 ?: return@mapNotNull null
             if (!level.isFinite() || level <= 0.0) return@mapNotNull null
@@ -85,6 +94,9 @@ object ConstantTableCalculator {
                 version = song.version,
                 isFavorite = song.isFavorite,
                 achievement = score?.achievement,
+                isUtage = isUtage,
+                utageKind = sheet.difficulty.trim().trim('[', ']', '【', '】', '［', '］')
+                    .takeIf { isUtage && it.isNotBlank() && it.lowercase(Locale.ROOT) !in RegularDifficulties },
             )
         }.sortedWith(entryComparator)
         return ConstantTableResponse(
@@ -100,8 +112,10 @@ object ConstantTableCalculator {
         minLevel: Double,
         maxLevel: Double,
         includeScores: Boolean = false,
+        utageOnly: Boolean = false,
     ): List<ConstantTableSection> = entries
-        .filter { it.level >= minLevel - LevelPrecisionTolerance && it.level <= maxLevel + LevelPrecisionTolerance }
+        .filter { it.isUtage == utageOnly }
+        .filter { utageOnly || it.level >= minLevel - LevelPrecisionTolerance && it.level <= maxLevel + LevelPrecisionTolerance }
         .groupBy { constantKey(it.level) }
         .map { (level, group) ->
             ConstantTableSection(level, group.sortedWith(if (includeScores) scoreComparator else entryComparator))
@@ -128,6 +142,7 @@ object ConstantTableCalculator {
         .then(entryComparator)
 
     private const val LevelPrecisionTolerance = 0.0000001
+    private val RegularDifficulties = setOf("basic", "advanced", "expert", "master", "remaster", "utage")
 
     private fun difficultyOrder(difficulty: String): Int = when (difficulty.lowercase()) {
         "basic" -> 0

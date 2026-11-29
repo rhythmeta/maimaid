@@ -8,6 +8,12 @@ struct ConstantTablePreviewChart: View {
 
     var body: some View {
         ConstantTablePreviewJacket(imageName: entry.imageName)
+            .overlay(alignment: .topTrailing) {
+                if entry.isUtage {
+                    ConstantTablePreviewBadge(text: entry.utageKind, color: ThemeUtils.utageColor(colorScheme))
+                        .padding(6)
+                }
+            }
             .overlay(alignment: .bottomTrailing) {
                 if includesScores {
                     VStack(alignment: .trailing, spacing: 1) {
@@ -23,7 +29,8 @@ struct ConstantTablePreviewChart: View {
             .clipShape(.rect(cornerRadius: 9))
             .overlay {
                 RoundedRectangle(cornerRadius: 9)
-                    .stroke(ThemeUtils.colorForDifficulty(entry.difficulty, entry.type, colorScheme), lineWidth: 1.5)
+                    .stroke(entry.isUtage ? ThemeUtils.utageColor(colorScheme)
+                            : ThemeUtils.colorForDifficulty(entry.difficulty, entry.type, colorScheme), lineWidth: 1.5)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(entry.songTitle)

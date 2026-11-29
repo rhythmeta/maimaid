@@ -53,6 +53,123 @@ struct ConstantTableExportRenderTests {
         #expect(ConstantTableExportLayout.sectionHeight(count: 12, includesScores: true) == 193)
     }
 
+    @Test("Utage export titles are localized", arguments: [
+        ("en", "Utage constant table"), ("zh-Hans", "宴谱定数表"),
+        ("zh-Hant", "宴譜定數表"), ("ja", "宴譜面定数表")
+    ])
+    func localizedUtageTitle(identifier: String, expected: String) {
+        let labels = ConstantTableExportLabels(
+            server: "jp", version: nil, played: 0, total: 0,
+            locale: Locale(identifier: identifier), utageOnly: true
+        )
+        #expect(labels.title == expected)
+    }
+
+    @Test("Utage variants remain identifiable, including category-only legacy charts")
+    func utageVariants() {
+        let variant = entry("variant", difficulty: "蛸", type: "utage")
+        let legacy = entry("legacy", category: "宴会場")
+        #expect(variant.isUtage)
+        #expect(variant.utageKind == "蛸")
+        #expect(legacy.isUtage)
+        #expect(legacy.utageKind == "宴")
+        #expect(entry("regular").isUtage == false)
+    }
+
+    @Test("Utage badges remove catalog brackets without changing the kanji", arguments: [
+        ("[光]", "光"), ("【協】", "協"), ("［蛸］", "蛸"), (" [多人] \n", "多人"), ("[]", "宴")
+    ])
+    func utageKindBrackets(difficulty: String, expected: String) {
+        #expect(entry("variant", difficulty: difficulty, type: "utage").utageKind == expected)
+    }
+
+    @Test("Utage export ranges reflect the exported charts rather than the inactive sliders")
+    func utageActualRange() {
+        let settings = ConstantTableSettings(minLevel: 14, maxLevel: 15, utageOnly: true)
+        let entries = [entry("low", type: "utage", level: 8.1),
+                       entry("high", type: "utage", level: 14.8)]
+        #expect(document(entries: entries, settings: settings).rangeLabel == "8.1–14.8")
+        #expect(document(entries: [entries[0]], settings: settings).rangeLabel == "8.1")
+    }
+
+    @Test("Utage posters use a separate legend and variant badge without covering score strips",
+          arguments: [false, true], [false, true])
+    func rendersUtagePoster(dark: Bool, includeScores: Bool) throws {
+        let coverContext = try #require(CGContext(
+            data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        coverContext.setFillColor(CGColor(red: 1, green: 0, blue: 1, alpha: 1))
+        coverContext.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        let cover = try #require(coverContext.makeImage())
+        var settings = ConstantTableSettings()
+        settings.includeScores = includeScores
+        settings.utageOnly = true
+        let entries = [entry("played", score: 100.5, difficulty: "[蛸]", type: "utage"),
+                       entry("unplayed", difficulty: "【協】", type: "utage")]
+        let document = document(entries: entries, settings: settings)
+        let canvas = ConstantTableExportCanvas(
+            context: coverContext, document: document,
+            images: ConstantTableExportImages(entries: entries, covers: ["cover": cover]),
+            palette: B50ExportPalette(dark: dark)
+        )
+        #expect(document.labels.title == "宴谱定数表")
+        #expect(document.rangeLabel == "14.5")
+        #expect(canvas.typeBuckets().map(\.label) == ["宴谱"])
+        #expect(canvas.typeBuckets().map(\.count) == [2])
+        let image = try #require(ConstantTableExportImageView.renderCGImage(
+            sections: document.sections, settings: settings,
+            server: "cn", currentVersion: "PRiSM PLUS", colorScheme: dark ? .dark : .light,
+            locale: Locale(identifier: "zh-Hans"), coverImages: ["cover": cover]
+        ))
+        try dump(image, name: "constant-utage-\(dark ? "dark" : "light")-\(includeScores ? "scores" : "plain")")
+        #expect(image.width == 3840)
+        let glow = try pixel(image, x: 1212, y: 155)
+        #expect(glow[0] > glow[1] + 8 && glow[2] > glow[1] + 4,
+                "Utage posters retain the pink radial glow below the header rings in both themes: \(glow)")
+        let jacketY = document.sectionTop + 22
+        let badge = try pixel(image, x: 172 + 88, y: jacketY + 6)
+        #expect(zip(badge, [71, 28, 62]).allSatisfy { abs($0 - $1) <= 6 },
+                "Utage badge matches Android's translucent dark plum over the magenta cover: \(badge)")
+        let played = try pixel(image, x: 172 + 5, y: jacketY + 85)
+        #expect(includeScores ? played[0] < 100 : played[0] > 240)
+        let unplayed = try pixel(image, x: 172 + 104.5 + 5, y: jacketY + 85)
+        #expect(unplayed[0] > 240 && unplayed[2] > 240)
+    }
+
+    @Test("DX, STD and Kanji badges fit their rendered text instead of sharing a fixed width")
+    func chartTypeBadgeWidths() throws {
+        let context = try #require(CGContext(
+            data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 32,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(CGColor(red: 1, green: 0, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        let cover = try #require(context.makeImage())
+        let entries = [entry("dx", type: "dx"), entry("std", type: "std"),
+                       entry("utage", difficulty: "蛸", type: "utage")]
+        let settings = ConstantTableSettings()
+        let document = document(entries: entries, settings: settings)
+        let image = try #require(ConstantTableExportImageView.renderCGImage(
+            sections: document.sections, settings: settings, server: "cn", currentVersion: nil,
+            colorScheme: .light, coverImages: ["cover": cover]
+        ))
+        var widths: [Int] = []
+        for index in entries.indices {
+            var darkPixels: [Int] = []
+            for offset in 40...90 {
+                let color = try pixel(image, x: 172 + CGFloat(index) * 104.5 + CGFloat(offset),
+                                      y: document.sectionTop + 22 + 5)
+                if color[0] < 150 && color[2] < 150 { darkPixels.append(offset) }
+            }
+            let first = try #require(darkPixels.first)
+            let last = try #require(darkPixels.last)
+            widths.append(last - first + 1)
+        }
+        #expect(widths[1] > widths[0])
+        #expect(widths[0] > widths[2])
+    }
+
     @Test("Jackets stay visible for unplayed charts and rings cross both header heights", arguments: [false, true])
     func rendersPoster(dark: Bool) throws {
         let coverContext = try #require(CGContext(
@@ -103,10 +220,13 @@ struct ConstantTableExportRenderTests {
         )
     }
 
-    private func entry(_ id: String, score: Double? = nil) -> ConstantTableEntry {
+    private func entry(
+        _ id: String, score: Double? = nil, difficulty: String = "master",
+        type: String = "dx", category: String = "maimai", level: Double = 14.5
+    ) -> ConstantTableEntry {
         ConstantTableEntry(
             id: id, songIdentifier: id, songTitle: id == "played" ? "PANDORA PARADOXXX" : "系ぎて",
-            imageName: "cover", difficulty: "master", type: "dx", level: 14.5, category: "maimai",
+            imageName: "cover", difficulty: difficulty, type: type, level: level, category: category,
             version: "PRiSM PLUS", isFavorite: false, rank: nil, fc: score == nil ? nil : "app",
             fs: score == nil ? nil : "fsdp", achievement: score
         )

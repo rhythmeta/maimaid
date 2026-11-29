@@ -7,7 +7,7 @@ extension ConstantTableExportCanvas {
             count: section.entries.count, includesScores: includesScores
         )
         line(from: CGPoint(x: 44, y: top), to: CGPoint(x: 1416, y: top), color: palette.line, width: 0.8)
-        roundedRect(CGRect(x: 44, y: top + 23, width: 3, height: 36), color: green, radius: 1.5)
+        roundedRect(CGRect(x: 44, y: top + 23, width: 3, height: 36), color: chartAccent, radius: 1.5)
         text(section.levelLabel, x: 57, baseline: top + 53, size: 35,
              color: palette.primary, weight: 750, tracking: -1.4)
         text(document.labels.sectionCount(section.entries.count), x: 58, baseline: top + 76, size: 10,
@@ -29,6 +29,13 @@ extension ConstantTableExportCanvas {
             text("♪", x: positionX + 47, baseline: positionY + 58, size: 25,
                  color: palette.subtle, alignment: .center)
         }
+        if entry.isUtage {
+            context.setStrokeColor(utage)
+            context.setLineWidth(1.5)
+            context.addPath(CGPath(roundedRect: destination.insetBy(dx: 0.75, dy: 0.75),
+                                   cornerWidth: 6, cornerHeight: 6, transform: nil))
+            context.strokePath()
+        }
         // Unplayed artwork remains entirely visible; only real scores receive a rank strip.
         if document.settings.includeScores, let achievement = entry.achievement {
             context.saveGState()
@@ -41,15 +48,26 @@ extension ConstantTableExportCanvas {
                  weight: 800, alignment: .center, tracking: 0.5)
             context.restoreGState()
         }
-        let isDx = entry.type.lowercased() == "dx"
-        roundedRect(CGRect(x: positionX + 65, y: positionY + 4, width: 25, height: 15),
-                    color: alpha(B50ExportPalette.color("17191d"), 0.86), radius: 3)
-        text(isDx ? "DX" : "STD", x: positionX + 77.5, baseline: positionY + 14.5, size: 7.4,
-             color: B50ExportPalette.color(isDx ? "f3d298" : "b6d3e1"), weight: 800, alignment: .center)
+        drawChartType(entry, x: positionX, y: positionY)
         text(entry.songTitle, x: positionX, baseline: positionY + 110, size: 10.2,
              color: palette.primary, weight: 600, maxWidth: 94)
         guard document.settings.includeScores else { return }
         drawScore(entry, x: positionX, y: positionY)
+    }
+
+    private mutating func drawChartType(_ entry: ConstantTableEntry, x positionX: CGFloat, y positionY: CGFloat) {
+        let isDx = entry.type.lowercased() == "dx"
+        let label = entry.isUtage ? entry.utageKind : (isDx ? "DX" : "STD")
+        let bounds = inkBounds(label, size: 7.4, weight: 800)
+        let width = bounds.width + 10
+        let left = positionX + 90 - width
+        let top = positionY + 4
+        roundedRect(CGRect(x: left, y: top, width: width, height: bounds.height + 6),
+                    color: alpha(B50ExportPalette.color(entry.isUtage ? "351f2b" : "17191d"),
+                                 entry.isUtage ? 0.91 : 0.86), radius: 3)
+        text(label, x: left + 5 - bounds.minX, baseline: top + 3 + bounds.maxY, size: 7.4,
+             color: B50ExportPalette.color(entry.isUtage ? "f7c0dc" : (isDx ? "f3d298" : "b6d3e1")),
+             weight: 800)
     }
 
     private mutating func drawScore(_ entry: ConstantTableEntry, x positionX: CGFloat, y positionY: CGFloat) {

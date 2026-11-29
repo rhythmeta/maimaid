@@ -2,13 +2,25 @@ import CoreGraphics
 import Foundation
 
 extension ConstantTableExportCanvas {
+    private var headerAccent: CGColor {
+        document.settings.utageOnly
+            ? B50ExportPalette.color(palette.dark ? "dba9bf" : "ab6c87")
+            : palette.accent
+    }
+
     mutating func drawHeader() {
         roundedRect(CGRect(x: 0, y: 0, width: 1460, height: document.headerHeight), color: palette.header)
         context.saveGState()
         context.clip(to: CGRect(x: 0, y: 0, width: 1460, height: document.headerHeight))
+        let gradientColor: String
+        if document.settings.utageOnly {
+            gradientColor = palette.dark ? "392731" : "f2dfe7"
+        } else {
+            gradientColor = palette.dark ? "252b33" : "e8e8e8"
+        }
         if let gradient = CGGradient(
             colorsSpace: B50ExportPalette.colorSpace,
-            colors: [B50ExportPalette.color(palette.dark ? "252b33" : "e8e8e8"), palette.header] as CFArray,
+            colors: [B50ExportPalette.color(gradientColor), palette.header] as CFArray,
             locations: [0, 1]
         ) {
             context.drawRadialGradient(
@@ -18,15 +30,17 @@ extension ConstantTableExportCanvas {
             )
         }
         text(String(document.entries.count), x: 1414, baseline: 181, size: 205,
-             color: alpha(palette.accent, 0.045), weight: 800, alignment: .right, tracking: -14)
+             color: alpha(headerAccent, 0.045), weight: 800, alignment: .right, tracking: -14)
         context.restoreGState()
         // Poster background rings intentionally extend beyond the header, behind all foreground.
         drawHeaderRings()
         text(document.labels.title, x: 43, baseline: 112, size: 64,
              color: palette.primary, weight: 750, tracking: -2, maxWidth: 700)
         text(document.labels.version, x: 44, baseline: 140, size: 10, color: palette.secondary)
-        text("CHART CONSTANT", x: 1415, baseline: 47, size: 10,
-             color: palette.accent, weight: 600, alignment: .right, tracking: 2.5)
+        text(document.settings.utageOnly ? "UTAGE CHART CONSTANT" : "CHART CONSTANT",
+             x: 1415, baseline: 47, size: 10,
+             color: headerAccent,
+             weight: 600, alignment: .right, tracking: 2.5)
         let rangeSize = min(94, 600 / max(1, measure(document.rangeLabel, size: 94, weight: 800)) * 94)
         text(document.rangeLabel, x: 1415, baseline: 135, size: rangeSize,
              color: palette.primary, weight: 800, alignment: .right, tracking: -3)
@@ -42,18 +56,13 @@ extension ConstantTableExportCanvas {
             text(document.date, x: 546, baseline: 206, size: 30,
                  color: palette.primary, weight: 750, tracking: -0.8)
             text(document.labels.generated, x: 546, baseline: 226, size: 9, color: palette.secondary)
-            drawDistribution(title: document.labels.types, x: 900, width: 516, buckets: [
-                ConstantTableExportBucket(label: "DX", color: B50ExportPalette.newAccent,
-                                          count: document.entries.filter { $0.type.lowercased() == "dx" }.count),
-                ConstantTableExportBucket(label: "STANDARD", color: B50ExportPalette.oldAccent,
-                                          count: document.entries.filter { $0.type.lowercased() != "dx" }.count)
-            ])
+            drawDistribution(title: document.labels.types, x: 900, width: 516, buckets: typeBuckets())
         }
         drawFilters()
     }
 
     private mutating func drawHeaderMetrics() {
-        circle(x: 49, y: 198, radius: 3.5, color: green)
+        circle(x: 49, y: 198, radius: 3.5, color: chartAccent)
         text(String(document.entries.count), x: 62, baseline: 206, size: 30,
              color: palette.primary, weight: 750, tracking: -1.2)
         text(document.labels.charts, x: 62, baseline: 226, size: 9, color: palette.secondary, maxWidth: 135)
@@ -80,7 +89,7 @@ extension ConstantTableExportCanvas {
         context.setLineWidth(0.8)
         let rings: [(CGFloat, CGFloat)] = [(230, 0.15), (271, 0.1), (315, 0.06)]
         for (radius, opacity) in rings {
-            context.setStrokeColor(alpha(palette.accent, opacity))
+            context.setStrokeColor(alpha(headerAccent, opacity))
             context.strokeEllipse(in: CGRect(x: 1288 - radius, y: 80 - radius, width: radius * 2, height: radius * 2))
         }
     }

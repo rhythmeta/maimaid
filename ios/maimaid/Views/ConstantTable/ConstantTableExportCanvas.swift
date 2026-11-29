@@ -11,6 +11,8 @@ struct ConstantTableExportCanvas {
     var typography = B50ExportTypography()
 
     var green: CGColor { B50ExportPalette.color(palette.dark ? "91b39f" : "75a18e") }
+    var utage: CGColor { B50ExportPalette.color(palette.dark ? "e295ba" : "be658f") }
+    var chartAccent: CGColor { document.settings.utageOnly ? utage : green }
 
     mutating func draw() {
         roundedRect(CGRect(x: 0, y: 0, width: ConstantTableExportLayout.width, height: document.height),

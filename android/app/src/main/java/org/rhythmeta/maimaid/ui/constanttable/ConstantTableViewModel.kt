@@ -21,6 +21,7 @@ data class ConstantTableUiState(
     val availableMinLevel: Double = 1.0,
     val availableMaxLevel: Double = 15.0,
     val includeScores: Boolean = false,
+    val utageOnly: Boolean = false,
     val filterSettings: CatalogFilterSettings = CatalogFilterSettings(),
     val sections: List<ConstantTableSection> = emptyList(),
     val isRangePending: Boolean = false,
@@ -45,18 +46,21 @@ class ConstantTableViewModel(
     ) { response, settings ->
         val selectedRange = (settings?.minLevel ?: 14.0)..(settings?.maxLevel ?: 15.0)
         val scoresIncluded = settings?.includeScores ?: false
+        val utageOnly = settings?.utageOnly ?: false
         val filters = settings?.catalogFilters() ?: CatalogFilterSettings()
         if (response == null || settings == null) {
             ConstantTableUiState(
                 selectedMinLevel = selectedRange.start,
                 selectedMaxLevel = selectedRange.endInclusive,
                 includeScores = scoresIncluded,
+                utageOnly = utageOnly,
                 filterSettings = filters,
             )
         } else {
             val filteredResponse = response.copy(
                 entries = response.entries.filter { entry ->
-                    (filters.showFavoritesOnly.not() || entry.isFavorite) &&
+                    entry.isUtage == utageOnly &&
+                        (filters.showFavoritesOnly.not() || entry.isFavorite) &&
                         (filters.selectedCategories.isEmpty() || entry.category in filters.selectedCategories) &&
                         (filters.selectedVersions.isEmpty() || entry.version in filters.selectedVersions)
                 },
@@ -66,9 +70,10 @@ class ConstantTableViewModel(
                 selectedMinLevel = selectedRange.start,
                 selectedMaxLevel = selectedRange.endInclusive,
                 includeScores = scoresIncluded,
+                utageOnly = utageOnly,
                 filterSettings = filters,
                 response = filteredResponse,
-                sections = filteredResponse.sections(selectedRange.start, selectedRange.endInclusive, scoresIncluded),
+                sections = filteredResponse.sections(selectedRange.start, selectedRange.endInclusive, scoresIncluded, utageOnly),
             )
         }
     }
@@ -79,8 +84,8 @@ class ConstantTableViewModel(
         calculated.copy(
             selectedMinLevel = selectedRange.start,
             selectedMaxLevel = selectedRange.endInclusive,
-            isRangePending = selectedRange.start != calculated.selectedMinLevel ||
-                selectedRange.endInclusive != calculated.selectedMaxLevel,
+            isRangePending = !calculated.utageOnly && (selectedRange.start != calculated.selectedMinLevel ||
+                selectedRange.endInclusive != calculated.selectedMaxLevel),
         )
     }.stateIn(
         scope = viewModelScope,
@@ -106,6 +111,10 @@ class ConstantTableViewModel(
 
     fun setIncludeScores(include: Boolean) {
         settingsController.setIncludeScores(include)
+    }
+
+    fun setUtageOnly(utageOnly: Boolean) {
+        settingsController.setUtageOnly(utageOnly)
     }
 
     fun setFilterSettings(settings: CatalogFilterSettings) {

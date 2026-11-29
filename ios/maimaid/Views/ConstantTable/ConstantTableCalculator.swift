@@ -6,9 +6,12 @@ enum ConstantTableCalculator {
     static func sections(entries: [ConstantTableEntry], settings: ConstantTableSettings) -> [ConstantTableSection] {
         let settings = settings.normalized()
         let filtered = entries.filter { entry in
-            guard entry.level.isFinite,
-                  entry.level >= settings.minLevel - precisionTolerance,
-                  entry.level <= settings.maxLevel + precisionTolerance else { return false }
+            guard entry.isUtage == settings.utageOnly else { return false }
+            guard entry.level.isFinite else { return false }
+            if !settings.utageOnly {
+                guard entry.level >= settings.minLevel - precisionTolerance,
+                      entry.level <= settings.maxLevel + precisionTolerance else { return false }
+            }
             if settings.showFavoritesOnly && !entry.isFavorite { return false }
             if !settings.selectedCategories.isEmpty,
                !settings.selectedCategories.contains(entry.category) { return false }

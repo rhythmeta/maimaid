@@ -2,6 +2,19 @@ import CoreGraphics
 import Foundation
 
 extension ConstantTableExportCanvas {
+    func typeBuckets() -> [ConstantTableExportBucket] {
+        if document.settings.utageOnly {
+            return [ConstantTableExportBucket(label: document.labels.utage, color: utage,
+                                              count: document.entries.filter(\.isUtage).count)]
+        }
+        return [
+            ConstantTableExportBucket(label: "DX", color: B50ExportPalette.newAccent,
+                                      count: document.entries.filter { $0.type.lowercased() == "dx" }.count),
+            ConstantTableExportBucket(label: "STANDARD", color: B50ExportPalette.oldAccent,
+                                      count: document.entries.filter { $0.type.lowercased() != "dx" }.count)
+        ]
+    }
+
     mutating func drawDistribution(title: String, x positionX: CGFloat, width: CGFloat,
                                    buckets: [ConstantTableExportBucket]) {
         text(title, x: positionX, baseline: 188, size: 9, color: palette.secondary, weight: 600, maxWidth: width)
