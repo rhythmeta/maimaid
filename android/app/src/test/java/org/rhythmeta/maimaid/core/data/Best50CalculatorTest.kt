@@ -58,6 +58,174 @@ class Best50CalculatorTest {
     }
 
     @Test
+    fun `filters refill both groups from all candidates before sorting and taking capacities`() {
+        val capacities = listOf("old" to 35, "new" to 15)
+        val rows = capacities.flatMap { (group, capacity) ->
+            val excluded = List(capacity) { index ->
+                row().copy(sheetKey = "$group-excluded-$index", difficulty = "expert", achievement = 101.0)
+            }
+            val matching = listOf(
+                row().copy(sheetKey = "$group-lower-dx", achievement = 100.0001, dxScore = 3_000, maxDxScore = 3_050),
+                row().copy(sheetKey = "$group-lower-achievement", achievement = 100.0),
+            ) + List(capacity - 2) { index ->
+                row().copy(sheetKey = "$group-filler-$index", achievement = 100.0002)
+            } + listOf(
+                row().copy(sheetKey = "$group-higher-dx", achievement = 100.0001, dxScore = 990, maxDxScore = 1_000),
+                row().copy(sheetKey = "$group-higher-achievement", achievement = 100.0002, dxScore = 2_910),
+            )
+            (excluded + matching).map { candidate ->
+                candidate.copy(
+                    songIdentifier = candidate.sheetKey,
+                    songVersion = if (group == "old") "DX" else "CiRCLE",
+                    sheetVersion = if (group == "old") "DX" else "CiRCLE",
+                    fc = "app",
+                    fs = "fsdp",
+                )
+            }
+        }
+        val filters = Best50FilterSettings(
+            selectedDifficulties = setOf("master"),
+            selectedCategories = setOf("maimai"),
+            selectedTypes = setOf("dx"),
+            selectedRanks = setOf("SSS"),
+            selectedDxStars = setOf(5),
+            selectedFc = setOf("AP+"),
+            selectedFs = setOf("FDX+"),
+        )
+
+        val result = calculateRows(rows, filters = filters)
+
+        capacities.forEach { (group, capacity) ->
+            val selected = if (group == "old") result.b35 else result.b15
+            val expected = List(capacity - 2) { "$group-filler-$it" } +
+                listOf("$group-higher-achievement", "$group-higher-dx")
+            assertEquals(expected, selected.map { it.sheetKey })
+            assertEquals(1, selected.map { it.rating }.distinct().size)
+        }
+        assertEquals((result.b35 + result.b15).sumOf { it.rating }, result.total)
+    }
+
+    @Test
+    fun `changing and clearing filters always selects from the original candidates`() {
+        val rows = listOf(
+            row().copy(sheetKey = "expert", difficulty = "expert", achievement = 100.5),
+            row().copy(sheetKey = "master", achievement = 100.0),
+        )
+
+        val original = calculateRows(rows, b15Count = 1)
+        val master = calculateRows(rows, filters = Best50FilterSettings(selectedDifficulties = setOf("master")), b15Count = 1)
+        val expert = calculateRows(rows, filters = Best50FilterSettings(selectedDifficulties = setOf("expert")), b15Count = 1)
+        val cleared = calculateRows(rows, filters = Best50FilterSettings(), b15Count = 1)
+
+        assertEquals(listOf("expert"), original.b15.map { it.sheetKey })
+        assertEquals(listOf("master"), master.b15.map { it.sheetKey })
+        assertEquals(original, expert)
+        assertEquals(original, cleared)
+    }
+
+    @Test
+    fun `no matching candidates returns an empty state with the selected version`() {
+        val result = calculate(
+            server = "jp",
+            sheet = sheet(),
+            filters = Best50FilterSettings(selectedDifficulties = setOf("basic")),
+        )
+
+        assertEquals(0, result.total)
+        assertTrue(result.b35.isEmpty())
+        assertTrue(result.b15.isEmpty())
+        assertTrue(result.isEmpty)
+        assertEquals("CiRCLE", result.latestVersion)
+    }
+
+    @Test
+    fun `filtered candidates respect custom and zero capacities independently`() {
+        val rows = listOf("DX", "CiRCLE").flatMap { version ->
+            List(5) { index ->
+                row().copy(
+                    sheetKey = "$version-$index",
+                    songIdentifier = "$version-$index",
+                    songVersion = version,
+                    sheetVersion = version,
+                )
+            }
+        }
+        val filters = Best50FilterSettings(selectedDifficulties = setOf("master"))
+
+        val custom = calculateRows(rows, filters = filters, b35Count = 2, b15Count = 1)
+        val zero = calculateRows(rows, filters = filters, b35Count = 0, b15Count = 0)
+
+        assertEquals(listOf("DX-0", "DX-1"), custom.b35.map { it.sheetKey })
+        assertEquals(listOf("CiRCLE-0"), custom.b15.map { it.sheetKey })
+        assertEquals(custom.b35.sumOf { it.rating } + custom.b15.sumOf { it.rating }, custom.total)
+        assertTrue(zero.isEmpty)
+        assertEquals(0, zero.total)
+    }
+
+    @Test
+    fun `active filters preserve historical cn availability and version constant rules`() {
+        val historicalSheet = sheet().copy(
+            regionCn = false,
+            multiverInternalLevelValue = mapOf("CiRCLE" to 13.7),
+        )
+        val filters = Best50FilterSettings(selectedDifficulties = setOf("master"))
+
+        val historical = calculate(
+            server = "cn",
+            sheet = historicalSheet,
+            constantMode = Best50ConstantMode.Version,
+            filters = filters,
+        )
+        val current = calculate(
+            server = "cn",
+            sheet = historicalSheet,
+            versionOverride = null,
+            filters = filters,
+        )
+
+        assertEquals(13.7, historical.b15.single().level, 0.0001)
+        assertTrue(historical.b35.isEmpty())
+        assertTrue(current.isEmpty)
+    }
+
+    @Test
+    fun `active filters preserve each constant mode`() {
+        val filters = Best50FilterSettings(selectedDifficulties = setOf("master"))
+        val expectedLevels = mapOf(
+            Best50ConstantMode.Server to 13.9,
+            Best50ConstantMode.Fitted to 14.2,
+            Best50ConstantMode.Version to 13.7,
+        )
+
+        expectedLevels.forEach { (mode, level) ->
+            val result = calculate(
+                server = "jp",
+                sheet = sheet().copy(multiverInternalLevelValue = mapOf("CiRCLE" to 13.7)),
+                constantMode = mode,
+                chartFit = chartFit(14.2),
+                filters = filters,
+            )
+
+            assertEquals(level, result.b15.single().level, 0.0001)
+            assertEquals(RatingUtils.calculate(level, 100.0), result.total)
+        }
+    }
+
+    @Test
+    fun `remaster bucket classification still sees base charts excluded by filters`() {
+        val result = calculateRows(
+            rows = listOf(
+                row().copy(sheetKey = "base", difficulty = "expert", songVersion = "DX", sheetVersion = "DX"),
+                row().copy(sheetKey = "remaster", difficulty = "remaster"),
+            ),
+            filters = Best50FilterSettings(selectedDifficulties = setOf("remaster")),
+        )
+
+        assertEquals(listOf("remaster"), result.b35.map { it.sheetKey })
+        assertTrue(result.b15.isEmpty())
+    }
+
+    @Test
     fun `remaster added in previous version stays old when base charts are older`() {
         val base = sheet().copy(
             sheetKey = "song-dx-master",
@@ -233,6 +401,7 @@ class Best50CalculatorTest {
         constantMode: Best50ConstantMode = Best50ConstantMode.Server,
         chartFit: StaticBundleResponse.ChartFitPayload = StaticBundleResponse.ChartFitPayload(),
         versionOverride: String? = "CiRCLE",
+        filters: Best50FilterSettings = Best50FilterSettings(),
     ): Best50State = calculateBest50(
         rows = listOf(row()),
         versions = listOf(GameVersionEntity("CiRCLE", "CiRCLE", null, 0)),
@@ -244,6 +413,36 @@ class Best50CalculatorTest {
         versionOverride = versionOverride,
         constantMode = constantMode,
         chartFit = chartFit,
+        filters = filters,
+    )
+
+    private fun calculateRows(
+        rows: List<Best50Row>,
+        filters: Best50FilterSettings = Best50FilterSettings(),
+        b35Count: Int = 35,
+        b15Count: Int = 15,
+    ): Best50State = calculateBest50(
+        rows = rows,
+        versions = listOf(
+            GameVersionEntity("DX", "DX", null, 0),
+            GameVersionEntity("UNiVERSE", "UNiVERSE", null, 1),
+            GameVersionEntity("CiRCLE", "CiRCLE", null, 2),
+        ),
+        songs = rows.map { row -> song().copy(songIdentifier = row.songIdentifier, version = row.songVersion) },
+        sheets = rows.map { row ->
+            sheet().copy(
+                sheetKey = row.sheetKey,
+                songIdentifier = row.songIdentifier,
+                version = row.sheetVersion,
+                difficulty = row.difficulty,
+                type = row.type,
+            )
+        },
+        server = "jp",
+        b35Count = b35Count,
+        b15Count = b15Count,
+        versionOverride = "CiRCLE",
+        filters = filters,
     )
 
     private fun chartFit(constant: Double) = StaticBundleResponse.ChartFitPayload(

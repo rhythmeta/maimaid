@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -122,17 +123,20 @@ fun BestTableScreen(
     var showSettings by remember { mutableStateOf(false) }
     val constantMode by container.appPreferencesRepository.best50ConstantMode
         .collectAsStateWithLifecycle(Best50ConstantMode.Server)
-    val best50Flow = remember(selectedVersion, constantMode, theoretical) {
+    val best50Flow = remember(activeProfile?.id, selectedVersion, constantMode, theoretical, filterSettings) {
         if (theoretical) {
             container.best50Repository.observeTheoreticalBest50(versionOverride = selectedVersion)
         } else {
             container.best50Repository.observeBest50(
                 versionOverride = selectedVersion,
                 constantMode = constantMode,
+                filters = filterSettings,
             )
         }
     }
-    val best50 by best50Flow.collectAsStateWithLifecycle(Best50State())
+    val best50 by key(best50Flow) {
+        best50Flow.collectAsStateWithLifecycle(Best50State())
+    }
     var b35Text by remember(activeProfile?.id) {
         mutableStateOf((activeProfile?.b35Count ?: 35).toString())
     }
@@ -167,10 +171,6 @@ fun BestTableScreen(
     )
     val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
     val filterActive = !theoretical && !filterSettings.isEmpty
-    val displayedBest50 = remember(best50, filterSettings, theoretical) {
-        if (theoretical) best50 else best50.applyingFilters(filterSettings)
-    }
-
     val commitCapacity = {
         val b35 = b35Text.toIntOrNull()?.coerceAtLeast(1) ?: 35
         val b15 = b15Text.toIntOrNull()?.coerceAtLeast(1) ?: 15
@@ -199,19 +199,24 @@ fun BestTableScreen(
     LaunchedEffect(exportAction) {
         val action = exportAction ?: return@LaunchedEffect
         val messageResource = try {
-            if (displayedBest50.isEmpty) {
+            if (best50.isEmpty) {
                 R.string.best50_export_no_scores
             } else {
                 exportBest50(
                     context = context,
                     action = action,
-                    state = displayedBest50,
+                    state = best50,
                     userName = activeProfile?.name,
                     avatarModel = exportAvatar,
                     server = activeProfile?.server ?: "jp",
                     version = exportVersion,
                     coverImageStore = container.coverImageStore,
                     darkTheme = darkTheme,
+                    exportConfiguration = Best50ExportConfiguration(
+                        theoretical = theoretical,
+                        constantMode = constantMode,
+                        filters = filterSettings,
+                    ),
                 )
                 if (action == Best50ExportAction.SaveToGallery) R.string.best50_saved_to_gallery else null
             }
@@ -237,7 +242,7 @@ fun BestTableScreen(
     val oldListState = rememberLazyListState()
     val isNewPage = selectedPage != BestTableOldPage
     val listState = if (isNewPage) newListState else oldListState
-    val pageEntries = if (isNewPage) displayedBest50.b15 else displayedBest50.b35
+    val pageEntries = if (isNewPage) best50.b15 else best50.b35
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
@@ -252,9 +257,9 @@ fun BestTableScreen(
         ) {
             item {
                 BestRatingSummary(
-                    total = displayedBest50.total,
-                    b35 = displayedBest50.b35,
-                    b15 = displayedBest50.b15,
+                    total = best50.total,
+                    b35 = best50.b35,
+                    b15 = best50.b15,
                 )
             }
             bestEntryPage(
@@ -346,44 +351,6 @@ fun BestTableScreen(
             showSettings = false
         },
     )
-}
-
-internal fun List<RatingUtils.Entry>.filteredBy(
-    settings: Best50FilterSettings,
-): List<RatingUtils.Entry> {
-    if (settings.isEmpty) return this
-    return filter { entry ->
-        (settings.selectedDifficulties.isEmpty() ||
-            entry.difficulty.lowercase(Locale.ROOT) in settings.selectedDifficulties) &&
-            (settings.selectedCategories.isEmpty() || entry.category in settings.selectedCategories) &&
-            (settings.selectedTypes.isEmpty() || entry.type.normalizedChartType() in settings.selectedTypes) &&
-            (settings.selectedRanks.isEmpty() || RatingUtils.rank(entry.achievement) in settings.selectedRanks) &&
-            (settings.selectedDxStars.isEmpty() ||
-                ScoreRules.dxStars(entry.dxScore, entry.maxDxScore) in settings.selectedDxStars) &&
-            ScoreRules.displayFc(entry.fc).matchesSelection(settings.selectedFc) &&
-            ScoreRules.displayFs(entry.fs).matchesSelection(settings.selectedFs)
-    }
-}
-
-private fun Best50State.applyingFilters(settings: Best50FilterSettings): Best50State {
-    if (settings.isEmpty) return this
-    val filteredB35 = b35.filteredBy(settings)
-    val filteredB15 = b15.filteredBy(settings)
-    return copy(
-        total = (filteredB35 + filteredB15).sumOf(RatingUtils.Entry::rating),
-        b35 = filteredB35,
-        b15 = filteredB15,
-        isEmpty = filteredB35.isEmpty() && filteredB15.isEmpty(),
-    )
-}
-
-private fun String?.matchesSelection(selection: Set<String>): Boolean =
-    selection.isEmpty() || (this != null && this in selection)
-
-private fun String?.normalizedChartType(): String? = when (this?.lowercase(Locale.ROOT)) {
-    "std", "standard" -> "std"
-    "dx" -> "dx"
-    else -> this?.lowercase(Locale.ROOT)
 }
 
 internal const val BestTableNewPage = 0
@@ -940,6 +907,7 @@ private suspend fun exportBest50(
     version: String?,
     coverImageStore: CoverImageStore,
     darkTheme: Boolean,
+    exportConfiguration: Best50ExportConfiguration,
 ) {
     val file = checkNotNull(
         Best50ImageExporter.renderToCache(
@@ -951,6 +919,7 @@ private suspend fun exportBest50(
             version = version,
             coverImageStore = coverImageStore,
             darkTheme = darkTheme,
+            exportConfiguration = exportConfiguration,
         ),
     ) { "Unable to render Best 50 image" }
     when (action) {

@@ -49,6 +49,7 @@ internal object Best50ImageExporter {
         darkTheme: Boolean,
         server: String = "jp",
         avatarModel: Any? = null,
+        exportConfiguration: Best50ExportConfiguration = Best50ExportConfiguration(),
     ): File? = withContext(Dispatchers.Default) {
         try {
             val serverNameResource = when (server.lowercase(Locale.ROOT)) {
@@ -68,6 +69,23 @@ internal object Best50ImageExporter {
                 noData = context.getString(R.string.best50_empty),
                 noScores = context.getString(R.string.best50_export_no_scores),
                 emptyDescription = context.getString(R.string.best50_export_empty_description),
+                filterSummary = Best50ExportFilterSummaryLabels(
+                    filterTitle = context.getString(R.string.best50_export_filter_title),
+                    configurationTitle = context.getString(R.string.best50_export_configuration_title),
+                    theoreticalTitle = context.getString(R.string.best50_theoretical),
+                    defaultConstant = context.getString(R.string.best50_export_constant_default),
+                    fittedConstant = context.getString(R.string.best50_export_constant_fitted),
+                    versionConstant = context.getString(R.string.best50_export_constant_version),
+                    groupLabels = mapOf(
+                        "difficulty" to context.getString(R.string.best50_export_filter_difficulty),
+                        "genre" to context.getString(R.string.best50_export_filter_category),
+                        "type" to context.getString(R.string.best50_export_filter_type),
+                        "rank" to context.getString(R.string.best50_export_filter_rank),
+                        "stars" to context.getString(R.string.best50_export_filter_dx_stars),
+                        "fc" to context.getString(R.string.best50_export_filter_fc),
+                        "fs" to context.getString(R.string.best50_export_filter_fs),
+                    ),
+                ),
             )
             val avatar = loadAvatar(context, avatarModel)
             try {
@@ -78,6 +96,7 @@ internal object Best50ImageExporter {
                     labels,
                     ResourcesCompat.getFont(context, R.font.sora) ?: Typeface.DEFAULT,
                     avatar,
+                    exportConfiguration,
                 ).render()
                 try {
                     withContext(Dispatchers.IO) {
@@ -143,6 +162,7 @@ internal object Best50ImageExporter {
         val noData: String,
         val noScores: String,
         val emptyDescription: String,
+        val filterSummary: Best50ExportFilterSummaryLabels,
     )
 
     private class Renderer(
@@ -152,12 +172,18 @@ internal object Best50ImageExporter {
         private val labels: Labels,
         private val font: Typeface,
         private val avatar: Bitmap?,
+        private val exportConfiguration: Best50ExportConfiguration,
     ) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
         private val palette = Palette(darkTheme)
         private val typefaces = mutableMapOf<Int, Typeface>()
         private val entries = state.b15 + state.b35
         private val distributions = Best50ExportDistributionCalculator.calculate(entries)
+        private val filterSummary = Best50ExportFilterSummary.layout(
+            exportConfiguration,
+            labels.filterSummary,
+            ::measure,
+        )
 
         fun render(): Bitmap {
             val sections = listOf(
@@ -166,17 +192,20 @@ internal object Best50ImageExporter {
             ).filter { it.entries.isNotEmpty() }
             val leadIn = if (entries.isEmpty()) 0 else 24
             val emptyHeight = if (entries.isEmpty()) 240 else 0
-            val height = HEADER_HEIGHT + leadIn +
-                sections.sumOf { sectionHeight(it.entries.size) } + emptyHeight + FOOTER_HEIGHT
+            val sectionTop = filterSummary?.let { it.backgroundBottom + 24f } ?: (HEADER_HEIGHT + leadIn).toFloat()
+            val height = sectionTop + sections.sumOf { sectionHeight(it.entries.size) } + emptyHeight + FOOTER_HEIGHT
             val bitmap = createBitmap(OUTPUT_WIDTH, (height * OUTPUT_SCALE).roundToInt())
             try {
                 val canvas = Canvas(bitmap)
                 canvas.scale(OUTPUT_SCALE, OUTPUT_SCALE)
                 canvas.drawColor(palette.background)
-                drawHeader(canvas)
-                var top = HEADER_HEIGHT + leadIn
+                val rowCenter = (165f + (filterSummary?.top ?: HEADER_HEIGHT.toFloat())) / 2f
+                drawHeader(canvas, filterSummary?.backgroundBottom ?: HEADER_HEIGHT.toFloat(), rowCenter)
+                drawFilterSummary(canvas)
+                drawHeaderRings(canvas)
+                var top = sectionTop
                 sections.forEach { section ->
-                    drawSection(canvas, section, top.toFloat())
+                    drawSection(canvas, section, top)
                     top += sectionHeight(section.entries.size)
                 }
                 if (entries.isEmpty()) {
@@ -184,7 +213,7 @@ internal object Best50ImageExporter {
                         canvas,
                         labels.noScores,
                         CANVAS_WIDTH / 2f,
-                        HEADER_HEIGHT + 90f,
+                        sectionTop + 90f,
                         25f,
                         palette.secondary,
                         600,
@@ -194,7 +223,7 @@ internal object Best50ImageExporter {
                         canvas,
                         labels.emptyDescription,
                         CANVAS_WIDTH / 2f,
-                        HEADER_HEIGHT + 128f,
+                        sectionTop + 128f,
                         14f,
                         palette.secondary,
                         align = Paint.Align.CENTER,
@@ -209,7 +238,7 @@ internal object Best50ImageExporter {
             }
         }
 
-        private fun drawHeader(canvas: Canvas) {
+        private fun drawHeader(canvas: Canvas, backgroundBottom: Float, rowCenter: Float) {
             paint.shader = RadialGradient(
                 CANVAS_WIDTH * .83f,
                 HEADER_HEIGHT * .55f,
@@ -218,15 +247,8 @@ internal object Best50ImageExporter {
                 null,
                 Shader.TileMode.CLAMP
             )
-            canvas.drawRect(0f, 0f, CANVAS_WIDTH.toFloat(), HEADER_HEIGHT.toFloat(), paint)
+            canvas.drawRect(0f, 0f, CANVAS_WIDTH.toFloat(), backgroundBottom, paint)
             paint.shader = null
-            // The reference rings continue behind the score sections beyond the header edge.
-            listOf(259f to .25f, 298f to .16f, 344f to .1f).forEach { (radius, alpha) ->
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = .8f
-                paint.color = withAlpha(palette.accent, alpha)
-                canvas.drawCircle(CANVAS_WIDTH - 165f, 105f, radius, paint)
-            }
             canvas.withClip(0f, 0f, CANVAS_WIDTH.toFloat(), HEADER_HEIGHT.toFloat()) {
                 text(
                     this,
@@ -277,20 +299,58 @@ internal object Best50ImageExporter {
             val newRating = state.b15.sumOf(RatingUtils.Entry::rating).toString()
             val oldRating = state.b35.sumOf(RatingUtils.Entry::rating).toString()
             val summary = "B${state.b15.size} $newRating B${state.b35.size} $oldRating"
-            setText(20f, palette.primary, 700)
-            val bounds = Rect().also {
-                paint.getTextBounds(summary, 0, summary.length, it)
+            val summaryBaseline = rowCenter - inkBounds(summary, 20f, 700).exactCenterY()
+            circle(canvas, 49f, rowCenter, 3.5f, NewAccent)
+            text(canvas, "B${state.b15.size}", 62f, summaryBaseline, 20f, NewAccent, 700)
+            text(canvas, newRating, 120f, summaryBaseline, 20f, palette.primary, 700, tracking = -.5f)
+            line(canvas, 234f, rowCenter - 10.5f, 234f, rowCenter + 10.5f, withAlpha(palette.accent, .17f))
+            circle(canvas, 263f, rowCenter, 3.5f, OldAccent)
+            text(canvas, "B${state.b35.size}", 276f, summaryBaseline, 20f, OldAccent, 700)
+            text(canvas, oldRating, 336f, summaryBaseline, 20f, palette.primary, 700, tracking = -.5f)
+            drawDistribution(canvas, distributions.ranks, labels.ranks, 558f, stars = false, centerY = rowCenter)
+            drawDistribution(canvas, distributions.dxStars, labels.stars, 1001f, stars = true, centerY = rowCenter)
+        }
+
+        private fun drawFilterSummary(canvas: Canvas) {
+            val summary = filterSummary ?: return
+            line(canvas, 44f, summary.top, CANVAS_WIDTH - 44f, summary.top, withAlpha(palette.accent, .17f))
+            summary.texts.forEach { run ->
+                val foreground = when (run.tone) {
+                    Best50ExportFilterTone.Primary -> palette.primary
+                    Best50ExportFilterTone.Secondary -> palette.secondary
+                    Best50ExportFilterTone.Basic -> color("#4eae79")
+                    Best50ExportFilterTone.Advanced -> color("#b58b3c")
+                    Best50ExportFilterTone.Expert -> color("#d67580")
+                    Best50ExportFilterTone.Master -> color("#9d7bcc")
+                    Best50ExportFilterTone.Remaster -> color("#ad91c5")
+                    Best50ExportFilterTone.Ap -> color("#b49a5c")
+                    Best50ExportFilterTone.Fc -> color("#79a57b")
+                    Best50ExportFilterTone.Fdx -> color("#c68e49")
+                    Best50ExportFilterTone.Fs -> color("#879fbd")
+                }
+                var value = run.text
+                var left = run.x
+                // Keep the separator and value in one layout run so they wrap together.
+                val separator = " / "
+                if (value.startsWith(separator)) {
+                    text(canvas, separator, left, run.baseline, run.size, palette.primary, run.weight)
+                    left += measure(separator, run.size, run.weight)
+                    value = value.removePrefix(separator)
+                }
+                text(canvas, value, left, run.baseline, run.size, foreground, run.weight)
             }
-            val center = 199f + bounds.exactCenterY()
-            circle(canvas, 49f, center, 3.5f, NewAccent)
-            text(canvas, "B${state.b15.size}", 62f, 199f, 20f, NewAccent, 700)
-            text(canvas, newRating, 120f, 199f, 20f, palette.primary, 700, tracking = -.5f)
-            line(canvas, 234f, 184f, 234f, 205f, withAlpha(palette.accent, .17f))
-            circle(canvas, 263f, center, 3.5f, OldAccent)
-            text(canvas, "B${state.b35.size}", 276f, 199f, 20f, OldAccent, 700)
-            text(canvas, oldRating, 336f, 199f, 20f, palette.primary, 700, tracking = -.5f)
-            drawDistribution(canvas, distributions.ranks, labels.ranks, 558f, stars = false)
-            drawDistribution(canvas, distributions.dxStars, labels.stars, 1001f, stars = true)
+        }
+
+        private fun drawHeaderRings(canvas: Canvas) {
+            // Above the transparent annotation, beneath score cards, continuing past the header.
+            listOf(259f to .25f, 298f to .16f, 344f to .1f).forEach { (radius, alpha) ->
+                paint.shader = null
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = .8f
+                paint.color = withAlpha(palette.accent, alpha)
+                canvas.drawCircle(CANVAS_WIDTH - 165f, 105f, radius, paint)
+            }
+            paint.style = Paint.Style.FILL
         }
 
         private fun drawDistribution(
@@ -298,29 +358,10 @@ internal object Best50ImageExporter {
             distribution: Best50ExportDistribution,
             title: String,
             x: Float,
-            stars: Boolean
+            stars: Boolean,
+            centerY: Float,
         ) {
             val width = 415f
-            text(canvas, title, x, 180f, 9f, palette.secondary, 600)
-            roundRect(canvas, x, 187f, width, 8f, palette.line, 4f)
-            val clip = Path().apply {
-                addRoundRect(RectF(x, 187f, x + width, 195f), 4f, 4f, Path.Direction.CW)
-            }
-            canvas.withClip(clip) {
-                var offset = 0f
-                distribution.buckets.forEachIndexed { index, bucket ->
-                    // Finish at the track edge despite floating-point accumulation.
-                    val segmentWidth =
-                        if (index == distribution.buckets.lastIndex) width - offset else width * bucket.proportion
-                    roundRect(this, x + offset, 187f, segmentWidth, 8f, bucketColor(bucket.key, stars))
-                    if (index > 0) line(this, x + offset, 187f, x + offset, 195f, palette.header)
-                    offset += segmentWidth
-                }
-            }
-            if (distribution.total == 0) {
-                text(canvas, if (stars) labels.noData else labels.noScores, x, 210f, 9f, palette.subtle)
-                return
-            }
             fun legend(size: Float): List<LegendItem> {
                 var row = 0
                 var cursor = 0f
@@ -339,14 +380,52 @@ internal object Best50ImageExporter {
             }
             var size = 9f
             var items = legend(size)
-            if (items.last().row > 1) {
+            if ((items.lastOrNull()?.row ?: 0) > 1) {
                 size = 8f
                 items = legend(size)
             }
-            items.forEach { item ->
-                val baseline = if (items.last().row == 0) 210f else 204f + item.row * 12f
-                circle(canvas, x + item.x + 2.5f, baseline - 3f, 2.5f, item.color)
-                text(canvas, item.text, x + item.x + 10f, baseline, size, palette.secondary, 500)
+            fun baseline(item: LegendItem): Float = if (items.last().row == 0) 210f else 204f + item.row * 12f
+            var inkTop = minOf(187f, 180f + inkBounds(title, 9f, 600).top)
+            var inkBottom = 195f
+            val emptyLabel = if (stars) labels.noData else labels.noScores
+            if (items.isEmpty()) {
+                val bounds = inkBounds(emptyLabel, 9f, 400)
+                inkTop = minOf(inkTop, 210f + bounds.top)
+                inkBottom = maxOf(inkBottom, 210f + bounds.bottom)
+            } else {
+                items.forEach { item ->
+                    val bounds = inkBounds(item.text, size, 500)
+                    inkTop = minOf(inkTop, baseline(item) + bounds.top, baseline(item) - 5.5f)
+                    inkBottom = maxOf(inkBottom, baseline(item) + bounds.bottom, baseline(item) - .5f)
+                }
+            }
+            canvas.save()
+            try {
+                canvas.translate(0f, centerY - (inkTop + inkBottom) / 2f)
+                text(canvas, title, x, 180f, 9f, palette.secondary, 600)
+                roundRect(canvas, x, 187f, width, 8f, palette.line, 4f)
+                val clip = Path().apply {
+                    addRoundRect(RectF(x, 187f, x + width, 195f), 4f, 4f, Path.Direction.CW)
+                }
+                canvas.withClip(clip) {
+                    var offset = 0f
+                    distribution.buckets.forEachIndexed { index, bucket ->
+                        val segmentWidth = if (index == distribution.buckets.lastIndex) width - offset else width * bucket.proportion
+                        roundRect(this, x + offset, 187f, segmentWidth, 8f, bucketColor(bucket.key, stars))
+                        if (index > 0) line(this, x + offset, 187f, x + offset, 195f, palette.header)
+                        offset += segmentWidth
+                    }
+                }
+                if (items.isEmpty()) {
+                    text(canvas, emptyLabel, x, 210f, 9f, palette.subtle)
+                } else {
+                    items.forEach { item ->
+                        circle(canvas, x + item.x + 2.5f, baseline(item) - 3f, 2.5f, item.color)
+                        text(canvas, item.text, x + item.x + 10f, baseline(item), size, palette.secondary, 500)
+                    }
+                }
+            } finally {
+                canvas.restore()
             }
         }
 
@@ -730,6 +809,11 @@ internal object Best50ImageExporter {
             var count = paint.breakText(value, true, maxWidth - ellipsisWidth, null)
             if (count > 0 && count < value.length && Character.isHighSurrogate(value[count - 1])) count--
             return value.take(count) + "…"
+        }
+
+        private fun inkBounds(value: String, size: Float, weight: Int): Rect {
+            setText(size, palette.primary, weight)
+            return Rect().also { paint.getTextBounds(value, 0, value.length, it) }
         }
 
         private fun measure(value: String, size: Float, weight: Int = 400): Float {

@@ -32,6 +32,7 @@ class Best50Repository(
         b35CountOverride: Int? = null,
         b15CountOverride: Int? = null,
         constantMode: Best50ConstantMode = Best50ConstantMode.Server,
+        filters: Best50FilterSettings = Best50FilterSettings(),
     ): Flow<Best50State> =
         profileRepository.activeProfile.flatMapLatest { profile ->
             if (profile == null) {
@@ -55,6 +56,7 @@ class Best50Repository(
                         versionOverride = versionOverride,
                         constantMode = constantMode,
                         chartFit = chartFit,
+                        filters = filters,
                     )
                 }
             }
@@ -102,6 +104,7 @@ internal fun calculateBest50(
 	versionOverride: String?,
 	constantMode: Best50ConstantMode = Best50ConstantMode.Server,
 	chartFit: StaticBundleResponse.ChartFitPayload = StaticBundleResponse.ChartFitPayload(),
+	filters: Best50FilterSettings = Best50FilterSettings(),
 ): Best50State {
     val versionNames = versions.sortedBy { it.sortOrder }.map { it.name }
     val latest = versionOverride?.takeIf { candidate ->
@@ -173,8 +176,8 @@ internal fun calculateBest50(
             ),
         )
     }
-    val selected35 = b35.sortedWith(Best50EntryOrder).take(b35Count.coerceAtLeast(0))
-    val selected15 = b15.sortedWith(Best50EntryOrder).take(b15Count.coerceAtLeast(0))
+    val selected35 = b35.filteredBy(filters).sortedWith(Best50EntryOrder).take(b35Count.coerceAtLeast(0))
+    val selected15 = b15.filteredBy(filters).sortedWith(Best50EntryOrder).take(b15Count.coerceAtLeast(0))
     return Best50State(
         total = (selected35 + selected15).sumOf { it.rating },
         b35 = selected35,

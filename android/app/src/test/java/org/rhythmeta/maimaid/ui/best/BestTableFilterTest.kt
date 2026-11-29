@@ -6,6 +6,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 import org.rhythmeta.maimaid.core.data.RatingUtils
 import org.rhythmeta.maimaid.core.data.Best50FilterSettings
+import org.rhythmeta.maimaid.core.data.filteredBy
 
 class BestTableFilterTest {
     @Test

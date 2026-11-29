@@ -3,7 +3,8 @@ package org.rhythmeta.maimaid.core.data
 import kotlinx.serialization.Serializable
 
 /**
- * Quick filters applied to the Best 50 list, the rating summary, and the exported image.
+ * Quick filters applied to all candidates before Best 50 selection, shared by the list,
+ * rating summary, and exported image. The theoretical list ignores these settings.
  * An empty set means "no restriction" for that dimension.
  */
 @Serializable

@@ -26,6 +26,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.rhythmeta.maimaid.core.data.Best50ConstantMode
+import org.rhythmeta.maimaid.core.data.Best50FilterSettings
 import org.rhythmeta.maimaid.core.data.Best50State
 import org.rhythmeta.maimaid.core.data.CoverImageStore
 import org.rhythmeta.maimaid.core.data.RatingUtils
@@ -51,6 +53,7 @@ class Best50ImageExporterTest {
             ) { bitmap ->
                 val scale = bitmap.width / 1460f
                 val background = if (dark) Color.rgb(17, 19, 22) else Color.rgb(246, 246, 246)
+                assertColorNear("default settings do not add a summary divider", background, bitmap.pixelAtLogical(400, 228), 3)
                 val y = (230f * scale).roundToInt()
                 val ringPixels = ((960f * scale).roundToInt()..(1090f * scale).roundToInt())
                     .count { x -> colorDistance(bitmap.getPixel(x, y), background) >= 6 }
@@ -97,7 +100,142 @@ class Best50ImageExporterTest {
         listOf(Locale.ENGLISH, Locale.SIMPLIFIED_CHINESE, Locale.TRADITIONAL_CHINESE, Locale.JAPANESE).forEach { locale ->
             val configuration = Configuration(targetContext.resources.configuration).apply { setLocale(locale) }
             val context = targetContext.createConfigurationContext(configuration)
-            renderAndInspect("locale-${locale.toLanguageTag()}", entries, dark = false, expectedHeight = 4524, context = context)
+            renderAndInspect(
+                "locale-${locale.toLanguageTag()}-dense-filters",
+                entries,
+                dark = false,
+                context = context,
+                exportConfiguration = Best50ExportConfiguration(
+                    constantMode = Best50ConstantMode.Fitted,
+                    filters = denseFilters(),
+                ),
+            ) { bitmap ->
+                assertTrue("${locale.toLanguageTag()} separates dense chart and result filters", bitmap.logicalHeight() >= 1814)
+                assertSummaryGeometry(bitmap, dark = false, bandBottom = bitmap.logicalHeight() - 1500)
+            }
+        }
+    }
+
+    @Test
+    fun rendersSimpleFilterSummaryInBothThemes() = runBlocking {
+        listOf(false, true).forEach { dark ->
+            renderAndInspect(
+                name = if (dark) "simple-filters-dark" else "simple-filters-light",
+                entries = fixtureEntries(),
+                dark = dark,
+                expectedHeight = outputHeight(1792),
+                exportConfiguration = Best50ExportConfiguration(
+                    filters = Best50FilterSettings(selectedDifficulties = setOf("master", "remaster")),
+                ),
+            ) { bitmap ->
+                assertSummaryGeometry(bitmap, dark, bandBottom = 292)
+            }
+        }
+    }
+
+    @Test
+    fun rendersNonDefaultConstantsWithoutAnEmptyFilterRow() = runBlocking {
+        listOf(Best50ConstantMode.Fitted, Best50ConstantMode.Version).forEach { mode ->
+            renderAndInspect(
+                name = "constants-${mode.name.lowercase(Locale.ROOT)}",
+                entries = fixtureEntries(),
+                dark = false,
+                expectedHeight = outputHeight(1767),
+                exportConfiguration = Best50ExportConfiguration(constantMode = mode),
+            ) { bitmap ->
+                assertSummaryGeometry(bitmap, dark = false, bandBottom = 267)
+            }
+        }
+    }
+
+    @Test
+    fun theoreticalSummaryIgnoresFiltersAndUsesVersionConstants() = runBlocking {
+        val entries = fixtureEntries()
+        var referenceFingerprint: Long? = null
+        renderAndInspect(
+            name = "theoretical-version-constants",
+            entries = entries,
+            dark = false,
+            expectedHeight = outputHeight(1767),
+            exportConfiguration = Best50ExportConfiguration(
+                theoretical = true,
+                constantMode = Best50ConstantMode.Version,
+            ),
+        ) { bitmap ->
+            assertSummaryGeometry(bitmap, dark = false, bandBottom = 267)
+            assertEquals(
+                "theoretical annotation contains no extra counts or achievement explanation on the right",
+                0,
+                bitmap.countTextPixels(Rect(350, 235, 1380, 260), dark = false),
+            )
+            referenceFingerprint = bitmap.posterFingerprint()
+        }
+        renderAndInspect(
+            name = "theoretical-ignores-fitted-and-filters",
+            entries = entries,
+            dark = false,
+            expectedHeight = outputHeight(1767),
+            exportConfiguration = Best50ExportConfiguration(
+                theoretical = true,
+                constantMode = Best50ConstantMode.Fitted,
+                filters = denseFilters(),
+            ),
+        ) { bitmap ->
+            assertEquals(
+                "theoretical export has the same pixels when inactive filters and fitted constants are supplied",
+                requireNotNull(referenceFingerprint),
+                bitmap.posterFingerprint(),
+            )
+        }
+    }
+
+    @Test
+    fun wrapsAnOversizedCategoryInsteadOfEllipsizingIt() = runBlocking {
+        val entries = fixtureEntries()
+        var shortHeight = 0
+        renderAndInspect(
+            name = "short-category-filter",
+            entries = entries,
+            dark = true,
+            expectedHeight = outputHeight(1792),
+            exportConfiguration = Best50ExportConfiguration(
+                filters = Best50FilterSettings(selectedCategories = setOf("長")),
+            ),
+        ) { bitmap -> shortHeight = bitmap.height }
+        renderAndInspect(
+            name = "wrapped-category-filter",
+            entries = entries,
+            dark = true,
+            exportConfiguration = Best50ExportConfiguration(
+                filters = Best50FilterSettings(selectedCategories = setOf("長".repeat(400))),
+            ),
+        ) { bitmap ->
+            val extraHeight = bitmap.logicalHeight() - 1792
+            assertTrue("a single oversized value reserves multiple additional lines", extraHeight >= 44)
+            assertEquals("wrapped values grow the summary in 22-unit lines", 0, extraHeight % 22)
+            assertSummaryGeometry(bitmap, dark = true, bandBottom = bitmap.logicalHeight() - 1500)
+            assertTrue("long filter values enlarge the encoded image", bitmap.height > shortHeight)
+        }
+    }
+
+    @Test
+    fun rendersAnEmptyResultBelowItsSummaryInBothThemes() = runBlocking {
+        listOf(false, true).forEach { dark ->
+            renderAndInspect(
+                name = if (dark) "empty-filters-dark" else "empty-filters-light",
+                entries = emptyList(),
+                dark = dark,
+                expectedHeight = outputHeight(656),
+                exportConfiguration = Best50ExportConfiguration(
+                    filters = Best50FilterSettings(selectedDifficulties = setOf("master")),
+                ),
+            ) { bitmap ->
+                assertSummaryGeometry(bitmap, dark, bandBottom = 292, hasCards = false)
+                assertTrue(
+                    "the empty result message appears after the summary",
+                    bitmap.countTextPixels(Rect(400, 350, 1060, 445), dark) > 100,
+                )
+            }
         }
     }
 
@@ -204,6 +342,7 @@ class Best50ImageExporterTest {
         expectedHeight: Int? = null,
         context: Context = targetContext,
         avatarModel: Any? = null,
+        exportConfiguration: Best50ExportConfiguration = Best50ExportConfiguration(),
         inspectBitmap: ((Bitmap) -> Unit)? = null,
     ) {
         val state = Best50State(
@@ -222,6 +361,7 @@ class Best50ImageExporterTest {
             darkTheme = dark,
             server = "cn",
             avatarModel = avatarModel,
+            exportConfiguration = exportConfiguration,
         )
         assertNotNull("$name did not produce an image", result)
         val file = requireNotNull(result)
@@ -235,12 +375,6 @@ class Best50ImageExporterTest {
             assertEquals("$name width", 3840, bitmap.width)
             expectedHeight?.let {
                 assertEquals("$name height", it, bitmap.height)
-                assertEquals(
-                    "$name preserves the 1460:1720 design aspect ratio",
-                    1460f / 1720f,
-                    bitmap.width.toFloat() / bitmap.height,
-                    1f / bitmap.height,
-                )
             }
             val scale = bitmap.width / 1460f
             assertTrue("$name content height", bitmap.height > (220f * scale).roundToInt())
@@ -250,11 +384,88 @@ class Best50ImageExporterTest {
                 bitmap.getPixel(bitmap.width - 1, bitmap.height - 1),
                 3,
             )
-            inspectBitmap?.invoke(bitmap)
             val outputDirectory = File(requireNotNull(targetContext.getExternalFilesDir(null)), "b50-render-check").apply { mkdirs() }
             file.copyTo(File(outputDirectory, "$name.webp"), overwrite = true)
+            inspectBitmap?.invoke(bitmap)
         } finally {
             bitmap.recycle()
+        }
+    }
+
+    private fun denseFilters() = Best50FilterSettings(
+        selectedDifficulties = setOf("remaster", "master", "expert", "advanced", "basic"),
+        selectedCategories = setOf("POPS＆アニメ", "niconico＆ボーカロイド", "東方Project", "ゲーム＆バラエティ", "maimai"),
+        selectedTypes = setOf("dx", "std"),
+        selectedRanks = setOf("SSS+", "SSS", "SS+", "SS", "S+", "S", "AAA", "AA", "A", "BBB", "BB", "B", "C", "D"),
+        selectedDxStars = setOf(5, 4, 3, 2, 1, 0),
+        selectedFc = setOf("AP+", "AP", "FC+", "FC"),
+        selectedFs = setOf("FDX+", "FDX", "FS+", "FS", "S"),
+    )
+
+    /** Checks layout bands and surfaces rather than relying on device-specific text glyphs. */
+    private fun assertSummaryGeometry(bitmap: Bitmap, dark: Boolean, bandBottom: Int, hasCards: Boolean = true) {
+        val background = if (dark) Color.rgb(17, 19, 22) else Color.rgb(246, 246, 246)
+        assertTrue(
+            "the summary retains its top divider at logical y=228",
+            colorDistance(bitmap.pixelAtLogical(400, 228), bitmap.pixelAtLogical(400, 224)) >= 7,
+        )
+        assertColorNear(
+            "the annotation has no separate filled card",
+            bitmap.pixelAtLogical(40, 259),
+            bitmap.pixelAtLogical(52, 259),
+            3,
+        )
+        assertColorNear("the summary has no lower divider", background, bitmap.pixelAtLogical(400, bandBottom + 2), 4)
+        (4..20 step 4).forEach { offset ->
+            assertColorNear("the score lead-in uses the page background", background, bitmap.pixelAtLogical(400, bandBottom + offset), 3)
+        }
+        if (hasCards) {
+            val cardTop = bandBottom + 100
+            assertColorNear("the first card starts below the summary and section header", background, bitmap.pixelAtLogical(280, cardTop - 4), 3)
+            assertColorNear(
+                "the first card retains its surface after moving down",
+                if (dark) Color.rgb(29, 32, 38) else Color.WHITE,
+                bitmap.pixelAtLogical(280, cardTop + 8),
+                4,
+            )
+            // Very long filters may naturally extend below the rings' fixed 449-unit extent.
+            if (cardTop - 8 < 440) {
+                val scale = bitmap.width / 1460f
+                val ringY = ((cardTop - 8) * scale).roundToInt()
+                val ringPixels = ((1000f * scale).roundToInt()..(1200f * scale).roundToInt())
+                    .count { x -> colorDistance(bitmap.getPixel(x, ringY), background) >= 6 }
+                assertTrue("decorative rings remain visible beyond the annotation", ringPixels >= 3)
+            }
+        }
+    }
+
+    private fun Bitmap.logicalHeight(): Int = (height / (width / 1460f)).roundToInt()
+
+    private fun outputHeight(logicalHeight: Int): Int = (logicalHeight * (3840f / 1460f)).roundToInt()
+
+    private fun Bitmap.posterFingerprint(): Long {
+        var fingerprint = width.toLong() * 31 + height
+        val row = IntArray(width)
+        for (y in 0 until height step 7) {
+            getPixels(row, 0, width, 0, y, width, 1)
+            for (x in 0 until width step 7) fingerprint = fingerprint * 31 + row[x]
+        }
+        return fingerprint
+    }
+
+    private fun Bitmap.countTextPixels(logicalRegion: Rect, dark: Boolean): Int {
+        val scale = width / 1460f
+        val region = Rect(
+            (logicalRegion.left * scale).roundToInt(),
+            (logicalRegion.top * scale).roundToInt(),
+            (logicalRegion.right * scale).roundToInt(),
+            (logicalRegion.bottom * scale).roundToInt(),
+        )
+        val pixels = IntArray(region.width() * region.height())
+        getPixels(pixels, 0, region.width(), region.left, region.top, region.width(), region.height())
+        return pixels.count { pixel ->
+            if (dark) Color.red(pixel) >= 100 && Color.green(pixel) >= 100 && Color.blue(pixel) >= 100
+            else Color.red(pixel) <= 180 && Color.green(pixel) <= 180 && Color.blue(pixel) <= 180
         }
     }
 
