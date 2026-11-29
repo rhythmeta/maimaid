@@ -2,9 +2,24 @@ import CoreGraphics
 
 extension B50ExportCanvas {
     mutating func drawDistribution(
-        _ distribution: Best50ExportDistribution, title: String, x positionX: CGFloat, stars: Bool
+        _ distribution: Best50ExportDistribution, title: String, x positionX: CGFloat, stars: Bool,
+        centerY: CGFloat? = nil
     ) {
         let width: CGFloat = 415
+        var size: CGFloat = 9
+        var items = legendItems(distribution, stars: stars, size: size, width: width)
+        if (items.last?.row ?? 0) > 1 {
+            size = 8
+            items = legendItems(distribution, stars: stars, size: size, width: width)
+        }
+        let emptyLabel = stars ? document.labels.noData : document.labels.noScores
+        context.saveGState()
+        defer { context.restoreGState() }
+        if let centerY {
+            context.translateBy(x: 0, y: distributionOffset(
+                title: title, items: items, size: size, emptyLabel: emptyLabel, centerY: centerY
+            ))
+        }
         text(title, x: positionX, baseline: 180, size: 9, color: palette.secondary, weight: 600)
         let track = CGRect(x: positionX, y: 187, width: width, height: 8)
         roundedRect(track, color: palette.line, radius: 4)
@@ -25,15 +40,8 @@ extension B50ExportCanvas {
         }
         context.restoreGState()
         guard distribution.total > 0 else {
-            text(stars ? document.labels.noData : document.labels.noScores,
-                 x: positionX, baseline: 210, size: 9, color: palette.subtle)
+            text(emptyLabel, x: positionX, baseline: 210, size: 9, color: palette.subtle)
             return
-        }
-        var size: CGFloat = 9
-        var items = legendItems(distribution, stars: stars, size: size, width: width)
-        if (items.last?.row ?? 0) > 1 {
-            size = 8
-            items = legendItems(distribution, stars: stars, size: size, width: width)
         }
         for item in items {
             let baseline: CGFloat = items.last?.row == 0 ? 210 : 204 + CGFloat(item.row) * 12
@@ -41,6 +49,25 @@ extension B50ExportCanvas {
             text(item.text, x: positionX + item.offset + 10, baseline: baseline,
                  size: size, color: palette.secondary, weight: 500)
         }
+    }
+
+    private mutating func distributionOffset(
+        title: String, items: [B50ExportLegendItem], size: CGFloat, emptyLabel: String, centerY: CGFloat
+    ) -> CGFloat {
+        var top = min(187, 180 - inkBounds(title, size: 9, weight: 600).maxY)
+        var bottom: CGFloat = 195
+        if items.isEmpty {
+            let bounds = inkBounds(emptyLabel, size: 9, weight: 400)
+            top = min(top, 210 - bounds.maxY)
+            bottom = max(bottom, 210 - bounds.minY)
+        }
+        for item in items {
+            let baseline: CGFloat = items.last?.row == 0 ? 210 : 204 + CGFloat(item.row) * 12
+            let bounds = inkBounds(item.text, size: size, weight: 500)
+            top = min(top, baseline - bounds.maxY, baseline - 5.5)
+            bottom = max(bottom, baseline - bounds.minY, baseline - 0.5)
+        }
+        return centerY - (top + bottom) / 2
     }
 
     mutating func legendItems(

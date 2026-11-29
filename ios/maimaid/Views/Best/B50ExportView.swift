@@ -34,12 +34,15 @@ extension B50ExportView {
         constantMode: Best50ConstantMode = .server,
         colorScheme: ColorScheme? = nil,
         server: String = "jp",
-        avatarData: Data? = nil
+        avatarData: Data? = nil,
+        filters: BestTableFilterSettings = BestTableFilterSettings(),
+        theoretical: Bool = false
     ) -> UIImage? {
         guard let image = renderCGImage(
             b35: b35, b15: b15, totalRating: totalRating, userName: userName,
             currentVersion: currentVersion, constantMode: constantMode,
-            colorScheme: colorScheme, server: server, avatarData: avatarData
+            colorScheme: colorScheme, server: server, avatarData: avatarData,
+            filters: filters, theoretical: theoretical
         ) else { return nil }
         return UIImage(cgImage: image)
     }
@@ -55,6 +58,8 @@ extension B50ExportView {
         colorScheme: ColorScheme? = nil,
         server: String = "jp",
         avatarData: Data? = nil,
+        filters: BestTableFilterSettings = BestTableFilterSettings(),
+        theoretical: Bool = false,
         locale: Locale = .current,
         date: Date = .now,
         coverImages: [String: CGImage]? = nil
@@ -62,7 +67,7 @@ extension B50ExportView {
         let document = B50ExportDocument(
             b35: b35, b15: b15, totalRating: totalRating, userName: userName,
             currentVersion: currentVersion, constantMode: constantMode,
-            server: server, locale: locale, date: date
+            server: server, filters: filters, theoretical: theoretical, locale: locale, date: date
         )
         let view = B50ExportView(
             document: document,

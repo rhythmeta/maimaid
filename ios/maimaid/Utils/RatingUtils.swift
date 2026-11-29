@@ -323,7 +323,7 @@ enum RatingUtils {
         let isPlayable: Bool
     }
 
-    struct ScoreCalculationData: Sendable {
+    struct ScoreCalculationData: Equatable, Sendable {
         let sheetId: String
         let rate: Double
         let rank: String
@@ -336,7 +336,7 @@ enum RatingUtils {
         input: CalculationInput,
         b35Count: Int,
         b15Count: Int,
-        latestVersion: String?
+        latestVersion: String?, filters: BestTableFilterSettings = .init()
     ) async -> (total: Int, b35: [RatingEntry], b15: [RatingEntry]) {
         var allEntries: [(entry: RatingEntry, isNew: Bool)] = []
 
@@ -393,6 +393,7 @@ enum RatingUtils {
                     fs: scoreData.fs
                 )
 
+                guard filters.matches(entry: entry, songCategory: songData.category) else { continue }
                 allEntries.append((entry: entry, isNew: category == .b15))
             }
         }

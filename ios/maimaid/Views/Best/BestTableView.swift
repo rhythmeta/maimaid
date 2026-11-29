@@ -30,6 +30,7 @@ struct BestTableView: View {
 
     // MARK: - Performance / Lifecycle
     @State private var calculationTask: Task<Void, Never>?
+    @State private var pendingCalculationID: UUID?
     @State private var hasAppeared = false
     @State private var isVisible = false
     @State private var b35CountDraft = 35
@@ -76,11 +77,11 @@ struct BestTableView: View {
     }
 
     private var displayedB35: [RatingUtils.RatingEntry] {
-        filtered(cache.b50Result.b35)
+        cache.b50Result.b35
     }
 
     private var displayedB15: [RatingUtils.RatingEntry] {
-        filtered(cache.b50Result.b15)
+        cache.b50Result.b15
     }
 
     private var summaryData: BestTableSummaryData {
@@ -164,6 +165,7 @@ struct BestTableView: View {
                 }
                 .disabled(
                     cache.isLoading
+                        || pendingCalculationID != nil
                         || isExporting
                         || (summaryData.b15.isEmpty && summaryData.b35.isEmpty)
                 )
@@ -190,10 +192,8 @@ struct BestTableView: View {
             cache.updateSongs(songs)
             synchronizeCapacityDrafts()
 
-            guard !hasAppeared else { return }
+            scheduleCalculation(delay: hasAppeared ? .milliseconds(120) : .milliseconds(180))
             hasAppeared = true
-
-            scheduleCalculation(delay: .milliseconds(180))
         }
         .task(id: activeProfile?.server) {
             guard let server = activeProfile.flatMap({ GameServer(rawValue: $0.server) }) else {
@@ -208,6 +208,7 @@ struct BestTableView: View {
             isVisible = false
             calculationTask?.cancel()
             calculationTask = nil
+            pendingCalculationID = nil
         }
         .onChange(of: songs.count) { _, _ in
             cache.updateSongs(songs)
@@ -234,6 +235,10 @@ struct BestTableView: View {
         .onChange(of: constantMode) { _, _ in
             scheduleCalculation()
         }
+        .onChange(of: preferences.filters) { _, _ in
+            guard !preferences.theoretical else { return }
+            scheduleCalculation()
+        }
         .onChange(of: preferences.theoretical) { _, newValue in
             if newValue, constantMode != .version {
                 constantMode = .version
@@ -258,7 +263,14 @@ struct BestTableView: View {
 
     private func scheduleCalculation(delay: Duration = .milliseconds(120)) {
         calculationTask?.cancel()
+        let calculationID = UUID()
+        pendingCalculationID = calculationID
         calculationTask = Task {
+            defer {
+                if pendingCalculationID == calculationID {
+                    pendingCalculationID = nil
+                }
+            }
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled, isVisible else { return }
             await performCalculation()
@@ -270,29 +282,21 @@ struct BestTableView: View {
         b15CountDraft = currentB15Count
     }
 
-    private func filtered(_ entries: [RatingUtils.RatingEntry]) -> [RatingUtils.RatingEntry] {
-        guard !preferences.theoretical, !preferences.filters.isEmpty else { return entries }
-        let settings = preferences.filters
-        return entries.filter { entry in
-            settings.matches(
-                entry: entry,
-                songCategory: cache.getSong(identifier: entry.songIdentifier)?.category
-            )
-        }
-    }
-
     // MARK: - Export
 
     private func exportImage() {
         let b35 = displayedB35
         let b15 = displayedB15
         let totalRating = b35.reduce(0) { $0 + $1.rating } + b15.reduce(0) { $0 + $1.rating }
-        guard !isExporting, !(b35.isEmpty && b15.isEmpty) else { return }
+        guard !isExporting, !cache.isLoading, pendingCalculationID == nil,
+              !(b35.isEmpty && b15.isEmpty) else { return }
 
         let profile = B50ExportProfileSnapshot(profile: activeProfile, config: configs.first)
         let exportVersion = overriddenVersion ?? serverVersion
         let exportConstantMode: Best50ConstantMode = preferences.theoretical ? .version : constantMode
         let exportColorScheme = colorScheme
+        let exportFilters = preferences.filters
+        let exportTheoretical = preferences.theoretical
         isExporting = true
 
         Task { @MainActor in
@@ -305,7 +309,9 @@ struct BestTableView: View {
                 constantMode: exportConstantMode,
                 colorScheme: exportColorScheme,
                 server: profile.server,
-                avatarData: profile.avatarData
+                avatarData: profile.avatarData,
+                filters: exportFilters,
+                theoretical: exportTheoretical
             )
 
             isExporting = false
@@ -386,7 +392,8 @@ struct BestTableView: View {
             configs: configs,
             overriddenVersion: overriddenVersion,
             constantMode: constantMode,
-            theoretical: preferences.theoretical
+            theoretical: preferences.theoretical,
+            filters: preferences.filters
         )
     }
 

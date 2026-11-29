@@ -10,6 +10,13 @@ struct B50ExportLabels {
     let noData: String
     let noScores: String
     let emptyDescription: String
+    let filterTitle: String
+    let configurationTitle: String
+    let theoreticalTitle: String
+    let defaultConstant: String
+    let fittedConstant: String
+    let versionConstant: String
+    let filterGroupLabels: [String: String]
 
     init(userName: String?, version: String?, constantMode: Best50ConstantMode, server: String, locale: Locale) {
         // Legacy .strings use the bundle's language; locale alone changes formatting, not lookup.
@@ -48,5 +55,20 @@ struct B50ExportLabels {
         noData = String(localized: "bestTable.empty", bundle: languageBundle, locale: locale)
         noScores = localized(.Best50Export.best50ExportNoScores)
         emptyDescription = localized(.Best50Export.best50ExportEmptyDescription)
+        filterTitle = localized(.Best50Export.best50ExportFilterTitle)
+        configurationTitle = localized(.Best50Export.best50ExportConfigurationTitle)
+        theoreticalTitle = localized(.Best50Export.best50ExportTheoreticalTitle)
+        defaultConstant = localized(.Best50Export.best50ExportConstantDefault)
+        fittedConstant = localized(.Best50Export.best50ExportConstantFitted)
+        versionConstant = localized(.Best50Export.best50ExportConstantVersion)
+        filterGroupLabels = [
+            "difficulty": localized(.Best50Export.best50ExportFilterDifficulty),
+            "genre": localized(.Best50Export.best50ExportFilterCategory),
+            "type": localized(.Best50Export.best50ExportFilterType),
+            "rank": localized(.Best50Export.best50ExportFilterRank),
+            "stars": localized(.Best50Export.best50ExportFilterDXStars),
+            "fc": localized(.Best50Export.best50ExportFilterFC),
+            "fs": localized(.Best50Export.best50ExportFilterFS)
+        ]
     }
 }

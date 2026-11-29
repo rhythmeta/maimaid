@@ -8,13 +8,15 @@ struct B50ExportCanvas {
     let document: B50ExportDocument
     let images: B50ExportImages
     let palette: B50ExportPalette
-    var fonts: [String: CTFont] = [:]
+    var typography = B50ExportTypography()
 
     mutating func draw() {
         context.setFillColor(palette.background)
         context.fill(CGRect(x: 0, y: 0, width: B50ExportLayout.width, height: document.height))
         drawHeader()
-        var top = B50ExportLayout.headerHeight + (document.entries.isEmpty ? 0 : 24)
+        drawFilterSummary()
+        drawHeaderRings()
+        var top = document.sectionTop
         if !document.b15.isEmpty {
             drawSection(document.b15, title: document.labels.newTitle, isNew: true, top: top)
             top += B50ExportLayout.sectionHeight(document.b15.count)
@@ -23,24 +25,16 @@ struct B50ExportCanvas {
             drawSection(document.b35, title: document.labels.oldTitle, isNew: false, top: top)
         }
         if document.entries.isEmpty {
-            text(document.labels.noScores, x: 730, baseline: 310, size: 25, color: palette.secondary,
+            text(document.labels.noScores, x: 730, baseline: top + 90, size: 25, color: palette.secondary,
                  weight: 600, alignment: .center)
-            text(document.labels.emptyDescription, x: 730, baseline: 348, size: 14, color: palette.secondary,
+            text(document.labels.emptyDescription, x: 730, baseline: top + 128, size: 14, color: palette.secondary,
                  alignment: .center, maxWidth: B50ExportLayout.width - 88)
         }
         drawFooter(top: document.height - 78)
     }
 
     mutating func font(size: CGFloat, weight: Int) -> CTFont {
-        let key = "\(size)-\(weight)"
-        if let font = fonts[key] { return font }
-        let descriptor = CTFontDescriptorCreateWithAttributes([
-            kCTFontNameAttribute: "Sora-Regular",
-            kCTFontVariationAttribute: [NSNumber(value: 0x77676874): NSNumber(value: weight)]
-        ] as CFDictionary)
-        let font = CTFontCreateWithFontDescriptor(descriptor, size, nil)
-        fonts[key] = font
-        return font
+        typography.font(size: size, weight: weight)
     }
 
     mutating func makeLine(

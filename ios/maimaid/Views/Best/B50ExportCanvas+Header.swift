@@ -7,13 +7,15 @@ extension B50ExportCanvas {
         drawHeaderPlayer()
         drawHeaderSummary()
         let distributions = Best50ExportDistributionCalculator.calculate(document.entries)
-        drawDistribution(distributions.ranks, title: document.labels.ranks, x: 558, stars: false)
-        drawDistribution(distributions.dxStars, title: document.labels.stars, x: 1001, stars: true)
+        let center = document.filterSummary.map { (165 + $0.top) / 2 }
+        drawDistribution(distributions.ranks, title: document.labels.ranks, x: 558, stars: false, centerY: center)
+        drawDistribution(distributions.dxStars, title: document.labels.stars, x: 1001, stars: true, centerY: center)
     }
 
     private mutating func drawHeaderBackground() {
         let width = B50ExportLayout.width
-        let headerRect = CGRect(x: 0, y: 0, width: width, height: B50ExportLayout.headerHeight)
+        let height = document.filterSummary?.backgroundBottom ?? B50ExportLayout.headerHeight
+        let headerRect = CGRect(x: 0, y: 0, width: width, height: height)
         context.saveGState()
         context.clip(to: headerRect)
         if let gradient = CGGradient(colorsSpace: B50ExportPalette.colorSpace, colors: [
@@ -26,19 +28,22 @@ extension B50ExportCanvas {
         }
         context.restoreGState()
 
-        // These rings intentionally extend past the header, behind the first score section.
-        for (radius, opacity): (CGFloat, CGFloat) in [(259, 0.25), (298, 0.16), (344, 0.1)] {
-            context.setStrokeColor(alpha(palette.accent, opacity))
-            context.setLineWidth(0.8)
-            context.strokeEllipse(in: CGRect(x: width - 165 - radius, y: 105 - radius,
-                                            width: radius * 2, height: radius * 2))
-        }
         context.saveGState()
         context.clip(to: headerRect)
         let count = document.entries.count.formatted(.number.precision(.integerLength(2)).grouping(.never))
         text(count, x: width - 73, baseline: 198, size: 218, color: alpha(palette.accent, 0.055),
              weight: 800, alignment: .right, tracking: -18)
         context.restoreGState()
+    }
+
+    func drawHeaderRings() {
+        // These rings extend past the annotation, behind the first score section.
+        for (radius, opacity): (CGFloat, CGFloat) in [(259, 0.25), (298, 0.16), (344, 0.1)] {
+            context.setStrokeColor(alpha(palette.accent, opacity))
+            context.setLineWidth(0.8)
+            context.strokeEllipse(in: CGRect(x: B50ExportLayout.width - 165 - radius, y: 105 - radius,
+                                            width: radius * 2, height: radius * 2))
+        }
     }
 
     private mutating func drawHeaderPlayer() {
@@ -77,16 +82,20 @@ extension B50ExportCanvas {
         let newRating = String(document.b15.reduce(0) { $0 + $1.rating })
         let oldRating = String(document.b35.reduce(0) { $0 + $1.rating })
         let summary = "B\(document.b15.count) \(newRating) B\(document.b35.count) \(oldRating)"
-        let center = 199 - inkBounds(summary, size: 20, weight: 700).midY
+        let bounds = inkBounds(summary, size: 20, weight: 700)
+        let baseline = document.filterSummary.map { (165 + $0.top) / 2 + bounds.midY } ?? 199
+        let center = baseline - bounds.midY
         circle(x: 49, y: center, radius: 3.5, color: B50ExportPalette.newAccent)
-        text("B\(document.b15.count)", x: 62, baseline: 199, size: 20,
+        text("B\(document.b15.count)", x: 62, baseline: baseline, size: 20,
              color: B50ExportPalette.newAccent, weight: 700)
-        text(newRating, x: 120, baseline: 199, size: 20, color: palette.primary, weight: 700, tracking: -0.5)
-        line(from: CGPoint(x: 234, y: 184), to: CGPoint(x: 234, y: 205), color: alpha(palette.accent, 0.17))
+        text(newRating, x: 120, baseline: baseline, size: 20, color: palette.primary, weight: 700, tracking: -0.5)
+        let dividerTop = document.filterSummary == nil ? 184 : center - 10.5
+        line(from: CGPoint(x: 234, y: dividerTop), to: CGPoint(x: 234, y: dividerTop + 21),
+             color: alpha(palette.accent, 0.17))
         circle(x: 263, y: center, radius: 3.5, color: B50ExportPalette.oldAccent)
-        text("B\(document.b35.count)", x: 276, baseline: 199, size: 20,
+        text("B\(document.b35.count)", x: 276, baseline: baseline, size: 20,
              color: B50ExportPalette.oldAccent, weight: 700)
-        text(oldRating, x: 336, baseline: 199, size: 20, color: palette.primary, weight: 700, tracking: -0.5)
+        text(oldRating, x: 336, baseline: baseline, size: 20, color: palette.primary, weight: 700, tracking: -0.5)
     }
 
     mutating func drawFooter(top: CGFloat) {
