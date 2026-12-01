@@ -21,6 +21,7 @@ struct ConstantTableSettings: Codable, Equatable, Sendable {
     /// Availability is inherent to the table's current-server chart policy.
     var hasFilters: Bool {
         showFavoritesOnly || !selectedCategories.isEmpty || !selectedVersions.isEmpty
+            || showPlayableSongsOnly || hideUnavailableSongs
     }
 
     var filterSettings: FilterSettings {

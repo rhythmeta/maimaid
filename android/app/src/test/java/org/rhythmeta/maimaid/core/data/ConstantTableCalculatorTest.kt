@@ -33,7 +33,7 @@ class ConstantTableCalculatorTest {
     }
 
     @Test
-    fun `utage detection supports category or sheet type and respects server availability`() {
+    fun `utage detection supports category or sheet type and marks server availability`() {
         val categoryUtage = song("category", "Category", "宴会場")
         val typedUtage = song("typed", "Typed")
         val unavailable = song("unavailable", "Unavailable", "宴会場")
@@ -50,13 +50,15 @@ class ConstantTableCalculatorTest {
 
         assertEquals(emptyList<ConstantTableSection>(), result.sections(1.0, 15.0))
         val utageEntries = result.sections(1.0, 15.0, utageOnly = true).flatMap(ConstantTableSection::entries)
-        assertEquals(listOf("typed", "category"), utageEntries.map(ConstantTableEntry::songIdentifier))
-        assertEquals(listOf(14.4, 14.3), utageEntries.map(ConstantTableEntry::level))
-        assertEquals(listOf("宴", "光"), utageEntries.map(ConstantTableEntry::utageKind))
+        assertEquals(listOf("unavailable", "typed", "category"), utageEntries.map(ConstantTableEntry::songIdentifier))
+        assertEquals(listOf(14.9, 14.4, 14.3), utageEntries.map(ConstantTableEntry::level))
+        assertEquals(listOf(null, "宴", "光"), utageEntries.map(ConstantTableEntry::utageKind))
+        assertEquals(listOf(false, true, true), utageEntries.map(ConstantTableEntry::isPlayableOnActiveServer))
+        assertEquals(listOf(true, true, true), utageEntries.map(ConstantTableEntry::isAvailableAnywhere))
     }
 
     @Test
-    fun `cn build uses cn constant and excludes charts unavailable in cn`() {
+    fun `cn build uses cn constant and marks charts unavailable in cn`() {
         val cnSong = song("cn", "CN Song")
         val jpOnlySong = song("jp", "JP Song")
         val cnSheet = sheet("cn", 13.0, 13.9).copy(
@@ -72,8 +74,13 @@ class ConstantTableCalculatorTest {
             server = "cn",
         )
 
-        assertEquals(listOf("cn"), result.entries.map(ConstantTableEntry::songIdentifier))
-        assertEquals(13.8, result.entries.single().level, 0.0)
+        assertEquals(setOf("cn", "jp"), result.entries.map(ConstantTableEntry::songIdentifier).toSet())
+        val cn = result.entries.first { it.songIdentifier == "cn" }
+        val jp = result.entries.first { it.songIdentifier == "jp" }
+        assertEquals(13.8, cn.level, 0.0)
+        assertEquals(true, cn.isPlayableOnActiveServer)
+        assertEquals(false, jp.isPlayableOnActiveServer)
+        assertEquals(true, jp.isAvailableAnywhere)
     }
 
     @Test

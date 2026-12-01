@@ -98,8 +98,10 @@ final class ConstantTableViewModel {
                 guard !Task.isCancelled else { return }
             }
             loadedSongs[song.songIdentifier] = song
+            let isAvailableAnywhere = song.sheets.contains {
+                $0.regionJp || $0.regionIntl || $0.regionCn
+            }
             for sheet in song.sheets {
-                guard ServerChartPolicy.isPlayable(sheet, on: server) else { continue }
                 guard let level = Self.constantLevel(for: sheet, server: server),
                       level.isFinite, level > 0 else { continue }
                 let score = Self.score(for: sheet, in: scoreMap)
@@ -109,7 +111,9 @@ final class ConstantTableViewModel {
                     difficulty: sheet.difficulty, type: sheet.type, level: level,
                     category: song.category, version: song.version, isFavorite: song.isFavorite,
                     rank: score.map { RatingUtils.calculateRank(achievement: $0.rate) },
-                    fc: score?.fc, fs: score?.fs, achievement: score?.rate
+                    fc: score?.fc, fs: score?.fs, achievement: score?.rate,
+                    isPlayableOnActiveServer: ServerChartPolicy.isPlayable(sheet, on: server),
+                    isAvailableAnywhere: isAvailableAnywhere
                 ))
             }
         }

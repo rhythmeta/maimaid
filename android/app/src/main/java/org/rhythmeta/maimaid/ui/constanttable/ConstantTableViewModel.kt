@@ -62,7 +62,9 @@ class ConstantTableViewModel(
                     entry.isUtage == utageOnly &&
                         (filters.showFavoritesOnly.not() || entry.isFavorite) &&
                         (filters.selectedCategories.isEmpty() || entry.category in filters.selectedCategories) &&
-                        (filters.selectedVersions.isEmpty() || entry.version in filters.selectedVersions)
+                        (filters.selectedVersions.isEmpty() || entry.version in filters.selectedVersions) &&
+                        (filters.hideUnavailableSongs.not() || entry.isAvailableAnywhere) &&
+                        (filters.showPlayableSongsOnly.not() || entry.isPlayableOnActiveServer)
                 },
             )
             ConstantTableUiState(

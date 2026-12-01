@@ -18,6 +18,8 @@ enum ConstantTableCalculator {
             if !settings.selectedVersions.isEmpty {
                 guard let version = entry.version, settings.selectedVersions.contains(version) else { return false }
             }
+            if settings.showPlayableSongsOnly && !entry.isPlayableOnActiveServer { return false }
+            if settings.hideUnavailableSongs && !entry.isAvailableAnywhere { return false }
             return true
         }
         return Dictionary(grouping: filtered, by: { constantKey(for: $0.level) })

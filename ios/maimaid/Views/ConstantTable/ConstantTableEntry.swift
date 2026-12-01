@@ -16,6 +16,34 @@ struct ConstantTableEntry: Identifiable, Sendable {
     let fc: String?
     let fs: String?
     let achievement: Double?
+    /// Whether this exact sheet is playable on the profile's active server.
+    let isPlayableOnActiveServer: Bool
+    /// False only when no sheet of the song is playable on any server (a removed song).
+    let isAvailableAnywhere: Bool
+
+    init(
+        id: String, songIdentifier: String, songTitle: String, imageName: String,
+        difficulty: String, type: String, level: Double, category: String, version: String?,
+        isFavorite: Bool, rank: String?, fc: String?, fs: String?, achievement: Double?,
+        isPlayableOnActiveServer: Bool = true, isAvailableAnywhere: Bool = true
+    ) {
+        self.id = id
+        self.songIdentifier = songIdentifier
+        self.songTitle = songTitle
+        self.imageName = imageName
+        self.difficulty = difficulty
+        self.type = type
+        self.level = level
+        self.category = category
+        self.version = version
+        self.isFavorite = isFavorite
+        self.rank = rank
+        self.fc = fc
+        self.fs = fs
+        self.achievement = achievement
+        self.isPlayableOnActiveServer = isPlayableOnActiveServer
+        self.isAvailableAnywhere = isAvailableAnywhere
+    }
 
     var isUtage: Bool {
         type.localizedStandardContains("utage")

@@ -23,6 +23,10 @@ data class ConstantTableEntry(
     val achievement: Double? = null,
     val isUtage: Boolean = false,
     val utageKind: String? = null,
+    /** Whether this exact sheet is playable on the profile's active server. */
+    val isPlayableOnActiveServer: Boolean = true,
+    /** False only when no sheet of the song is playable on any server (a removed song). */
+    val isAvailableAnywhere: Boolean = true,
 )
 
 data class ConstantTableSection(
@@ -53,16 +57,14 @@ object ConstantTableCalculator {
         server: String = "jp",
         version: String? = null,
     ): ConstantTableResponse {
-        val songsById = songs
-            .asSequence()
-            .filterNot(SongEntity::isRemoved)
-            .associateBy(SongEntity::songIdentifier)
+        val songsById = songs.associateBy(SongEntity::songIdentifier)
+        val availableSongIds = sheets.asSequence()
+            .filter { !it.isRemoved && (it.regionJp || it.regionIntl || it.regionCn) }
+            .map(SheetEntity::songIdentifier)
+            .toSet()
         val scoresBySheet = scores.associateBy(ScoreEntity::sheetKey)
         val entries = sheets.mapNotNull { sheet ->
             val song = songsById[sheet.songIdentifier] ?: return@mapNotNull null
-            if (!ServerChartPolicy.isPlayable(sheet, server)) {
-                return@mapNotNull null
-            }
             val isUtage = sheet.type.contains("utage", ignoreCase = true) || isUtage(song)
             val metadata = ServerChartPolicy.metadata(sheet, server)
             // Read the raw override before metadata fills missing numbers from display/base levels.
@@ -97,6 +99,8 @@ object ConstantTableCalculator {
                 isUtage = isUtage,
                 utageKind = sheet.difficulty.trim().trim('[', ']', '【', '】', '［', '］')
                     .takeIf { isUtage && it.isNotBlank() && it.lowercase(Locale.ROOT) !in RegularDifficulties },
+                isPlayableOnActiveServer = ServerChartPolicy.isPlayable(sheet, server),
+                isAvailableAnywhere = sheet.songIdentifier in availableSongIds,
             )
         }.sortedWith(entryComparator)
         return ConstantTableResponse(

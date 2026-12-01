@@ -72,6 +72,36 @@ struct ConstantTableCalculatorTests {
             .flatMap(\.entries).map(\.id) == ["category", "utage", "unplayed"])
     }
 
+    @Test("Playable-only and hide-deleted filters are applied to the table")
+    func availabilityFilters() {
+        let entries = [
+            entry("playable", playable: true, available: true),
+            entry("unavailable", playable: false, available: true),
+            entry("deleted", playable: false, available: false),
+        ]
+        let both = ConstantTableSettings(hideUnavailableSongs: true, showPlayableSongsOnly: true)
+        let playableOnly = ConstantTableSettings(showPlayableSongsOnly: true)
+        let hideDeleted = ConstantTableSettings(hideUnavailableSongs: true)
+        let none = ConstantTableSettings()
+
+        #expect(ConstantTableCalculator.sections(entries: entries, settings: both).flatMap(\.entries).map(\.id)
+            == ["playable"])
+        #expect(ConstantTableCalculator.sections(entries: entries, settings: playableOnly).flatMap(\.entries).map(\.id)
+            == ["playable"])
+        #expect(ConstantTableCalculator.sections(entries: entries, settings: hideDeleted).flatMap(\.entries).map(\.id)
+            == ["playable", "unavailable"])
+        #expect(ConstantTableCalculator.sections(entries: entries, settings: none).flatMap(\.entries).map(\.id)
+            == ["deleted", "playable", "unavailable"])
+
+        let utageEntries = [
+            entry("utage-playable", type: "utage", playable: true, available: true),
+            entry("utage-unavailable", type: "utage", playable: false, available: true),
+        ]
+        let utageSettings = ConstantTableSettings(showPlayableSongsOnly: true, utageOnly: true)
+        #expect(ConstantTableCalculator.sections(entries: utageEntries, settings: utageSettings)
+            .flatMap(\.entries).map(\.id) == ["utage-playable"])
+    }
+
     @Test("Utage includes every constant group regardless of the retained regular-chart range")
     func utageIgnoresRange() {
         let entries = (1...15).map { level in
@@ -88,13 +118,15 @@ struct ConstantTableCalculatorTests {
 
     private func entry(
         _ name: String, level: Double = 14, achievement: Double? = nil,
-        category: String = "maimai", version: String? = nil, favorite: Bool = false, type: String = "dx"
+        category: String = "maimai", version: String? = nil, favorite: Bool = false, type: String = "dx",
+        playable: Bool = true, available: Bool = true
     ) -> ConstantTableEntry {
         ConstantTableEntry(
             id: name, songIdentifier: name, songTitle: name, imageName: "", difficulty: "master",
             type: type, level: level, category: category, version: version, isFavorite: favorite,
             rank: achievement.map { RatingUtils.calculateRank(achievement: $0) }, fc: nil, fs: nil,
-            achievement: achievement
+            achievement: achievement,
+            isPlayableOnActiveServer: playable, isAvailableAnywhere: available
         )
     }
 }
