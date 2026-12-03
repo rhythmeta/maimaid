@@ -92,57 +92,31 @@ struct BestTableView: View {
         BestTableSummaryData(b35: displayedB35, b15: displayedB15)
     }
 
+    private var calculationInputs: BestTableCalculationInputs {
+        BestTableCalculationInputs(
+            songsCount: songs.count,
+            profileID: activeProfile?.id,
+            server: activeProfile?.server,
+            b35Count: currentB35Count,
+            b15Count: currentB15Count,
+            version: overriddenVersion,
+            constantMode: constantMode,
+            filters: preferences.filters,
+            theoretical: preferences.theoretical
+        )
+    }
+
     var body: some View {
-        List {
-            Section {
-                BestTableSummaryCard(data: summaryData)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            }
-
-            Section(String(localized: "bestTable.section.new \(newCapacity)")) {
-                if cache.isLoading && cache.isFirstLoad {
-                    ForEach(0..<min(5, newCapacity), id: \.self) { _ in
-                        RatingRowSkeletonView()
-                            .listRowSeparator(.hidden)
-                    }
-                } else if displayedB15.isEmpty {
-                    Text("bestTable.empty")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(displayedB15) { entry in
-                        SongDetailLink(
-                            song: cache.getSong(identifier: entry.songIdentifier),
-                            preferredType: entry.type
-                        ) {
-                            BestTableEntryRow(entry: entry)
-                        }
-                    }
-                }
-            }
-
-            Section(String(localized: "bestTable.section.old \(oldCapacity)")) {
-                if cache.isLoading && cache.isFirstLoad {
-                    ForEach(0..<min(8, oldCapacity), id: \.self) { _ in
-                        RatingRowSkeletonView()
-                            .listRowSeparator(.hidden)
-                    }
-                } else if displayedB35.isEmpty {
-                    Text("bestTable.empty")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(displayedB35) { entry in
-                        SongDetailLink(
-                            song: cache.getSong(identifier: entry.songIdentifier),
-                            preferredType: entry.type
-                        ) {
-                            BestTableEntryRow(entry: entry)
-                        }
-                    }
-                }
-            }
-        }
+        BestTableListView(
+            summary: summaryData,
+            newEntries: displayedB15,
+            oldEntries: displayedB35,
+            newCapacity: newCapacity,
+            oldCapacity: oldCapacity,
+            isLoading: cache.isLoading,
+            isFirstLoad: cache.isFirstLoad,
+            song: { cache.getSong(identifier: $0) }
+        )
         .navigationTitle("bestTable.title")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -198,15 +172,7 @@ struct BestTableView: View {
         } message: {
             Text(.B50ImageExport.b50ImageExportFailed)
         }
-        .onAppear {
-            migrateLegacyConstantModeIfNeeded()
-            isVisible = true
-            cache.updateSongs(songs)
-            synchronizeCapacityDrafts()
-
-            scheduleCalculation(delay: hasAppeared ? .milliseconds(120) : .milliseconds(180))
-            hasAppeared = true
-        }
+        .onAppear(perform: handleAppear)
         .task(id: activeProfile?.server) {
             guard let server = activeProfile.flatMap({ GameServer(rawValue: $0.server) }) else {
                 cachedServerVersion = nil
@@ -223,56 +189,21 @@ struct BestTableView: View {
             calculationTask = nil
             pendingCalculationID = nil
         }
-        .onChange(of: songs.count) { _, _ in
-            cache.updateSongs(songs)
-            scheduleCalculation()
-        }
-        .onChange(of: activeProfile?.id) { _, _ in
-            synchronizeCapacityDrafts()
-            scheduleCalculation()
-        }
-        .onChange(of: activeProfile?.server) { _, _ in
-            scheduleCalculation()
-        }
-        .onChange(of: currentB35Count) { _, newValue in
-            b35CountDraft = newValue
-            scheduleCalculation()
-        }
-        .onChange(of: currentB15Count) { _, newValue in
-            b15CountDraft = newValue
-            scheduleCalculation()
-        }
-        .onChange(of: overriddenVersion) { _, _ in
-            scheduleCalculation()
-        }
-        .onChange(of: constantMode) { _, _ in
-            scheduleCalculation()
-        }
-        .onChange(of: preferences.filters) { _, _ in
-            guard !preferences.theoretical else { return }
-            scheduleCalculation()
-        }
-        .onChange(of: preferences.theoretical) { _, newValue in
-            if newValue, constantMode != .version {
-                constantMode = .version
-            }
-            scheduleCalculation()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .maimaiScoresDidChange)) { notification in
-            guard isVisible else { return }
-            if let changedProfileID = notification.object as? UUID,
-               changedProfileID != activeProfile?.id {
-                return
-            }
-            scheduleCalculation(delay: .milliseconds(180))
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .maimaiCatalogDidChange)) { _ in
-            cache.updateSongs(songs)
-            scheduleCalculation()
+        .onChange(of: calculationInputs) { previous, current in
+            handleCalculationInputsChange(from: previous, to: current)
         }
     }
 
     // MARK: - Scheduling
+
+    private func handleAppear() {
+        migrateLegacyConstantModeIfNeeded()
+        isVisible = true
+        cache.updateSongs(songs)
+        synchronizeCapacityDrafts()
+        scheduleCalculation(delay: hasAppeared ? .milliseconds(120) : .milliseconds(180))
+        hasAppeared = true
+    }
 
     private func scheduleCalculation(delay: Duration = .milliseconds(120)) {
         calculationTask?.cancel()
@@ -293,6 +224,43 @@ struct BestTableView: View {
     private func synchronizeCapacityDrafts() {
         b35CountDraft = currentB35Count
         b15CountDraft = currentB15Count
+    }
+
+    /// 用一个快照 diff 取代原先九个彼此独立的 `onChange`，副作用与重算时机保持一致。
+    private func handleCalculationInputsChange(
+        from previous: BestTableCalculationInputs,
+        to current: BestTableCalculationInputs
+    ) {
+        if previous.songsCount != current.songsCount {
+            cache.updateSongs(songs)
+        }
+        if previous.profileID != current.profileID {
+            synchronizeCapacityDrafts()
+        }
+        if previous.b35Count != current.b35Count {
+            b35CountDraft = current.b35Count
+        }
+        if previous.b15Count != current.b15Count {
+            b15CountDraft = current.b15Count
+        }
+        if previous.theoretical != current.theoretical, current.theoretical, constantMode != .version {
+            constantMode = .version
+        }
+
+        let filtersChanged = previous.filters != current.filters && !current.theoretical
+        let shouldRecalculate =
+            filtersChanged
+            || previous.theoretical != current.theoretical
+            || previous.songsCount != current.songsCount
+            || previous.profileID != current.profileID
+            || previous.server != current.server
+            || previous.b35Count != current.b35Count
+            || previous.b15Count != current.b15Count
+            || previous.version != current.version
+            || previous.constantMode != current.constantMode
+        if shouldRecalculate {
+            scheduleCalculation()
+        }
     }
 
     // MARK: - Export
@@ -419,66 +387,5 @@ struct BestTableView: View {
             constantMode = .fitted
         }
         legacyUseFitDiff = false
-    }
-}
-
-// MARK: - Skeleton View
-
-struct RatingRowSkeletonView: View {
-    var body: some View {
-        HStack(spacing: 14) {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Color.gray.opacity(0.15))
-                .frame(width: 56, height: 56)
-                .skeleton()
-
-            VStack(alignment: .leading, spacing: 8) {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.gray.opacity(0.15))
-                    .frame(height: 16)
-                    .frame(maxWidth: 160)
-                    .skeleton()
-
-                HStack(spacing: 6) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.gray.opacity(0.15))
-                        .frame(width: 30, height: 14)
-                        .skeleton()
-
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.gray.opacity(0.15))
-                        .frame(width: 50, height: 14)
-                        .skeleton()
-                }
-
-                HStack(spacing: 4) {
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(Color.gray.opacity(0.15))
-                        .frame(width: 24, height: 12)
-                        .skeleton()
-
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(Color.gray.opacity(0.15))
-                        .frame(width: 36, height: 12)
-                        .skeleton()
-                }
-            }
-            .frame(minHeight: 56, alignment: .leading)
-
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: 6) {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.gray.opacity(0.15))
-                    .frame(width: 40, height: 20)
-                    .skeleton()
-
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.gray.opacity(0.15))
-                    .frame(width: 48, height: 12)
-                    .skeleton()
-            }
-        }
-        .padding(.vertical, 6)
     }
 }
