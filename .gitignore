@@ -54,3 +54,4 @@ ios/maimaid/Resources/sdga_places.json
 
 output/
 docs/previews/
+.pnpm-store/

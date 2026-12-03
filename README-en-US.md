@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPL--3.0-blue?style=flat-square&logo=gnu&logoColor=white" alt="License: GPL-3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-MIT-blue?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: MIT"></a>
   <a href="https://github.com/rhythmeta/maimaid/actions/workflows/build-ipa.yml"><img src="https://github.com/rhythmeta/maimaid/actions/workflows/build-ipa.yml/badge.svg?branch=main" alt="iOS build status"></a>
   <a href="https://github.com/rhythmeta/maimaid/actions/workflows/build-apk.yml"><img src="https://github.com/rhythmeta/maimaid/actions/workflows/build-apk.yml/badge.svg?branch=main" alt="Android build status"></a>
   <a href="https://github.com/rhythmeta/maimaid/releases"><img src="https://img.shields.io/github/v/release/rhythmeta/maimaid?label=release&style=flat-square&color=2ea44f&sort=semver" alt="Latest release"></a>
@@ -251,9 +251,9 @@ See [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md) for architecture, code con
 
 ## 📄 License
 
-This project is released under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
+This project is released under the **MIT License**. See [LICENSE](LICENSE).
 
-maimai and its game assets and trademarks belong to SEGA and their respective owners. maimaid is an independent community project and is not affiliated with SEGA. Jackets, charts, audio, and other game assets are not covered by the GPL. When using import, upload, or cabinet-related features, follow the terms of service of the relevant platforms.
+maimai and its game assets and trademarks belong to SEGA and their respective owners. maimaid is an independent community project and is not affiliated with SEGA. Jackets, charts, audio, and other game assets are not covered by the MIT license. When using import, upload, or cabinet-related features, follow the terms of service of the relevant platforms.
 
 ## 💖 Support development
 
