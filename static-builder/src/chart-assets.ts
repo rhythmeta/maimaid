@@ -28,6 +28,10 @@ type SourceAsset = {
 	type: "maidata" | "audio";
 	url: string;
 	pathExtension: "txt" | "mp3";
+	/**
+	 * Advisory byte count from the ADX catalog. The catalog is generated before the final media
+	 * upload sometimes lands, so this value can lag behind the CDN; see [reportDeclaredSizeDrift].
+	 */
 	expectedBytes: number | null;
 };
 
@@ -118,6 +122,18 @@ const compatibleMetadata = (expected: RemoteMetadata, observed: RemoteMetadata):
 	(expected.contentLength === null || observed.contentLength === null || expected.contentLength === observed.contentLength);
 
 const assetKey = (id: number, type: SourceAsset["type"]): string => `${id}:${type}`;
+
+/**
+ * The catalog's `file_bytes` is generated ahead of the final media upload, so it can lag behind
+ * what the CDN serves. Only the sizes the CDN reports itself can prove a transfer went wrong, so a
+ * declared-size mismatch is reported and the served bytes are published.
+ */
+const reportDeclaredSizeDrift = (asset: SourceAsset, servedBytes: number | null): void => {
+	if (asset.expectedBytes === null || servedBytes === null || asset.expectedBytes === servedBytes) return;
+	console.warn(
+		`[chart-assets] catalog size drift for ${asset.url}: declared ${asset.expectedBytes}, served ${servedBytes}; publishing the served bytes`,
+	);
+};
 
 const trustedAssetURL = (rawUrl: unknown, type: SourceAsset["type"]): URL => {
 	if (typeof rawUrl !== "string" || !rawUrl.trim()) throw new TypeError(`Chart ${type} URL is empty`);
@@ -333,7 +349,6 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 				isValidCacheEntry(oldValue) &&
 				oldValue.sourceUrl === asset.url &&
 				sameMetadata(oldValue, remote) &&
-				(asset.expectedBytes === null || oldValue.contentLength === asset.expectedBytes) &&
 				oldValue.contentLength === remote.contentLength &&
 				(await verifyCachedFile(outputDirectory, oldValue))
 			) {
@@ -344,6 +359,7 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 					size: oldValue.size,
 					sha256: oldValue.sha256,
 				};
+				reportDeclaredSizeDrift(asset, remote.contentLength);
 				reused += 1;
 				return;
 			}
@@ -412,17 +428,20 @@ const downloadAssetWithFetcher = async (
 	const bytes = Buffer.from(await response.arrayBuffer());
 	if (bytes.byteLength === 0) throw new Error(`Empty chart asset: ${asset.url}`);
 	if (bytes.byteLength > maxAssetBytes) throw new Error(`Chart asset exceeds Workers limit: ${asset.url}`);
-	const expectedLengths = [asset.expectedBytes, remote?.contentLength, responseMetadata.contentLength].filter(
+	// Only the sizes the CDN reports for this transfer can prove it was truncated; the catalog's
+	// declared size is advisory and reported separately below.
+	const servedLengths = [remote?.contentLength, responseMetadata.contentLength].filter(
 		(value): value is number => value !== null,
 	);
-	if (expectedLengths.some((value) => value !== bytes.byteLength)) {
+	if (servedLengths.some((value) => value !== bytes.byteLength)) {
 		throw new Error(
-			`Chart asset byte count mismatch for ${asset.url}: downloaded ${bytes.byteLength}, expected ${expectedLengths.join(" / ")}`,
+			`Chart asset byte count mismatch for ${asset.url}: downloaded ${bytes.byteLength}, expected ${servedLengths.join(" / ")}`,
 		);
 	}
 	if (remote && hasUsefulValidator(remote) && !compatibleMetadata(remote, responseMetadata)) {
 		throw new Error(`Chart asset changed between HEAD and GET: ${asset.url}`);
 	}
+	reportDeclaredSizeDrift(asset, bytes.byteLength);
 	let published: Buffer<ArrayBufferLike> = bytes;
 	if (asset.type === "audio") {
 		published = await prepareAudio(bytes, asset.url);

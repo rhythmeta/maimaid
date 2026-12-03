@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mirrorChartAssets, parseChartCatalog, verifyChartAssets } from "../src/chart-assets.js";
 
 const response = (body: string | object, headers: Record<string, string> = {}) =>
@@ -152,6 +152,79 @@ describe("chart asset mirroring", () => {
 		etag = '"v2"';
 		await expect(mirrorChartAssets(options)).rejects.toThrow("Failed to mirror 2 chart asset");
 		expect(await readFile(path.join(publicDirectory, "index.json"), "utf8")).toBe(oldIndex);
+	});
+
+	it("publishes the served bytes when the catalog declares a stale size", async () => {
+		const root = await mkdtemp(path.join(tmpdir(), "maimaid-chart-asset-drift-"));
+		const publicDirectory = path.join(root, "public", "chart-assets");
+		const cacheDirectory = path.join(root, "cache");
+		const catalogUrl = "https://catalog.test/index.json";
+		const maidataUrl = "https://astrodx-charts-alice.saop.cc/27/12066/maidata.txt";
+		const audioUrl = "https://astrodx-charts.saop.cc/27/12066/track.mp3";
+		const maidata = "&title=Song;\n";
+		const audio = "served audio bytes";
+		let audioGets = 0;
+		const fetcher: typeof fetch = async (url, init) => {
+			if (url === catalogUrl)
+				return response({
+					entries: [
+						{
+							slug: "12066",
+							versionid: 27,
+							title: "Song",
+							file_bytes: { maidata: 1, audio: 1 },
+							files: { maidata: maidataUrl, audio: audioUrl },
+						},
+					],
+				});
+			const body = url === maidataUrl ? maidata : audio;
+			const headers = {
+				etag: `"${url === maidataUrl ? "m1" : "a1"}"`,
+				"content-length": String(Buffer.byteLength(body)),
+			};
+			if ((init?.method ?? "GET") === "HEAD") return response("", headers);
+			if (url === audioUrl) audioGets += 1;
+			return response(body, headers);
+		};
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			const options = { catalogUrl, publicDirectory, cacheDirectory, fetcher, concurrency: 1 };
+			const first = await mirrorChartAssets(options);
+			expect(first.index.entries[0]?.files.audio?.size).toBe(Buffer.byteLength(audio));
+			expect(warn).toHaveBeenCalledWith(expect.stringContaining(`catalog size drift for ${audioUrl}`));
+
+			const firstAudioGets = audioGets;
+			await mirrorChartAssets(options);
+			expect(audioGets).toBe(firstAudioGets);
+			await verifyChartAssets({ publicDirectory });
+		} finally {
+			warn.mockRestore();
+		}
+	});
+
+	it("rejects a transfer that is shorter than the served HTTP length", async () => {
+		const root = await mkdtemp(path.join(tmpdir(), "maimaid-chart-asset-truncated-"));
+		const publicDirectory = path.join(root, "public", "chart-assets");
+		const cacheDirectory = path.join(root, "cache");
+		const catalogUrl = "https://catalog.test/index.json";
+		const maidataUrl = "https://astrodx-charts-alice.saop.cc/21/30/maidata.txt";
+		const audioUrl = "https://astrodx-charts.saop.cc/21/30/track.mp3";
+		const maidata = "&title=Song;\n";
+		const fetcher: typeof fetch = async (url, init) => {
+			if (url === catalogUrl)
+				return response({
+					entries: [{ slug: "30", versionid: 21, title: "Song", files: { maidata: maidataUrl, audio: audioUrl } }],
+				});
+			const headers =
+				url === maidataUrl
+					? { etag: '"m1"', "content-length": String(Buffer.byteLength(maidata)) }
+					: { etag: '"a1"', "content-length": "10" };
+			if ((init?.method ?? "GET") === "HEAD") return response("", headers);
+			return response(url === maidataUrl ? maidata : "short", headers);
+		};
+		await expect(mirrorChartAssets({ catalogUrl, publicDirectory, cacheDirectory, fetcher, concurrency: 1 })).rejects.toThrow(
+			"Chart asset byte count mismatch",
+		);
 	});
 
 	it("publishes CBR audio without its Xing/Info frame", async () => {
