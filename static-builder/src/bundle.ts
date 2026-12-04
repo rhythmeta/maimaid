@@ -234,28 +234,50 @@ const metadataForInternalLevel = (value: number) => {
 	};
 };
 
+const positiveNumber = (value: unknown): number | null => {
+	const numeric = Number(value);
+	return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
+};
+
+/**
+ * A region's constant comes from dxdata's version history: the value of the version
+ * the region currently runs, then the sheet's own value. `multiverInternalLevelValue`
+ * only records the versions whose constant differs from the current one, so an absent
+ * version means "unchanged", never "unknown": filling it from the chart's release
+ * version would pin every revised chart back to its release constant (TEmPTaTiON's
+ * Master went 13.8 at release to 14.7 while CN was already on the newer value).
+ * CN's own numbers arrive as its region override `levelValue` (from LXNS) and take
+ * precedence there, matching dxdata's own regional resolver.
+ */
 const applyDxDataRegionConstants = (sheet: Record<string, unknown>, regionVersions: Record<VersionedRegion, string | null>) => {
 	const multiverInternalLevelValue = sheet.multiverInternalLevelValue;
-	if (!toRecord(multiverInternalLevelValue)) {
-		return sheet;
-	}
-
 	const regions = toRecord(sheet.regions);
-	const regionOverrides = { ...(toRecord(sheet.regionOverrides) ?? {}) };
+	const existingOverrides = toRecord(sheet.regionOverrides) ?? {};
+	const regionOverrides = { ...existingOverrides };
+	const currentInternalLevel = positiveNumber(sheet.internalLevelValue);
+
 	for (const region of Object.keys(regionVersionLags) as VersionedRegion[]) {
 		if (regions?.[region] !== true) {
 			continue;
 		}
-		const internalLevel =
-			versionedInternalLevel(multiverInternalLevelValue, regionVersions[region]) ??
-			(region === "cn"
-				? versionedInternalLevel(multiverInternalLevelValue, typeof sheet.version === "string" ? sheet.version : null)
-				: null);
+		const existing = toRecord(existingOverrides[region]) ?? {};
+		const versionValue = versionedInternalLevel(multiverInternalLevelValue, regionVersions[region]);
+		let internalLevel: number | null;
+		if (region === "cn") {
+			internalLevel = positiveNumber(existing.levelValue) ?? versionValue ?? currentInternalLevel;
+			// An override that restates the sheet's own value carries no information; keep
+			// dxdata's own fields (such as a region version) and let clients fall back.
+			if (internalLevel !== null && currentInternalLevel !== null && Math.abs(internalLevel - currentInternalLevel) < 1e-9) {
+				continue;
+			}
+		} else {
+			internalLevel = versionValue;
+		}
 		if (internalLevel === null) {
 			continue;
 		}
 		regionOverrides[region] = {
-			...(toRecord(regionOverrides[region]) ?? {}),
+			...existing,
 			...metadataForInternalLevel(internalLevel),
 		};
 	}
@@ -593,7 +615,7 @@ const utageMarkerFromTitle = (value: unknown) => {
 
 /**
  * Treats the LXNS CN song list as authoritative for chart availability.
- * Constants always come from dxdata's version history during normalization.
+ * Constants come from dxdata's CN overrides and version history during normalization.
  */
 export const mergeLxnsCnRegions = (
 	dataJson: unknown,

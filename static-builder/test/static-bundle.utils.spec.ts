@@ -540,12 +540,79 @@ describe("normalizeDxDataCatalog", () => {
 		expect(song.sheets[1]?.internalLevelValue).toBe(12.5);
 		expect(song.sheets[1]?.regionOverrides).toBeUndefined();
 		// Preserve the declared chart release version, matching the existing client contract.
+		// CN runs this sheet's constant unchanged, so no override is written and clients
+		// fall back to the sheet's own value.
 		expect(song.sheets[2]?.version).toBe("CiRCLE PLUS");
-		expect(song.sheets[2]?.regionOverrides?.cn).toEqual({
-			level: "13+",
-			levelValue: 13.6,
-			internalLevel: "13.6",
-			internalLevelValue: 13.6,
+		expect(song.sheets[2]?.regionOverrides).toBeUndefined();
+	});
+
+	it("keeps a revised constant for CN when the version history starts at the release", () => {
+		const normalized = normalizeDxDataCatalog({
+			updateTime: "2026-12-04T01:00:24Z",
+			versions: [
+				{ version: "maimaiでらっくす", releaseDate: "2019-07-11" },
+				{ version: "Splash", releaseDate: "2020-09-17" },
+				{ version: "PRiSM PLUS", releaseDate: "2025-03-13" },
+				{ version: "CiRCLE", releaseDate: "2025-09-18" },
+			],
+			songs: [
+				{
+					title: "TEmPTaTiON",
+					sheets: [
+						{
+							type: "dx",
+							difficulty: "master",
+							level: "14+",
+							internalLevelValue: 14.7,
+							version: "maimaiでらっくす",
+							regions: { jp: true, intl: true, cn: true },
+							// dxdata records only the release constant; CN runs the revised one.
+							multiverInternalLevelValue: { "maimaiでらっくす": 13.8 },
+						},
+					],
+				},
+			],
+		});
+
+		const song = normalized.songs[0] as {
+			sheets: Array<{ internalLevelValue: number; regionOverrides?: Record<string, Record<string, unknown>> }>;
+		};
+		expect(song.sheets[0]?.internalLevelValue).toBe(14.7);
+		expect(song.sheets[0]?.regionOverrides?.cn).toBeUndefined();
+	});
+
+	it("uses dxdata's CN value even without a version history entry", () => {
+		const normalized = normalizeDxDataCatalog({
+			updateTime: "2026-12-04T01:00:24Z",
+			versions: [
+				{ version: "PRiSM PLUS", releaseDate: "2025-03-13" },
+				{ version: "CiRCLE", releaseDate: "2025-09-18" },
+			],
+			songs: [
+				{
+					title: "CN Only Constant",
+					sheets: [
+						{
+							type: "std",
+							difficulty: "advanced",
+							level: "7+",
+							internalLevelValue: 7.9,
+							regions: { jp: true, intl: true, cn: true },
+							regionOverrides: { cn: { levelValue: 7.2 } },
+						},
+					],
+				},
+			],
+		});
+
+		const song = normalized.songs[0] as {
+			sheets: Array<{ regionOverrides?: Record<string, Record<string, unknown>> }>;
+		};
+		expect(song.sheets[0]?.regionOverrides?.cn).toEqual({
+			level: "7",
+			levelValue: 7,
+			internalLevel: "7.2",
+			internalLevelValue: 7.2,
 		});
 	});
 
