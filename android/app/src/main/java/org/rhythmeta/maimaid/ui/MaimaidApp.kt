@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -60,6 +61,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -151,6 +154,7 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
@@ -247,6 +251,7 @@ fun MaimaidApp(
     var destination by rememberSaveable { mutableStateOf(RootDestination.Home) }
     var animateRootTransition by remember { mutableStateOf(true) }
     val rootBackProgress = remember { Animatable(0f) }
+    var rootBackSettling by remember { mutableStateOf(false) }
     val appUpdateViewModel: org.rhythmeta.maimaid.ui.update.AppUpdateViewModel = viewModel(
         factory = org.rhythmeta.maimaid.ui.update.AppUpdateViewModel.Factory(container.appUpdateRepository),
     )
@@ -1078,6 +1083,7 @@ fun MaimaidApp(
         routeDanCategoryTitleOverride: String? = null,
         routeCollectionIdOverride: String? = null,
     ) {
+        val entryKey = LocalNavTransitionScope.current.entryKey
         val backgroundColor = MiuixTheme.colorScheme.surface
         val routeSongId = routeSongIdOverride ?: selectedSongId
         var routeJacketColor by remember(routeSongId) { mutableStateOf<Color?>(null) }
@@ -1139,7 +1145,7 @@ fun MaimaidApp(
             smallTitleVisible = if (activeDetail == AppDetail.Song) routeSong == null || songDetailTitleHidden else null,
             titleBarVisible = (!scoreQuerySearching).takeIf { activeDetail == AppDetail.ScoreQuery },
             topBarScrollBehavior = detailScrollBehavior,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().blockTouchesWhile { entryKey !in navBackStack },
             navigationIcon = detailNavigationIcon,
             actions = {
 							when (activeDetail) {
@@ -1397,6 +1403,7 @@ fun MaimaidApp(
                 progress.collect { event ->
                     rootBackProgress.snapTo(event.progress.coerceIn(0f, 1f))
                 }
+                rootBackSettling = true
                 rootBackProgress.animateTo(
                     targetValue = 1f,
                     animationSpec = tween(180, easing = FastOutSlowInEasing),
@@ -1413,6 +1420,8 @@ fun MaimaidApp(
                     )
                 }
                 throw cancelled
+            } finally {
+                rootBackSettling = false
             }
         }
     } else {
@@ -1458,12 +1467,15 @@ fun MaimaidApp(
                 swipeDismiss = NavSwipeDirection.None,
             ) {
                 Box(Modifier.fillMaxSize().background(backgroundColor)) {
-                    if (destination != RootDestination.Home && navBackStack.size == 1) {
+                    if (destination != RootDestination.Home && (navBackStack.size == 1 || rootBackSettling)) {
                         RootLayer(
                             destination = RootDestination.Home,
-                            modifier = Modifier.fillMaxSize().graphicsLayer {
-                                translationX = -size.width * (1f - rootBackProgress.value)
-                            },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    translationX = -size.width * (1f - rootBackProgress.value)
+                                }
+                                .blockTouchesWhile { !rootBackSettling },
                             content = rootPage,
                         )
                     }
@@ -1496,7 +1508,10 @@ fun MaimaidApp(
                     ) { activeDestination ->
                         RootLayer(
                             destination = activeDestination,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().blockTouchesWhile {
+                                activeDestination != RootDestination.Home &&
+                                    (destination == RootDestination.Home || rootBackSettling || rootBackProgress.value != 0f)
+                            },
                             showTopBar = activeDestination != RootDestination.Scanner,
                             searchExpanded = activeDestination == RootDestination.Catalog && catalogSearchExpanded,
                             actions = { rootActions(activeDestination) },
@@ -1521,6 +1536,7 @@ fun MaimaidApp(
                         },
                         modifier = Modifier
                             .align(androidx.compose.ui.Alignment.BottomCenter)
+                            .blockTouchesWhile { rootBackSettling || rootBackProgress.value != 0f }
                             .then(
                                 if (LocalEnableFloatingBottomBar.current) {
                                     Modifier.navigationBarsPadding().padding(bottom = 8.dp)
@@ -1687,6 +1703,23 @@ fun MaimaidApp(
             }
         }
     }
+
+@Composable
+private fun Modifier.blockTouchesWhile(shouldBlock: () -> Boolean): Modifier {
+    val shouldBlockTouch by rememberUpdatedState(shouldBlock)
+    return pointerInput(Unit) {
+        awaitPointerEventScope {
+            var blockUntilRelease = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (blockUntilRelease || shouldBlockTouch()) {
+                    event.changes.forEach { it.consume() }
+                    blockUntilRelease = event.changes.any { it.pressed }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun RootLayer(
