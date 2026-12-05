@@ -65,6 +65,7 @@ import org.rhythmeta.maimaid.ui.components.ExpandableBottomSheet
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
 import org.rhythmeta.maimaid.ui.components.appTextFieldColors
 import org.rhythmeta.maimaid.ui.components.rememberProfileAvatarModel
+import org.rhythmeta.maimaid.ui.components.rememberTopBarLazyListState
 import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -111,6 +112,7 @@ fun ProfileScreen(
         ProfileEmptyState(onCreate = { editorTarget = ProfileEditorTarget.Create })
     } else {
         LazyColumn(
+            state = rememberTopBarLazyListState(),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,

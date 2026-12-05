@@ -53,6 +53,7 @@ import org.rhythmeta.maimaid.ui.components.PreferenceIcon
 import org.rhythmeta.maimaid.ui.components.appTextFieldColors
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
 import org.rhythmeta.maimaid.ui.components.rememberProfileAvatarModel
+import org.rhythmeta.maimaid.ui.components.rememberTopBarLazyListState
 import org.rhythmeta.maimaid.ui.home.HomeProfileCard
 import coil.compose.AsyncImage
 import top.yukonga.miuix.kmp.basic.Button
@@ -410,6 +411,7 @@ internal fun ScoreImportPage(
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
     LazyColumn(
+        state = rememberTopBarLazyListState(),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp,

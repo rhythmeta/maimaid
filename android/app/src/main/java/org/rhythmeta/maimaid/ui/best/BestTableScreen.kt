@@ -78,6 +78,7 @@ import org.rhythmeta.maimaid.ui.catalog.SongCardTransitionContent
 import org.rhythmeta.maimaid.ui.song.ScoreTintBadge
 import org.rhythmeta.maimaid.ui.components.BestTableSettingsSheet
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
+import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.rememberProfileAvatarModel
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
 import org.rhythmeta.maimaid.ui.catalog.SongCoverNavigation
@@ -242,6 +243,7 @@ fun BestTableScreen(
     val oldListState = rememberLazyListState()
     val isNewPage = selectedPage != BestTableOldPage
     val listState = if (isNewPage) newListState else oldListState
+    TrackTopBarContentScroll(listState)
     val pageEntries = if (isNewPage) best50.b15 else best50.b35
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(

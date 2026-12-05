@@ -59,6 +59,7 @@ import org.rhythmeta.maimaid.ui.catalog.SongCardTransitionContent
 import org.rhythmeta.maimaid.ui.catalog.rememberSongCoverNavigation
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
+import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.fadingMarquee
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -129,6 +130,7 @@ internal fun CommunityAliasScreen(
             listState.scrollToItem(0)
         }
     }
+    TrackTopBarContentScroll(listState)
     val voteUpdated = stringResource(R.string.community_alias_vote_updated)
     val voteFailed = stringResource(R.string.community_alias_vote_failed)
     val moderationFailed = stringResource(R.string.community_alias_moderation_failed)

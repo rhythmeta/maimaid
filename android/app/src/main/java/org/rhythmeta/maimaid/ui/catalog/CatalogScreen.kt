@@ -30,6 +30,7 @@ import org.rhythmeta.maimaid.core.database.SongCategoryEntity
 import org.rhythmeta.maimaid.core.database.SongEntity
 import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
+import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.ZoomableCoverGrid
 import org.rhythmeta.maimaid.ui.components.rememberDebouncedSearch
 import top.yukonga.miuix.kmp.basic.Text
@@ -148,6 +149,7 @@ fun CatalogScreen(
             onOpenSong = onOpenSong,
         )
     } else {
+        TrackTopBarContentScroll(listState)
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,

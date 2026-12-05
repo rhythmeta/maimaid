@@ -51,6 +51,7 @@ import org.rhythmeta.maimaid.ui.catalog.SongCardTransitionContent
 import org.rhythmeta.maimaid.ui.catalog.rememberSongCoverNavigation
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
+import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.fadingMarquee
 import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.Card
@@ -81,6 +82,7 @@ internal fun DanDetailScreen(
     val regularListState = rememberLazyListState()
     val trueDanListState = rememberLazyListState()
     val listState = if (selectedPage == DanRegularPage) regularListState else trueDanListState
+    TrackTopBarContentScroll(listState)
     val visibleSections = state.detail?.sections.orEmpty().filter { section ->
         isTrueDanSection(section.title) == (selectedPage == DanTruePage)
     }

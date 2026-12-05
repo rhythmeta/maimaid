@@ -36,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +66,7 @@ import org.rhythmeta.maimaid.ui.catalog.rememberCatalogPhotoGridState
 import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
 import org.rhythmeta.maimaid.ui.components.ZoomableCoverGrid
+import org.rhythmeta.maimaid.ui.components.rememberTopBarLazyListState
 import org.rhythmeta.maimaid.ui.components.squircleShape
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -278,7 +278,7 @@ private fun CollectionList(
     contentTopPadding: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
 ) {
-    val listState = rememberLazyListState()
+    val listState = rememberTopBarLazyListState()
     val songById = remember(songs) { songs.associateBy(SongEntity::songIdentifier) }
     val sheetByKey = remember(sheets) {
         sheets.associateBy { "${it.songIdentifier}|${it.type.lowercase()}|${it.difficulty.lowercase()}" }
@@ -649,7 +649,12 @@ private fun CollectionDetail(
             onDelete = onDelete,
         )
     } else {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = contentTopPadding + 8.dp, end = 16.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = rememberTopBarLazyListState(),
+            contentPadding = PaddingValues(start = 16.dp, top = contentTopPadding + 8.dp, end = 16.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             columnItems(cards, key = { it.item.id }) { card ->
                 CollectionListCard(
                     card = card,

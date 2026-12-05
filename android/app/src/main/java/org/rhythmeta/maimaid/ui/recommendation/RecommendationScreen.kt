@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -52,6 +51,7 @@ import org.rhythmeta.maimaid.ui.catalog.rememberSongCoverNavigation
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
 import org.rhythmeta.maimaid.ui.components.fadingMarquee
+import org.rhythmeta.maimaid.ui.components.rememberTopBarLazyListState
 import org.rhythmeta.maimaid.ui.util.ScoreStatusColors
 import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -77,7 +77,7 @@ internal fun RecommendationScreen(
     val results = if (selectedPage == RecommendationNewPage) state.response.b15 else state.response.b35
     val visibleCount = if (selectedPage == RecommendationNewPage) visibleNewCount else visibleOldCount
     val visibleResults = remember(results, visibleCount) { results.take(visibleCount) }
-    val listState = rememberLazyListState()
+    val listState = rememberTopBarLazyListState()
     val shouldLoadMore by remember(results, visibleCount, listState) {
         derivedStateOf {
             visibleCount < results.size &&

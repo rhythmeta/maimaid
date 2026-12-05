@@ -81,6 +81,7 @@ import org.rhythmeta.maimaid.core.chart.audio.PcmChartAudioEngine
 import org.rhythmeta.maimaid.core.chart.audio.TrackDownloadProgress
 import org.rhythmeta.maimaid.core.chart.render.ChartRenderer
 import kotlinx.coroutines.launch
+import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.squircleShape
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
@@ -481,11 +482,13 @@ private fun ChartPreviewContent(
         onDispose { onPlaybackSpeedChange(settings.playbackSpeed.toFloat()) }
     }
 
+    val scrollState = rememberScrollState()
+    TrackTopBarContentScroll(scrollState)
     Column(
         modifier = Modifier
             .fillMaxSize()
             .imePadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(top = contentTopPadding + 8.dp, bottom = 32.dp),
     ) {
         if (ready.options.size > 1) {

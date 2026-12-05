@@ -44,6 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.AppContainer
 import org.json.JSONTokener
+import org.rhythmeta.maimaid.ui.components.rememberTopBarLazyListState
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -67,6 +68,7 @@ fun OtogameImportScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LazyColumn(
+        state = rememberTopBarLazyListState(),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp,

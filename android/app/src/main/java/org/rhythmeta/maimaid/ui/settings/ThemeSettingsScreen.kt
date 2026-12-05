@@ -58,6 +58,7 @@ import org.rhythmeta.maimaid.ui.theme.displayLabel
 import org.rhythmeta.maimaid.ui.theme.effectiveFor
 import org.rhythmeta.maimaid.ui.theme.hasFixedColorSpec
 import org.rhythmeta.maimaid.ui.theme.supportedSpecs
+import org.rhythmeta.maimaid.ui.components.rememberTopBarLazyListState
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -97,6 +98,7 @@ fun ThemeSettingsScreen(
     onPageScaleChange: (Float) -> Unit,
 ) {
     LazyColumn(
+        state = rememberTopBarLazyListState(),
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             top = contentTopPadding + 32.dp,

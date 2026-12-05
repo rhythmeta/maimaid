@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardActions
@@ -144,6 +143,7 @@ import org.rhythmeta.maimaid.ui.community.CommunityAliasMessage
 import org.rhythmeta.maimaid.ui.community.SongCommunityAliasUiState
 import org.rhythmeta.maimaid.ui.community.SongCommunityAliasViewModel
 import org.rhythmeta.maimaid.ui.components.fadingMarquee
+import org.rhythmeta.maimaid.ui.components.rememberTopBarLazyListState
 import org.rhythmeta.maimaid.ui.components.softDropShadow
 import org.rhythmeta.maimaid.ui.components.squircleShape
 import org.rhythmeta.maimaid.ui.util.ScoreStatusColors
@@ -281,7 +281,7 @@ internal fun SongDetailScreen(
         key = "song-detail-${song.songIdentifier}",
         factory = SongDetailViewModel.Factory(song.songIdentifier, container),
     )
-    val listState = rememberLazyListState()
+    val listState = rememberTopBarLazyListState()
     val titleBounds = remember(song.songIdentifier) { SongDetailTitleBounds() }
     val topBarHeightPx = with(LocalDensity.current) { contentTopPadding.toPx() }
     val latestTitleHiddenChange by rememberUpdatedState(onHeaderTitleHiddenChange)

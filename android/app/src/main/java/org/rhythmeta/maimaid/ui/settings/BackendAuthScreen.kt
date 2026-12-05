@@ -53,6 +53,7 @@ import org.rhythmeta.maimaid.core.data.BackendAuthUser
 import org.rhythmeta.maimaid.core.data.BackendSessionNotice
 import org.rhythmeta.maimaid.core.data.BackendWebAuthMode
 import org.rhythmeta.maimaid.ui.common.openInAppBrowser
+import org.rhythmeta.maimaid.ui.components.rememberTopBarLazyListState
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -104,7 +105,11 @@ fun BackendAuthScreen(container: AppContainer, contentTopPadding: androidx.compo
         }
     }
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(contentPadding = PaddingValues(16.dp, contentTopPadding + 12.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(
+            state = rememberTopBarLazyListState(),
+            contentPadding = PaddingValues(16.dp, contentTopPadding + 12.dp, 16.dp, 96.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             item { AccountSummaryCard(sessionState.user) }
             if (sessionState.user == null) {
                 item { CloudSection("Rhythmeta") {

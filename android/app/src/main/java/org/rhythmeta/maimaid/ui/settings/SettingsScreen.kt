@@ -36,6 +36,7 @@ import org.rhythmeta.maimaid.BuildConfig
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.network.BackendApiClient
 import org.rhythmeta.maimaid.ui.navigation.AppDetail
+import org.rhythmeta.maimaid.ui.components.rememberTopBarLazyListState
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -66,6 +67,7 @@ fun SettingsScreen(
         backendAvailable = backendApiClient.isHealthy()
     }
     LazyColumn(
+        state = rememberTopBarLazyListState(),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             top = contentTopPadding,

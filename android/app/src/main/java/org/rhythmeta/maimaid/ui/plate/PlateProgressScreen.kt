@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -51,6 +50,7 @@ import org.rhythmeta.maimaid.ui.components.SongListScrollBar
 import org.rhythmeta.maimaid.ui.catalog.SongCardTransitionContent
 import org.rhythmeta.maimaid.ui.catalog.rememberSongCoverNavigation
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
+import org.rhythmeta.maimaid.ui.components.rememberTopBarLazyListState
 import org.rhythmeta.maimaid.ui.components.squircleShape
 import org.rhythmeta.maimaid.ui.util.ScoreStatusColors
 import top.yukonga.miuix.kmp.basic.Card
@@ -74,7 +74,7 @@ internal fun PlateProgressScreen(
     val viewModel = viewModel<PlateProgressViewModel>(factory = PlateProgressViewModel.Factory(container))
     val state by viewModel.state.collectAsStateWithLifecycle()
     val response = state.response
-    val listState = rememberLazyListState()
+    val listState = rememberTopBarLazyListState()
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(

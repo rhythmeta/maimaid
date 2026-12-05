@@ -57,6 +57,7 @@ import org.rhythmeta.maimaid.core.data.ConstantTableSection
 import org.rhythmeta.maimaid.core.data.ScoreRules
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
+import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.squircleShape
 import org.rhythmeta.maimaid.ui.catalog.CatalogFilterDialog
 import org.rhythmeta.maimaid.ui.catalog.SongCardTransitionContent
@@ -95,6 +96,7 @@ internal fun ConstantTableScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    TrackTopBarContentScroll(listState)
     val snackbarHostState = remember { SnackbarHostState() }
     val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
     var exportAction by remember { mutableStateOf<ConstantTableExportAction?>(null) }

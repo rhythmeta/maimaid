@@ -52,6 +52,7 @@ internal fun <T> ZoomableCoverGrid(
     header: (@Composable () -> Unit)? = null,
     itemContent: @Composable (item: T, columns: Int, imageSize: Int, filler: Boolean) -> Unit,
 ) {
+    TrackTopBarContentScroll { state.scrollOffset > 1f }
     val itemKeys = remember(items, itemKey) { items.map(itemKey) }
     val scope = rememberCoroutineScope()
     val motion = remember(state, scope) { CatalogGridMotion(state, scope) }

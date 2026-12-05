@@ -105,7 +105,6 @@ import org.rhythmeta.maimaid.ui.common.DetailScreen
 import org.rhythmeta.maimaid.ui.components.LiquidGlassTab
 import org.rhythmeta.maimaid.ui.components.LiquidGlassTabBar
 import org.rhythmeta.maimaid.ui.components.AppPageScaffold
-import org.rhythmeta.maimaid.ui.components.rememberSearchScrollState
 import org.rhythmeta.maimaid.ui.home.HomeScreen
 import org.rhythmeta.maimaid.ui.dan.DanPageSwitcher
 import org.rhythmeta.maimaid.ui.dan.DanRegularPage
@@ -1092,7 +1091,6 @@ fun MaimaidApp(
         val scoreQueryState = scoreQueryViewModel?.state?.collectAsStateWithLifecycle()?.value
         val scoreQueryText = scoreQueryViewModel?.query?.collectAsStateWithLifecycle()?.value.orEmpty()
         val scoreQuerySearching = activeDetail == AppDetail.ScoreQuery && scoreQuerySearchExpanded
-        val searchScrollState = rememberSearchScrollState(scoreQuerySearching, scoreQueryText)
         val cancelScoreQuerySearch: () -> Unit = {
             restoreScoreQuerySearchFocus = false
             scoreQuerySearchExpanded = false
@@ -1131,7 +1129,6 @@ fun MaimaidApp(
             largeTitle = activeDetail != AppDetail.Song,
             smallTitleVisible = if (activeDetail == AppDetail.Song) routeSong == null || songDetailTitleHidden else null,
             titleBarVisible = (!scoreQuerySearching).takeIf { activeDetail == AppDetail.ScoreQuery },
-            contentScrolled = searchScrollState.contentScrolled.takeIf { scoreQuerySearching },
             topBarScrollBehavior = detailScrollBehavior,
             modifier = Modifier.fillMaxSize(),
             navigationIcon = detailNavigationIcon,
@@ -1205,22 +1202,27 @@ fun MaimaidApp(
             Box(
                 modifier = Modifier.fillMaxSize()
                     .then(
-                    if (scoreQuerySearching) {
-                        Modifier.nestedScroll(searchScrollState.nestedScrollConnection)
-                    } else Modifier.nestedScroll(topBarScrollConnection).then(when (activeDetail) {
-                        AppDetail.Recommendations -> Modifier.nestedScroll(recommendationSwitcherScrollConnection)
-                        AppDetail.DanDetail -> Modifier.nestedScroll(danSwitcherScrollConnection)
-                        AppDetail.BestTable -> Modifier.nestedScroll(bestTableSwitcherScrollConnection)
-                        AppDetail.CommunityAliases -> Modifier.nestedScroll(communityAliasSwitcherScrollConnection)
-                        AppDetail.ScoreQuery -> Modifier.nestedScroll(scoreQuerySearchScrollConnection)
-                        else -> Modifier
-                    }),
-                ).then(
-                    when (activeDetail) {
-                        AppDetail.StaticData -> Modifier.padding(paddingValues)
-                        else -> Modifier.background(pageBackground)
-                    },
-                ),
+                        if (scoreQuerySearching) {
+                            Modifier
+                        } else {
+                            Modifier.nestedScroll(topBarScrollConnection).then(
+                                when (activeDetail) {
+                                    AppDetail.Recommendations -> Modifier.nestedScroll(recommendationSwitcherScrollConnection)
+                                    AppDetail.DanDetail -> Modifier.nestedScroll(danSwitcherScrollConnection)
+                                    AppDetail.BestTable -> Modifier.nestedScroll(bestTableSwitcherScrollConnection)
+                                    AppDetail.CommunityAliases -> Modifier.nestedScroll(communityAliasSwitcherScrollConnection)
+                                    AppDetail.ScoreQuery -> Modifier.nestedScroll(scoreQuerySearchScrollConnection)
+                                    else -> Modifier
+                                },
+                            )
+                        },
+                    )
+                    .then(
+                        when (activeDetail) {
+                            AppDetail.StaticData -> Modifier.padding(paddingValues)
+                            else -> Modifier.background(pageBackground)
+                        },
+                    ),
             ) {
                 DetailScreen(
                     detail = activeDetail,
@@ -1482,7 +1484,6 @@ fun MaimaidApp(
                             modifier = Modifier.fillMaxSize(),
                             showTopBar = activeDestination != RootDestination.Scanner,
                             searchExpanded = activeDestination == RootDestination.Catalog && catalogSearchExpanded,
-                            searchQuery = catalogQuery,
                             actions = { rootActions(activeDestination) },
                             bottomContent = { rootBottomContent(activeDestination) },
                             scrollObserver = catalogSearchScrollConnection.takeIf {
@@ -1678,7 +1679,6 @@ private fun RootLayer(
     modifier: Modifier = Modifier,
     showTopBar: Boolean = true,
     searchExpanded: Boolean = false,
-    searchQuery: String = "",
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
     scrollObserver: NestedScrollConnection? = null,
@@ -1688,7 +1688,6 @@ private fun RootLayer(
     val enableBlur = LocalEnableBlur.current
     val enableTopBarProgressiveBlur = LocalEnableTopBarProgressiveBlur.current
     val scrollBehavior = MiuixScrollBehavior()
-    val searchScrollState = rememberSearchScrollState(searchExpanded, searchQuery)
     val backgroundColor = MiuixTheme.colorScheme.surface
     AppPageScaffold(
         title = title,
@@ -1698,7 +1697,6 @@ private fun RootLayer(
         showTopBar = showTopBar,
         largeTitle = showTopBar,
         titleBarVisible = (!searchExpanded).takeIf { destination == RootDestination.Catalog },
-        contentScrolled = searchScrollState.contentScrolled.takeIf { searchExpanded },
         topBarScrollBehavior = scrollBehavior,
         modifier = modifier,
         actions = actions,
@@ -1708,9 +1706,12 @@ private fun RootLayer(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(
-                        if (searchExpanded) Modifier.nestedScroll(searchScrollState.nestedScrollConnection) else Modifier
-                            .nestedScroll(topBarConnection)
-                            .then(scrollObserver?.let(Modifier::nestedScroll) ?: Modifier),
+                        if (searchExpanded) {
+                            Modifier
+                        } else {
+                            Modifier.nestedScroll(topBarConnection)
+                                .then(scrollObserver?.let(Modifier::nestedScroll) ?: Modifier)
+                        },
                     )
                     .background(backgroundColor),
             ) {

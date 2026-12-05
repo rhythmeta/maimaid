@@ -61,6 +61,7 @@ import org.rhythmeta.maimaid.ui.catalog.rememberCatalogPhotoGridState
 import org.rhythmeta.maimaid.ui.catalog.rememberSongCoverNavigation
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
+import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.ZoomableCoverGrid
 import org.rhythmeta.maimaid.ui.components.ZoomableCoverImage
 import org.rhythmeta.maimaid.ui.components.fadingMarquee
@@ -202,6 +203,7 @@ private fun ScoreQueryList(
     contentTopPadding: Dp,
     onOpenSong: (String) -> Unit,
 ) {
+    TrackTopBarContentScroll(listState)
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
