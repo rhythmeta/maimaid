@@ -3,6 +3,7 @@ package org.rhythmeta.maimaid.ui.song
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -54,7 +55,10 @@ sealed interface ChartPreviewUiState {
             get() = options.firstOrNull { it.sheet.sheetKey == selectedSheetKey } ?: options.first()
     }
 
-    data class Failed(val message: String) : ChartPreviewUiState
+    enum class Failure : ChartPreviewUiState {
+        NoChart,
+        LoadFailed,
+    }
 }
 
 /**
@@ -86,6 +90,7 @@ class ChartPreviewViewModel(
      */
     private var songAudioAsset: ChartAssetIndex.File? = null
     private var preparedAudioSha: String? = null
+    private var loadJob: Job? = null
     private var audioPrepareJob: Job? = null
     private var coverArtCache: Pair<String, ByteArray?>? = null
 
@@ -94,30 +99,43 @@ class ChartPreviewViewModel(
     }
 
     fun load() {
-        viewModelScope.launch {
+        if (loadJob?.isActive == true) return
+        loadJob = viewModelScope.launch {
             mutableState.value = ChartPreviewUiState.Loading
             try {
                 val song = container.catalogRepository.songs.first()
                     .firstOrNull { it.songIdentifier == songId }
                 val sheets = container.catalogRepository.observeSheetsForSong(songId).first()
+                    .filter { it.providerSongId > 0 }
+                if (sheets.isEmpty()) {
+                    mutableState.value = ChartPreviewUiState.Failure.NoChart
+                    return@launch
+                }
+
                 val index = container.staticBundleClient.fetchChartAssetIndex()
                 val maidataByEntry = HashMap<Int, String?>()
                 val options = mutableListOf<PreviewChartOption>()
+                var downloadFailure: Exception? = null
 
                 for (sheet in sheets) {
-                    if (sheet.providerSongId <= 0) continue
                     val entry = ChartAssetIdResolver
                         .candidates(sheet.providerSongId, sheet.type)
                         .firstNotNullOfOrNull(index::entryFor)
                         ?: continue
+                    val asset = entry.files.maidata ?: continue
                     val maidata = if (maidataByEntry.containsKey(entry.id)) {
                         maidataByEntry[entry.id]
                     } else {
-                        runCatching {
-                            entry.files.maidata?.let {
-                                container.staticBundleClient.downloadChartAssetText(it)
-                            }
-                        }.getOrNull().also { maidataByEntry[entry.id] = it }
+                        val downloaded = try {
+                            container.staticBundleClient.downloadChartAssetText(asset)
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Exception) {
+                            if (downloadFailure == null) downloadFailure = error
+                            null
+                        }
+                        maidataByEntry[entry.id] = downloaded
+                        downloaded
                     } ?: continue
                     val availableSlots = SimaiParser.availableDifficulties(maidata)
                     // UTAGE sheets carry a marker (e.g. 「協」) instead of a difficulty name and
@@ -131,7 +149,11 @@ class ChartPreviewViewModel(
                     options += PreviewChartOption(sheet, slot, entry, maidata)
                 }
 
-                if (options.isEmpty()) error("No previewable chart for this song")
+                if (options.isEmpty()) {
+                    downloadFailure?.let { throw it }
+                    mutableState.value = ChartPreviewUiState.Failure.NoChart
+                    return@launch
+                }
 
                 // DX and STD reference separate chart entries but the same music. Pick one canonical
                 // audio asset for the song (the base/STD entry where available) so switching chart
@@ -172,10 +194,9 @@ class ChartPreviewViewModel(
                 prepareAudio()
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: Throwable) {
-                mutableState.value = ChartPreviewUiState.Failed(
-                    error.message ?: "Unable to load chart preview",
-                )
+            } catch (error: Exception) {
+                Log.w("ChartPreview", "Unable to load chart preview for $songId", error)
+                mutableState.value = ChartPreviewUiState.Failure.LoadFailed
             }
         }
     }

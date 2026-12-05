@@ -16,6 +16,8 @@
 	<string name="action_open">打开</string>
 	<string name="chart_preview_action">预览谱面</string>
 	<string name="chart_preview_title">谱面预览</string>
+	<string name="chart_preview_no_chart">该歌曲没有可预览的谱面</string>
+	<string name="chart_preview_load_failed">无法加载谱面预览</string>
 	<string name="chart_preview_share">分享谱面</string>
 	<string name="chart_preview_share_chooser">分享谱面</string>
 	<string name="chart_preview_share_zip">分享 .zip</string>

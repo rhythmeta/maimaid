@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -166,29 +165,13 @@ internal fun ChartPreviewScreen(
             ) {
                 CircularProgressIndicator()
             }
-            is ChartPreviewUiState.Failed -> Box(
+            is ChartPreviewUiState.Failure -> ChartPreviewFailureNotice(
+                failure = current,
+                onRetry = viewModel::load,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        text = current.message,
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                    IconButton(onClick = viewModel::load) {
-                        Icon(
-                            Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.chart_preview_retry),
-                        )
-                    }
-                }
-            }
+                    .padding(top = contentTopPadding - 64.dp)
+                    .navigationBarsPadding(),
+            )
             is ChartPreviewUiState.Ready -> ChartPreviewContent(
                 ready = current,
                 coverFile = current.song?.let { song ->
