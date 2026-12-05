@@ -7,13 +7,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items as columnItems
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -37,7 +35,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun CatalogScreen(
+internal fun CatalogScreen(
     songs: List<SongEntity>,
     sheets: List<SheetEntity>,
     scores: List<ScoreEntity>,
@@ -45,6 +43,8 @@ fun CatalogScreen(
     gameVersions: List<GameVersionEntity>,
     coverImageStore: CoverImageStore,
     displayMode: CatalogDisplayMode,
+    catalogScrollState: CatalogScrollState,
+    searchScrollState: CatalogScrollState,
     sortOption: CatalogSortOption,
     sortAscending: Boolean,
     filterSettings: CatalogFilterSettings,
@@ -105,20 +105,15 @@ fun CatalogScreen(
                     .thenByDescending { it },
             )
     }
-    val catalogGridState = rememberCatalogPhotoGridState(CoverGridPage.Catalog)
-    val searchGridState = rememberSaveable(saver = CatalogPhotoGridState.Saver) { CatalogPhotoGridState() }
-    val catalogListState = rememberLazyListState()
-    val searchListState = rememberLazyListState()
-    val gridState = if (searchExpanded) searchGridState else catalogGridState
-    val listState = if (searchExpanded) searchListState else catalogListState
+    val scrollState = if (searchExpanded) searchScrollState else catalogScrollState
     LaunchedEffect(searchExpanded) {
-        if (searchExpanded) searchGridState.zoom = catalogGridState.zoom
+        if (searchExpanded) searchScrollState.grid.zoom = catalogScrollState.grid.zoom
     }
     LaunchedEffect(searchExpanded, appliedQuery) {
         // Searching owns its scroll position; cancelling resumes the untouched browsing state.
         if (searchExpanded) {
-            searchListState.requestScrollToItem(0)
-            searchGridState.requestScrollToItem(0)
+            searchScrollState.list.requestScrollToItem(0)
+            searchScrollState.grid.requestScrollToItem(0)
         }
     }
 
@@ -144,11 +139,12 @@ fun CatalogScreen(
             sheetsBySong = sheetsBySong,
             scoresBySheetKey = scoresBySheetKey,
             coverImageStore = coverImageStore,
-            state = gridState,
+            state = scrollState.grid,
             contentTopPadding = contentTopPadding,
             onOpenSong = onOpenSong,
         )
     } else {
+        val listState = scrollState.list
         TrackTopBarContentScroll(listState)
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(

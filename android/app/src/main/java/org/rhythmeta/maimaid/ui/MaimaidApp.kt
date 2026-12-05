@@ -85,6 +85,7 @@ import org.rhythmeta.maimaid.core.AppContainer
 import org.rhythmeta.maimaid.core.data.SongCollectionExport
 import org.rhythmeta.maimaid.ui.catalog.CatalogScreen
 import org.rhythmeta.maimaid.ui.catalog.CatalogDisplayMode
+import org.rhythmeta.maimaid.ui.catalog.CatalogPhotoGridState
 import org.rhythmeta.maimaid.ui.catalog.CatalogSortTopBarAction
 import org.rhythmeta.maimaid.ui.catalog.CatalogFilterSettings
 import org.rhythmeta.maimaid.ui.catalog.CatalogSearchBar
@@ -92,9 +93,12 @@ import org.rhythmeta.maimaid.core.data.CatalogSortOption
 import org.rhythmeta.maimaid.ui.catalog.CatalogTopBarActions
 import org.rhythmeta.maimaid.ui.catalog.CatalogContainerTransform
 import org.rhythmeta.maimaid.ui.catalog.CatalogCoverTransition
+import org.rhythmeta.maimaid.ui.catalog.CoverGridPage
 import org.rhythmeta.maimaid.ui.catalog.LocalSongNavigationHost
 import org.rhythmeta.maimaid.ui.catalog.SongCoverSource
 import org.rhythmeta.maimaid.ui.catalog.SongNavigationHost
+import org.rhythmeta.maimaid.ui.catalog.rememberCatalogPhotoGridState
+import org.rhythmeta.maimaid.ui.catalog.rememberCatalogScrollState
 import org.rhythmeta.maimaid.ui.best.BestTableNewPage
 import org.rhythmeta.maimaid.ui.best.BestTablePageSwitcher
 import org.rhythmeta.maimaid.ui.best.Best50ExportAction
@@ -266,6 +270,9 @@ fun MaimaidApp(
     var songDetailTitle by remember { mutableStateOf<Pair<String, String>?>(null) }
     var songDetailTitleHidden by rememberSaveable { mutableStateOf(false) }
     var catalogDisplayMode by rememberSaveable { mutableStateOf(CatalogDisplayMode.List) }
+    val catalogScrollState = rememberCatalogScrollState(rememberCatalogPhotoGridState(CoverGridPage.Catalog))
+    val catalogSearchGridState = rememberSaveable(saver = CatalogPhotoGridState.Saver) { CatalogPhotoGridState() }
+    val catalogSearchScrollState = rememberCatalogScrollState(catalogSearchGridState)
     var catalogFilterSettings by remember { mutableStateOf(CatalogFilterSettings()) }
     var catalogQuery by rememberSaveable { mutableStateOf("") }
     var catalogSearchExpanded by rememberSaveable { mutableStateOf(false) }
@@ -812,6 +819,8 @@ fun MaimaidApp(
                 gameVersions = uiState.gameVersions,
                 coverImageStore = container.coverImageStore,
                 displayMode = catalogDisplayMode,
+                catalogScrollState = catalogScrollState,
+                searchScrollState = catalogSearchScrollState,
                 sortOption = catalogSortOption,
                 sortAscending = catalogSortAscending,
                 filterSettings = catalogFilterSettings,
@@ -1328,7 +1337,13 @@ fun MaimaidApp(
                 sortOption = catalogSortOption,
                 sortAscending = catalogSortAscending,
                 filterActive = catalogFilterSettings.hasTransientFilters,
-                onDisplayModeChange = { catalogDisplayMode = it },
+                onDisplayModeChange = { mode ->
+                    if (mode != catalogDisplayMode) {
+                        catalogScrollState.transferTo(mode)
+                        if (catalogSearchExpanded) catalogSearchScrollState.transferTo(mode)
+                        catalogDisplayMode = mode
+                    }
+                },
                 onSortOptionChange = viewModel::setCatalogSortOption,
                 onSortAscendingChange = viewModel::setCatalogSortAscending,
                 onShowFilter = { showCatalogFilter = true },
