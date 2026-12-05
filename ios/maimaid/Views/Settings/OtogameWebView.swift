@@ -2,10 +2,15 @@ import SwiftUI
 import WebKit
 
 struct OtogameWebView: UIViewRepresentable {
+    /// Bumped by the parent to reload the page. Reloading in place keeps the same
+    /// `WKWebView` (and its WebKit processes) instead of rebuilding the subtree.
+    var reloadToken: Int = 0
     let onAuthorizationHeader: @MainActor (String) -> Void
 
+    private static let startURL = URL(string: "https://u.otogame.net/maimai/music")
+
     func makeCoordinator() -> Coordinator {
-        Coordinator(onAuthorizationHeader: onAuthorizationHeader)
+        Coordinator(reloadToken: reloadToken, onAuthorizationHeader: onAuthorizationHeader)
     }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -30,28 +35,44 @@ struct OtogameWebView: UIViewRepresentable {
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.allowsBackForwardNavigationGestures = true
-        webView.scrollView.contentInsetAdjustmentBehavior = .automatic
-        if let url = URL(string: "https://u.otogame.net/maimai/music") {
+        // The page sits below a native header inside a SwiftUI stack. Leaving the
+        // scroll view in charge of safe-area insets makes UIKit re-apply insets on
+        // every web layout pass, which feeds straight back into the hosting view's
+        // layout (and was showing up in main-thread hang reports).
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        if let url = Self.startURL {
             webView.load(URLRequest(url: url))
         }
         return webView
     }
 
-    func updateUIView(_ webView: WKWebView, context: Context) {}
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        guard context.coordinator.reloadToken != reloadToken else { return }
+        context.coordinator.reloadToken = reloadToken
+        guard let url = Self.startURL else { return }
+        webView.load(URLRequest(url: url))
+    }
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
+        // Tear the page down completely: a live page keeps scheduling layout and
+        // JS work in this process after the view is gone.
         webView.stopLoading()
+        webView.navigationDelegate = nil
+        webView.uiDelegate = nil
         webView.configuration.userContentController.removeScriptMessageHandler(
             forName: messageHandlerName,
             contentWorld: .page
         )
+        webView.loadHTMLString("", baseURL: nil)
     }
 
     @MainActor
     final class Coordinator: NSObject, WKScriptMessageHandler {
+        var reloadToken: Int
         private let onAuthorizationHeader: @MainActor (String) -> Void
 
-        init(onAuthorizationHeader: @escaping @MainActor (String) -> Void) {
+        init(reloadToken: Int, onAuthorizationHeader: @escaping @MainActor (String) -> Void) {
+            self.reloadToken = reloadToken
             self.onAuthorizationHeader = onAuthorizationHeader
         }
 

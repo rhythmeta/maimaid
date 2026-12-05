@@ -32,7 +32,6 @@ struct ImportPageHeader: View {
 
 struct ImportProfilePreview: View {
   @Environment(\.modelContext) private var modelContext
-  @Query private var songs: [Song]
 
   let profile: UserProfile?
   @State private var rating = 0
@@ -53,6 +52,14 @@ struct ImportProfilePreview: View {
   private func updateRating() async {
     guard let profile else {
       rating = 0
+      return
+    }
+    // Read the catalog once per appearance instead of keeping an unbounded
+    // `@Query` alive: while a catalog sync writes songs, such a query re-runs
+    // this row (and the whole enclosing List) continuously.
+    let songs = (try? modelContext.fetch(FetchDescriptor<Song>())) ?? []
+    guard !songs.isEmpty else {
+      rating = profile.playerRating
       return
     }
     let scoreMap = await RatingUtils.fetchScoreMap(context: modelContext)

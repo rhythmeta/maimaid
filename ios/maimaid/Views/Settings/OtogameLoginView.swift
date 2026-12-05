@@ -2,7 +2,7 @@ import SwiftUI
 
 struct OtogameLoginView: View {
     let viewModel: OtogameImportViewModel
-    @State private var webViewIdentity = UUID()
+    @State private var reloadToken = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,7 +17,7 @@ struct OtogameLoginView: View {
                 .foregroundStyle(viewModel.hasSession ? .green : .secondary)
                 Spacer()
                 Button("import.otogame.login.reload", systemImage: "arrow.clockwise") {
-                    webViewIdentity = UUID()
+                    reloadToken += 1
                 }
                 .labelStyle(.iconOnly)
             }
@@ -25,8 +25,11 @@ struct OtogameLoginView: View {
 
             Divider()
 
-            OtogameWebView(onAuthorizationHeader: viewModel.captureAuthorizationHeader)
-                .id(webViewIdentity)
+            OtogameWebView(
+                reloadToken: reloadToken,
+                onAuthorizationHeader: viewModel.captureAuthorizationHeader
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("import.otogame.login.title")
         .navigationBarTitleDisplayMode(.inline)
