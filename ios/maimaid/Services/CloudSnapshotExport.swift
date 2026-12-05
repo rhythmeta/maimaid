@@ -92,6 +92,8 @@ extension CloudSnapshotStore {
     let fc: String?
     let fs: String?
     let date: Date
+    /// Cabinet chart play count; nil when the source never reported one.
+    let playCount: Int?
   }
   static func exportScore(_ source: ScoreSource, activeID: UUID, legacy: [String: Sheet]) throws -> RHYScore {
       guard
@@ -110,6 +112,7 @@ extension CloudSnapshotStore {
       value.fc = source.fc ?? ""
       value.fs = source.fs ?? ""
       value.achievedAt = timestamp(source.date)
+      value.playCount = Int32(source.playCount ?? 0)
       return value
     }
 }

@@ -1370,6 +1370,9 @@ enum BackendIncrementalSyncService {
             }
         }
 
+        // The backend snapshot has no cabinet play count, so keep the local
+        // value as a per-profile chart field while the scores are rebuilt.
+        var playCountsByKey: [String: Int] = [:]
         for profileId in profileIds {
             let scoreDescriptor = FetchDescriptor<Score>(
                 predicate: #Predicate<Score> { $0.userProfileId == profileId }
@@ -1379,6 +1382,13 @@ enum BackendIncrementalSyncService {
             )
             let localScores = try context.fetch(scoreDescriptor)
             for score in localScores {
+                if let playCount = score.playCount {
+                    let canonicalId =
+                        score.sheet.map { BackendSyncShared.canonicalScoreSheetId(for: $0) }
+                        ?? score.sheetId
+                    let key = "\(profileId.uuidString)|\(canonicalId)"
+                    playCountsByKey[key] = max(playCountsByKey[key] ?? 0, playCount)
+                }
                 context.delete(score)
             }
             let localRecords = try context.fetch(recordDescriptor)
@@ -1459,14 +1469,16 @@ enum BackendIncrementalSyncService {
         }
 
         for (profileId, sheet, remoteScore) in resolvedScores {
+            let sheetId = BackendSyncShared.canonicalScoreSheetId(for: sheet)
             let score = Score(
-                sheetId: BackendSyncShared.canonicalScoreSheetId(for: sheet),
+                sheetId: sheetId,
                 rate: remoteScore.achievements.value,
                 rank: remoteScore.rank,
                 dxScore: remoteScore.dxScore,
                 fc: remoteScore.fc,
                 fs: remoteScore.fs,
                 achievementDate: remoteScore.achievedAt,
+                playCount: playCountsByKey["\(profileId.uuidString)|\(sheetId)"],
                 userProfileId: profileId
             )
             score.sheet = sheet
@@ -1815,9 +1827,15 @@ enum BackendIncrementalSyncService {
             FetchDescriptor<Score>(predicate: #Predicate<Score> { $0.userProfileId == profileId })
         )
         var localScoreByKey: [String: ImportScoreDraft] = [:]
+        // Cabinet play counts are local-only; the backend snapshot cannot carry
+        // them, so they survive the rebuild.
+        var playCountByKey: [String: Int] = [:]
         for localScore in localScores {
             guard let draft = scoreDraft(from: localScore, scoreSheetMap: scoreSheetMap) else {
                 continue
+            }
+            if let playCount = localScore.playCount {
+                playCountByKey[draft.key] = max(playCountByKey[draft.key] ?? 0, playCount)
             }
             if let existing = localScoreByKey[draft.key] {
                 if isScoreDraftBetter(draft, than: existing) {
@@ -1887,6 +1905,7 @@ enum BackendIncrementalSyncService {
                 fc: draft.fc,
                 fs: draft.fs,
                 achievementDate: draft.achievementDate,
+                playCount: playCountByKey[draft.key],
                 userProfileId: profileId
             )
             score.sheet = draft.sheet

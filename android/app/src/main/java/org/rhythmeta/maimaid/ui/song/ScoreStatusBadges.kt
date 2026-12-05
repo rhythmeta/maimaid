@@ -21,11 +21,12 @@ internal fun ScoreStatusBadges(
     modifier: Modifier = Modifier,
     showStars: Boolean = true,
     compact: Boolean = false,
+    playCount: Int? = null,
 ) {
     val stars = if (showStars) ScoreRules.dxStars(dxScore, maxDxScore) else 0
     val combo = ScoreRules.displayFc(fc)
     val sync = ScoreRules.displayFs(fs)?.let { if (it == "S") "SYNC" else it }
-    if (stars == 0 && combo == null && sync == null) return
+    if (stars == 0 && combo == null && sync == null && playCount == null) return
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -37,6 +38,10 @@ internal fun ScoreStatusBadges(
         }
         sync?.let {
             ScoreTintBadge(it, ScoreStatusColors.sync(fs) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary, compact)
+        }
+        // The cabinet play count is shown only where a source reported one, never as "PC: 0".
+        playCount?.let {
+            ScoreTintBadge(text = "PC: $it", color = ScoreStatusColors.PlayCount, compact = compact)
         }
     }
 }

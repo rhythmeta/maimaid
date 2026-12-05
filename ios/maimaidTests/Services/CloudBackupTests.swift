@@ -12,6 +12,13 @@ struct CloudBackupCodecTests {
     #expect(value.scores.first?.achievement == 100.1234)
     #expect(try CloudBackupCodec.decode(CloudBackupCodec.encode(value)) == value)
   }
+  @Test func roundTripsCabinetPlayCount() throws {
+    var value = try CloudBackupCodec.decode(BackupFixture.compressed)
+    value.scores[0].playCount = 42
+    let decoded = try CloudBackupCodec.decode(CloudBackupCodec.encode(value))
+    #expect(decoded.scores[0].playCount == 42)
+  }
+
   @Test func rejectsTruncationWrongGameAndDanglingProfile() throws {
     #expect(throws: (any Error).self) {
       try CloudBackupCodec.decode(BackupFixture.compressed.dropLast(5))
@@ -48,7 +55,9 @@ struct CloudSnapshotStoreTests {
     let fixture = try CloudBackupCodec.decode(BackupFixture.compressed)
     let profileID = try #require(UUID(uuidString: fixture.profiles[0].id))
     context.insert(UserProfile(id: profileID, name: "Before", server: "jp", isActive: true))
-    context.insert(Score(sheetId: "Test_dx_master", rate: 80, rank: "a", userProfileId: profileID))
+    context.insert(
+      Score(
+        sheetId: "Test_dx_master", rate: 80, rank: "a", playCount: 12, userProfileId: profileID))
     context.insert(SongCollection(name: "Old collection"))
     context.insert(SyncConfig(isAutoUploadEnabled: true))
     try context.save()
@@ -76,6 +85,7 @@ struct CloudSnapshotStoreTests {
     #expect(recovered.settings.first { $0.key == "ios.maimaid.autoUpload" }?.boolValue == true)
     #expect(recovered.profiles[0].name == "Before")
     #expect(recovered.scores[0].achievement == 80)
+    #expect(recovered.scores[0].playCount == 12)
     #expect(recovered.collections.count == 1)
     #expect(defaults.bool(forKey: "songs.sortAscending") == false)
     #expect(FileManager.default.fileExists(atPath: environment.journalURL.path) == false)

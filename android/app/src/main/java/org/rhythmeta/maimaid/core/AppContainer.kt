@@ -68,6 +68,7 @@ class AppContainer(context: Context) {
         MaimaidDatabase.Migration5To6,
         MaimaidDatabase.Migration6To7,
         MaimaidDatabase.Migration7To8,
+        MaimaidDatabase.Migration8To9,
     )
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
         .build()

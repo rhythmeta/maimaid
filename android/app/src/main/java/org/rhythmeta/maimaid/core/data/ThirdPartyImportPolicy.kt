@@ -5,6 +5,7 @@ import java.security.MessageDigest
 import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.json.*
+import org.rhythmeta.maimaid.core.database.ScoreEntity
 
 enum class ScoreImportProvider { DivingFish, Lxns, Sgwcmaid }
 
@@ -15,6 +16,11 @@ data class ImportedScore(
     val levelIndex: Int,
     val input: ScoreInput,
     val playedAt: Long?,
+    /**
+     * Cabinet-only chart play count. Only the SGWCMAID `GetUserMusicApi` path reports it;
+     * the rival quick import and the prober APIs leave it null.
+     */
+    val playCount: Int? = null,
 ) {
     fun recordId(profileId: String): String? {
         val time = playedAt ?: return null
@@ -80,16 +86,23 @@ object ThirdPartyImportPolicy {
                 val dxScore = detail["deluxscoreMax"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
                 if (dxScore < 0) return@mapNotNull null
                 val type = if (songId < 10_000) "standard" else "dx"
+                // The rival quick import omits the play count, so it decodes to null and the
+                // stored value is kept instead of being cleared.
                 ImportedScore(songId, "", type, level,
                     ScoreInput(achievement / 10000.0, dxScore,
                         sgwcmaidFc(detail["comboStatus"]?.jsonPrimitive?.intOrNull),
-                        sgwcmaidFs(detail["syncStatus"]?.jsonPrimitive?.intOrNull)), null)
+                        sgwcmaidFs(detail["syncStatus"]?.jsonPrimitive?.intOrNull)), null,
+                    playCount(detail))
             }
         }
         return ScoreImportPayload(scores, rows.sumOf {
             ((it as? JsonObject)?.get("userMusicDetailList") as? JsonArray)?.size ?: 0
         }, keepUnknownJudgements = keepUnknownJudgements)
     }
+
+    /** The cabinet's per-chart play count. Zero and negative values mean "not reported". */
+    private fun playCount(detail: JsonObject): Int? =
+        detail["playCount"]?.jsonPrimitive?.intOrNull?.takeIf { it > 0 }
 
     private fun sgwcmaidFc(value: Int?): String? = when (value) {
         1 -> "fc"
@@ -114,4 +127,39 @@ object ThirdPartyImportPolicy {
     }
 
 	private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+}
+
+/**
+ * The play count an import may write for the active profile.
+ *
+ * Only the China cabinet reports a per-chart play count, so only a China profile imported
+ * through SGWCMAID writes it. Diving Fish, LXNS, and other servers leave it unknown.
+ */
+internal fun importPlayCount(
+    provider: ScoreImportProvider,
+    profileServer: String?,
+    item: ImportedScore,
+): Int? = item.playCount.takeIf {
+    provider == ScoreImportProvider.Sgwcmaid && profileServer.equals("cn", ignoreCase = true)
+}
+
+/**
+ * The stored score for one imported row.
+ *
+ * SGWCMAID overwrites the local sheet with whatever the game reports, while Diving Fish and
+ * LXNS keep the best of the two values. A null [playCount] means the source did not report
+ * the count, so an existing value is kept instead of being cleared by the rival quick import.
+ */
+internal fun storedImportedScore(
+    profileId: String,
+    sheetKey: String,
+    previous: ScoreEntity?,
+    input: ScoreInput,
+    now: Long,
+    provider: ScoreImportProvider,
+    playCount: Int?,
+): ScoreEntity = if (provider == ScoreImportProvider.Sgwcmaid) {
+    ScoreRules.replaceScore(profileId, sheetKey, previous, input, now, playCount)
+} else {
+    ScoreRules.mergeScore(profileId, sheetKey, previous, input, now)
 }

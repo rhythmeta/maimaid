@@ -27,6 +27,7 @@ struct SgwcmaidImportTests {
     #expect(score.fc == "app")
     #expect(score.fs == "sync")
     #expect(score.playedAt == nil)
+    #expect(score.playCount == 2)
     #expect(score.difficulty == "master")
   }
 
@@ -140,6 +141,74 @@ struct SgwcmaidImportTests {
     #expect(result.updatedCount == 0)
     #expect(result.skippedCount == 1)
     #expect(try context.fetchCount(FetchDescriptor<Score>()) == 0)
+  }
+
+  @Test func quickImportDecodesWithoutPlayCount() throws {
+    let data = Data(
+      #"""
+      [{"userMusicDetailList":[{"musicId":10123,"level":3,"achievement":990000,
+        "deluxscoreMax":200}]}]
+      """#.utf8)
+    let payload = try ScoreImportPayload.decode(
+      data, provider: .sgwcmaid, keepUnknownJudgements: true)
+    #expect(payload.scores.first?.playCount == nil)
+  }
+
+  @Test func writesPlayCountForChinaProfilesAndKeepsItOnQuickImport() throws {
+    let container = try makeContainer()
+    let context = container.mainContext
+    let profile = UserProfile(name: "CN", server: "cn", isActive: true)
+    context.insert(profile)
+    let sheet = Sheet(
+      songIdentifier: "Test", type: "dx", difficulty: "master", level: "13", total: 100,
+      songId: 10123)
+    context.insert(sheet)
+    try context.save()
+
+    let cabinet = try ScoreImportPayload.decode(
+      Data(
+        #"""
+        [{"userMusicDetailList":[{"musicId":10123,"level":3,"playCount":7,
+          "achievement":990000,"comboStatus":1,"syncStatus":1,"deluxscoreMax":200}]}]
+        """#.utf8), provider: .sgwcmaid)
+    _ = try LocalScoreImportService.apply(
+      cabinet, provider: .sgwcmaid, profileID: profile.id, context: context)
+    #expect(ScoreService.shared.score(for: sheet, context: context)?.playCount == 7)
+
+    // The rival quick import reports no play count; the stored value survives.
+    let quick = try ScoreImportPayload.decode(
+      Data(
+        #"""
+        [{"userMusicDetailList":[{"musicId":10123,"level":3,"achievement":990000,
+          "deluxscoreMax":200}]}]
+        """#.utf8), provider: .sgwcmaid, keepUnknownJudgements: true)
+    _ = try LocalScoreImportService.apply(
+      quick, provider: .sgwcmaid, profileID: profile.id, context: context)
+    let saved = try #require(ScoreService.shared.score(for: sheet, context: context))
+    #expect(saved.playCount == 7)
+    #expect(saved.fc == "fc")
+  }
+
+  @Test func doesNotWritePlayCountForOtherServers() throws {
+    let container = try makeContainer()
+    let context = container.mainContext
+    let profile = UserProfile(name: "JP", server: "jp", isActive: true)
+    context.insert(profile)
+    let sheet = Sheet(
+      songIdentifier: "Test", type: "dx", difficulty: "master", level: "13", total: 100,
+      songId: 10123)
+    context.insert(sheet)
+    try context.save()
+
+    let payload = try ScoreImportPayload.decode(
+      Data(
+        #"""
+        [{"userMusicDetailList":[{"musicId":10123,"level":3,"playCount":7,
+          "achievement":990000,"deluxscoreMax":200}]}]
+        """#.utf8), provider: .sgwcmaid)
+    _ = try LocalScoreImportService.apply(
+      payload, provider: .sgwcmaid, profileID: profile.id, context: context)
+    #expect(ScoreService.shared.score(for: sheet, context: context)?.playCount == nil)
   }
 
   @Test func protectsAndRestoresRequestBody() throws {

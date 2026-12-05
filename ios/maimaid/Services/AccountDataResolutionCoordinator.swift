@@ -400,10 +400,16 @@ private extension AccountDataResolutionCoordinator {
         let localScores = (try? context.fetch(localDescriptor)) ?? []
 
         var scoreByKey: [String: ScoreDraft] = [:]
+        // The cabinet play count is a local-only value (the backend snapshot has
+        // no field for it), so carry it over when the scores are rebuilt.
+        var playCountByKey: [String: Int] = [:]
 
         for localScore in localScores {
             guard let draft = scoreDraft(from: localScore, scoreSheetMap: scoreSheetMap) else {
                 continue
+            }
+            if let playCount = localScore.playCount {
+                playCountByKey[draft.key] = max(playCountByKey[draft.key] ?? 0, playCount)
             }
             if let existing = scoreByKey[draft.key] {
                 if isScoreDraft(draft, betterThan: existing) {
@@ -440,6 +446,7 @@ private extension AccountDataResolutionCoordinator {
                 fc: draft.fc,
                 fs: draft.fs,
                 achievementDate: draft.achievementDate,
+                playCount: playCountByKey[draft.key],
                 userProfileId: profileId
             )
             score.sheet = draft.sheet

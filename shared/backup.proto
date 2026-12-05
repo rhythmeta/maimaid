@@ -56,6 +56,8 @@ message Score {
   int32 score = 9;
   string clear = 10;
   string song_id = 11;
+  // China-cabinet chart play count. Zero means the source never reported one.
+  int32 play_count = 12;
 }
 message PlayRecord {
   string id = 1;

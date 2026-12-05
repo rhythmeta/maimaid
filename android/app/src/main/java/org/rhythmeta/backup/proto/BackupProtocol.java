@@ -4060,6 +4060,16 @@ public final class BackupProtocol {
      */
     com.google.protobuf.ByteString
         getSongIdBytes();
+
+    /**
+     * <pre>
+     * China-cabinet chart play count. Zero means the source never reported one.
+     * </pre>
+     *
+     * <code>int32 play_count = 12;</code>
+     * @return The playCount.
+     */
+    int getPlayCount();
   }
   /**
    * Protobuf type {@code rhythmeta.backup.v1.Score}
@@ -4509,6 +4519,44 @@ public final class BackupProtocol {
       checkByteStringIsUtf8(value);
       songId_ = value.toStringUtf8();
 
+    }
+
+    public static final int PLAY_COUNT_FIELD_NUMBER = 12;
+    private int playCount_;
+    /**
+     * <pre>
+     * China-cabinet chart play count. Zero means the source never reported one.
+     * </pre>
+     *
+     * <code>int32 play_count = 12;</code>
+     * @return The playCount.
+     */
+    @java.lang.Override
+    public int getPlayCount() {
+      return playCount_;
+    }
+    /**
+     * <pre>
+     * China-cabinet chart play count. Zero means the source never reported one.
+     * </pre>
+     *
+     * <code>int32 play_count = 12;</code>
+     * @param value The playCount to set.
+     */
+    private void setPlayCount(int value) {
+
+      playCount_ = value;
+    }
+    /**
+     * <pre>
+     * China-cabinet chart play count. Zero means the source never reported one.
+     * </pre>
+     *
+     * <code>int32 play_count = 12;</code>
+     */
+    private void clearPlayCount() {
+
+      playCount_ = 0;
     }
 
     public static org.rhythmeta.backup.proto.BackupProtocol.Score parseFrom(
@@ -5063,6 +5111,46 @@ public final class BackupProtocol {
         return this;
       }
 
+      /**
+       * <pre>
+       * China-cabinet chart play count. Zero means the source never reported one.
+       * </pre>
+       *
+       * <code>int32 play_count = 12;</code>
+       * @return The playCount.
+       */
+      @java.lang.Override
+      public int getPlayCount() {
+        return instance.getPlayCount();
+      }
+      /**
+       * <pre>
+       * China-cabinet chart play count. Zero means the source never reported one.
+       * </pre>
+       *
+       * <code>int32 play_count = 12;</code>
+       * @param value The playCount to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPlayCount(int value) {
+        copyOnWrite();
+        instance.setPlayCount(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * China-cabinet chart play count. Zero means the source never reported one.
+       * </pre>
+       *
+       * <code>int32 play_count = 12;</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearPlayCount() {
+        copyOnWrite();
+        instance.clearPlayCount();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:rhythmeta.backup.v1.Score)
     }
     @java.lang.Override
@@ -5090,11 +5178,12 @@ public final class BackupProtocol {
               "score_",
               "clear_",
               "songId_",
+              "playCount_",
             };
             java.lang.String info =
-                "\u0000\u000b\u0000\u0000\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-                "\u0003\u0000\u0004\u0208\u0005\u0004\u0006\u0208\u0007\u0208\b\u0002\t\u0004\n\u0208" +
-                "\u000b\u0208";
+                "\u0000\f\u0000\u0000\u0001\f\f\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u0000" +
+                "\u0004\u0208\u0005\u0004\u0006\u0208\u0007\u0208\b\u0002\t\u0004\n\u0208\u000b\u0208" +
+                "\f\u0004";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         case GET_DEFAULT_INSTANCE: {

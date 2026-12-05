@@ -147,13 +147,19 @@ object ScoreRules {
         )
     }
 
-    /** Replaces the stored score with the incoming values verbatim (forced import). */
+    /**
+     * Replaces the stored score with the incoming values verbatim (forced import).
+     *
+     * [playCount] is written only when the snapshot actually reports it: a null means the
+     * source could not see the count, so the stored value is kept instead of being cleared.
+     */
     fun replaceScore(
         profileId: String,
         sheetKey: String,
         existing: ScoreEntity?,
         input: ScoreInput,
         now: Long,
+        playCount: Int? = null,
     ): ScoreEntity = ScoreEntity(
         profileId = profileId,
         sheetKey = sheetKey,
@@ -163,6 +169,7 @@ object ScoreRules {
         fc = canonicalFc(input.fc),
         fs = canonicalFs(input.fs),
         achievedAt = existing?.achievedAt ?: now,
+        playCount = playCount ?: existing?.playCount,
     )
 
     fun bestHistoryRecord(records: List<PlayRecordEntity>): PlayRecordEntity? =

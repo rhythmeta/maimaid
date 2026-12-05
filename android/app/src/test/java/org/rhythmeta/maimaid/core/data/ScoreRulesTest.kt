@@ -85,6 +85,39 @@ class ScoreRulesTest {
     }
 
     @Test
+    fun `merging best values keeps the stored cabinet play count`() {
+        val existing = ScoreEntity("profile", "sheet", 98.0, "S+", 500, null, null, 100L, playCount = 7)
+        val merged = ScoreRules.mergeScore("profile", "sheet", existing, ScoreInput(99.0), 200L)
+        assertEquals(7, merged.playCount)
+        assertNull(ScoreRules.mergeScore("profile", "sheet", null, ScoreInput(99.0), 200L).playCount)
+    }
+
+    @Test
+    fun `forced imports only replace the play count when the source reports one`() {
+        val existing = ScoreEntity(
+            profileId = "profile",
+            sheetKey = "sheet",
+            achievement = 98.0,
+            rank = "S+",
+            dxScore = 700,
+            fc = "ap",
+            fs = "fsdp",
+            achievedAt = 100L,
+            playCount = 7,
+        )
+
+        // A rival quick import cannot see the count, so the stored value survives.
+        val kept = ScoreRules.replaceScore("profile", "sheet", existing, ScoreInput(97.0), 200L)
+        assertEquals(7, kept.playCount)
+
+        val written = ScoreRules.replaceScore(
+            "profile", "sheet", existing, ScoreInput(97.0), 200L, playCount = 3,
+        )
+        assertEquals(3, written.playCount)
+        assertNull(ScoreRules.replaceScore("profile", "sheet", null, ScoreInput(97.0), 200L).playCount)
+    }
+
+    @Test
     fun mergesAchievementDxAndStatusUsingTheirIndependentBestValues() {
         val existing = ScoreEntity(
             profileId = "profile",

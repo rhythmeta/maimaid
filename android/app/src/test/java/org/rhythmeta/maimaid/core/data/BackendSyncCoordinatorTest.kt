@@ -3,6 +3,7 @@ package org.rhythmeta.maimaid.core.data
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.rhythmeta.maimaid.core.database.PlayRecordEntity
+import org.rhythmeta.maimaid.core.database.ScoreEntity
 import org.rhythmeta.maimaid.core.database.UserProfileEntity
 
 class BackendSyncCoordinatorTest {
@@ -27,6 +28,20 @@ class BackendSyncCoordinatorTest {
         assertEquals(legacy, legacyDivingFishPlayRecords(legacy + realRecords))
     }
 
+    @Test
+    fun cabinetPlayCountsAreCarriedByProfileAndChart() {
+        val scores = listOf(
+            score("profile", "sheet-a", playCount = 7),
+            score("profile", "sheet-b", playCount = null),
+            score("other", "sheet-a", playCount = 3),
+        )
+
+        assertEquals(
+            mapOf(("profile" to "sheet-a") to 7, ("other" to "sheet-a") to 3),
+            playCountsByProfileAndSheet(scores),
+        )
+    }
+
     private fun profile(id: String) = UserProfileEntity(
         id = id,
         name = "Player",
@@ -45,5 +60,17 @@ class BackendSyncCoordinatorTest {
         fc = null,
         fs = null,
         playedAt = playedAt,
+    )
+
+    private fun score(profileId: String, sheetKey: String, playCount: Int?) = ScoreEntity(
+        profileId = profileId,
+        sheetKey = sheetKey,
+        achievement = 99.0,
+        rank = "ss",
+        dxScore = 100,
+        fc = null,
+        fs = null,
+        achievedAt = 1,
+        playCount = playCount,
     )
 }

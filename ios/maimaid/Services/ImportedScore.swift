@@ -11,6 +11,9 @@ struct ImportedScore: Sendable {
   let fc: String?
   let fs: String?
   let playedAt: Date?
+  /// Cabinet-only chart play count. Only the SGWCMAID `GetUserMusicApi` path
+  /// reports it; the rival quick import and the prober APIs stay nil.
+  let playCount: Int?
 
   var difficulty: String? {
     let values = ["basic", "advanced", "expert", "master", "remaster"]

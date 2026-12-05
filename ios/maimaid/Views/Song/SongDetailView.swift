@@ -1160,7 +1160,7 @@ struct SheetCardView: View {
                                 .minimumScaleFactor(0.75)
                             SongDetailScoreBadges(
                                 dxScore: score.dxScore, maxDxScore: (sheet.total ?? 0) * 3,
-                                fc: score.fc, fs: score.fs
+                                fc: score.fc, fs: score.fs, playCount: score.playCount
                             )
                         }
                     }
@@ -1393,7 +1393,7 @@ struct SheetCardView: View {
                     .minimumScaleFactor(0.75)
                     SongDetailScoreBadges(
                         dxScore: score.dxScore, maxDxScore: maxDxScore,
-                        fc: score.fc, fs: score.fs
+                        fc: score.fc, fs: score.fs, playCount: score.playCount
                     )
                 }
 

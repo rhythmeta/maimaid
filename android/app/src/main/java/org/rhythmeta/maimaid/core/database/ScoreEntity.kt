@@ -35,4 +35,6 @@ data class ScoreEntity(
     val fc: String?,
     val fs: String?,
     val achievedAt: Long,
+    /** China-cabinet chart play count. Null means no source ever reported one. */
+    val playCount: Int? = null,
 )

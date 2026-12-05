@@ -76,6 +76,19 @@ internal fun legacyDivingFishPlayRecords(
     return records.filter { it.playedAt in legacyTimestamps }
 }
 
+/**
+ * Cabinet play counts keyed by profile and chart. The backend snapshot has no field for
+ * them, so the local values are carried over while the scores are rebuilt from the cloud.
+ */
+internal fun playCountsByProfileAndSheet(scores: Collection<ScoreEntity>): Map<Pair<String, String>, Int> =
+    buildMap {
+        scores.forEach { score ->
+            val playCount = score.playCount ?: return@forEach
+            val key = score.profileId to score.sheetKey
+            put(key, maxOf(get(key) ?: 0, playCount))
+        }
+    }
+
 class BackendSyncCoordinator(
     private val database: MaimaidDatabase,
     private val profileRepository: ProfileRepository,
@@ -253,8 +266,20 @@ class BackendSyncCoordinator(
             }
             BackendAccountResolution.UseCloud -> {
                 val remoteSnapshot = fetchFullSnapshot()
+                // Reading the local scores before the wipe keeps the cabinet play counts of
+                // any profile that survives the replacement; cloud-only profiles stay null.
+                val localPlayCounts = playCountsByProfileAndSheet(
+                    database.profileDao().profiles().flatMap { profile ->
+                        database.scoreDao().scores(profile.id)
+                    },
+                )
                 clearLocalUserData(createDefault = false)
-                applySnapshot(remoteSnapshot.snapshot, replace = true, preserveLocalProfileIds = emptySet())
+                applySnapshot(
+                    remoteSnapshot.snapshot,
+                    replace = true,
+                    preserveLocalProfileIds = emptySet(),
+                    localPlayCounts = localPlayCounts,
+                )
                 syncStateStore.update { current ->
                     current.copy(
                         lastRevision = remoteSnapshot.latestRevision,
@@ -500,6 +525,7 @@ class BackendSyncCoordinator(
         replace: Boolean,
         preserveLocalProfileIds: Set<String>,
         removeLocalProfilesAbsentFromCloud: Boolean = false,
+        localPlayCounts: Map<Pair<String, String>, Int> = emptyMap(),
     ) {
         val oldAvatarPaths = mutableListOf<String>()
         val removedProfiles = mutableListOf<UserProfileEntity>()
@@ -507,6 +533,13 @@ class BackendSyncCoordinator(
             val profileDao = database.profileDao()
             val scoreDao = database.scoreDao()
             val localProfiles = profileDao.profiles().associateBy(UserProfileEntity::id)
+            // The backend snapshot has no cabinet play count, so read the local values before
+            // any profile delete cascades the scores away and carry them into the rebuild.
+            val carriedPlayCounts: Map<Pair<String, String>, Int> = when {
+                !replace -> emptyMap()
+                localPlayCounts.isNotEmpty() -> localPlayCounts
+                else -> playCountsByProfileAndSheet(localProfiles.keys.flatMap { scoreDao.scores(it) })
+            }
             if (replace) profileDao.deleteAll()
             if (removeLocalProfilesAbsentFromCloud) {
                 val cloudProfileIds = snapshot.profiles.mapTo(mutableSetOf(), BackendRemoteProfile::id)
@@ -559,7 +592,11 @@ class BackendSyncCoordinator(
                     fs = ScoreRules.canonicalFs(remote.fs),
                     achievedAt = parseTime(remote.achievedAt),
                 )
-                val merged = if (replace) incoming else mergeScores(scoreDao.score(remote.profileId, sheetKey), incoming)
+                val merged = if (replace) {
+                    incoming.copy(playCount = carriedPlayCounts[remote.profileId to sheetKey])
+                } else {
+                    mergeScores(scoreDao.score(remote.profileId, sheetKey), incoming)
+                }
                 scoreDao.upsertScore(merged)
             }
 
@@ -629,6 +666,9 @@ class BackendSyncCoordinator(
             if (profileDao.profiles().none { it.id == profileId }) return@withTransaction
             val sheetMap = buildSheetMap(database.catalogDao().sheets())
             val localScores = scoreDao.scores(profileId).associateBy(ScoreEntity::sheetKey)
+            // Cabinet play counts are local-only and the backend snapshot cannot carry them,
+            // so the stored values survive the rebuild regardless of the chosen resolution.
+            val localPlayCounts = playCountsByProfileAndSheet(localScores.values)
             val remoteScores = snapshot.scores.mapNotNull { remote ->
                 val sheetKey = remote.sheet?.let { resolveSheetKey(it, sheetMap) } ?: return@mapNotNull null
                 sheetKey to remote.toScoreEntity(sheetKey)
@@ -648,7 +688,11 @@ class BackendSyncCoordinator(
                 }
             }
             scoreDao.deleteScores(profileId)
-            resolvedScores.values.forEach { scoreDao.upsertScore(it) }
+            resolvedScores.forEach { (sheetKey, score) ->
+                scoreDao.upsertScore(
+                    score.copy(playCount = score.playCount ?: localPlayCounts[profileId to sheetKey]),
+                )
+            }
 
             val localRecords = scoreDao.playRecords(profileId).associateBy(::recordFingerprint)
             val remoteRecords = snapshot.records.mapNotNull { remote ->

@@ -1901,7 +1901,7 @@ private fun SheetScorePreview(score: ScoreEntity, maxDxScore: Int) {
             fontWeight = FontWeight.Bold,
             maxLines = 1,
         )
-        ScoreStatusBadges(score.dxScore, maxDxScore, score.fc, score.fs)
+        ScoreStatusBadges(score.dxScore, maxDxScore, score.fc, score.fs, playCount = score.playCount)
     }
 }
 
@@ -2089,6 +2089,7 @@ private fun BestScoreRow(score: ScoreEntity?, sheet: SheetEntity) {
             ScoreStatusBadges(
                 score.dxScore, maxDxScore, score.fc, score.fs,
                 modifier = Modifier.padding(top = 3.dp),
+                playCount = score.playCount,
             )
         }
         if (score.dxScore > 0) {

@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.*
 import org.junit.Test
+import org.rhythmeta.maimaid.core.database.ScoreEntity
 import org.rhythmeta.maimaid.core.database.SheetEntity
 import org.rhythmeta.maimaid.core.database.SongEntity
 
@@ -21,6 +22,75 @@ class ThirdPartyImportPolicyTest {
         assertEquals(100.0739, payload.scores.single().input.achievement, 0.000001)
         assertEquals("app", payload.scores.single().input.fc)
         assertEquals("sync", payload.scores.single().input.fs)
+        assertEquals(2, payload.scores.single().playCount)
+    }
+
+    @Test
+    fun `cabinet play count is decoded only when the row reports a positive value`() {
+        val payload = ThirdPartyImportPolicy.decode(Json.parseToJsonElement("""
+            [{"userMusicDetailList":[
+              {"musicId":10123,"level":3,"playCount":0,"achievement":990000,"deluxscoreMax":100},
+              {"musicId":123,"level":3,"achievement":980000,"deluxscoreMax":100},
+              {"musicId":10124,"level":3,"playCount":4,"achievement":970000,"deluxscoreMax":100}]}]
+        """), ScoreImportProvider.Sgwcmaid)
+        assertEquals(listOf(null, null, 4), payload.scores.map { it.playCount })
+    }
+
+    @Test
+    fun `only a China SGWCMAID import may write the cabinet play count`() {
+        val payload = ThirdPartyImportPolicy.decode(Json.parseToJsonElement("""
+            [{"userMusicDetailList":[{"musicId":10123,"level":3,"playCount":7,"achievement":990000,"deluxscoreMax":100}]}]
+        """), ScoreImportProvider.Sgwcmaid)
+        val score = payload.scores.single()
+        assertEquals(7, importPlayCount(ScoreImportProvider.Sgwcmaid, "cn", score))
+        assertEquals(7, importPlayCount(ScoreImportProvider.Sgwcmaid, "CN", score))
+        assertNull(importPlayCount(ScoreImportProvider.Sgwcmaid, "jp", score))
+        assertNull(importPlayCount(ScoreImportProvider.Sgwcmaid, "intl", score))
+        assertNull(importPlayCount(ScoreImportProvider.Sgwcmaid, null, score))
+        // The prober providers never report the count, even for a China profile.
+        assertNull(importPlayCount(ScoreImportProvider.DivingFish, "cn", score))
+        assertNull(importPlayCount(ScoreImportProvider.Lxns, "cn", score))
+    }
+
+    @Test
+    fun `a China cabinet import writes the stored play count`() {
+        val payload = ThirdPartyImportPolicy.decode(Json.parseToJsonElement("""
+            [{"userMusicDetailList":[{"musicId":10123,"level":3,"playCount":7,"achievement":990000,"deluxscoreMax":100}]}]
+        """), ScoreImportProvider.Sgwcmaid)
+        val item = payload.scores.single()
+        val stored = storedImportedScore(
+            "one", "chart", null, item.input, 1, ScoreImportProvider.Sgwcmaid,
+            importPlayCount(ScoreImportProvider.Sgwcmaid, "cn", item),
+        )
+        assertEquals(7, stored.playCount)
+    }
+
+    @Test
+    fun `the rival quick import keeps the stored play count`() {
+        val stored = ScoreEntity("one", "chart", 99.0, "SS", 200, null, null, 1, playCount = 7)
+        val quick = ThirdPartyImportPolicy.decodeSgwcmaid(Json.parseToJsonElement("""
+            [{"userMusicDetailList":[{"musicId":10123,"level":3,"achievement":990000,"deluxscoreMax":200}]}]
+        """), keepUnknownJudgements = true)
+        val item = quick.scores.single()
+        assertNull(item.playCount)
+        val replaced = storedImportedScore(
+            "one", "chart", stored, item.input, 2, ScoreImportProvider.Sgwcmaid,
+            importPlayCount(ScoreImportProvider.Sgwcmaid, "cn", item),
+        )
+        assertEquals(7, replaced.playCount)
+    }
+
+    @Test
+    fun `a non-China profile never stores the cabinet play count`() {
+        val payload = ThirdPartyImportPolicy.decode(Json.parseToJsonElement("""
+            [{"userMusicDetailList":[{"musicId":10123,"level":3,"playCount":7,"achievement":990000,"deluxscoreMax":100}]}]
+        """), ScoreImportProvider.Sgwcmaid)
+        val item = payload.scores.single()
+        val stored = storedImportedScore(
+            "one", "chart", null, item.input, 1, ScoreImportProvider.Sgwcmaid,
+            importPlayCount(ScoreImportProvider.Sgwcmaid, "jp", item),
+        )
+        assertNull(stored.playCount)
     }
 
     @Test

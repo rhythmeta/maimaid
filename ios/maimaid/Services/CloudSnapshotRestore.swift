@@ -65,6 +65,7 @@ extension CloudSnapshotStore {
         sheetId: BackendSyncShared.canonicalScoreSheetId(for: sheet), rate: result.achievement,
         rank: result.rank, dxScore: Int(result.dxScore), fc: result.fc.isEmpty ? nil : result.fc,
         fs: result.fs.isEmpty ? nil : result.fs, achievementDate: date(result.achievedAt),
+        playCount: result.playCount > 0 ? Int(result.playCount) : nil,
         userProfileId: profile)
       score.sheet = sheet
       context.insert(score)

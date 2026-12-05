@@ -197,6 +197,9 @@ nonisolated struct RHYScore: Sendable {
 
   var songID: String = String()
 
+  /// China-cabinet chart play count. Zero means the source never reported one.
+  var playCount: Int32 = 0
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   init() {}
@@ -576,7 +579,7 @@ nonisolated extension RHYProfile: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 nonisolated extension RHYScore: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".Score"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}profile_id\0\u{3}chart_key\0\u{1}achievement\0\u{1}rank\0\u{3}dx_score\0\u{1}fc\0\u{1}fs\0\u{3}achieved_at\0\u{1}score\0\u{1}clear\0\u{3}song_id\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}profile_id\0\u{3}chart_key\0\u{1}achievement\0\u{1}rank\0\u{3}dx_score\0\u{1}fc\0\u{1}fs\0\u{3}achieved_at\0\u{1}score\0\u{1}clear\0\u{3}song_id\0\u{3}play_count\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -595,6 +598,7 @@ nonisolated extension RHYScore: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       case 9: try { try decoder.decodeSingularInt32Field(value: &self.score) }()
       case 10: try { try decoder.decodeSingularStringField(value: &self.clear) }()
       case 11: try { try decoder.decodeSingularStringField(value: &self.songID) }()
+      case 12: try { try decoder.decodeSingularInt32Field(value: &self.playCount) }()
       default: break
       }
     }
@@ -634,6 +638,9 @@ nonisolated extension RHYScore: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     if !self.songID.isEmpty {
       try visitor.visitSingularStringField(value: self.songID, fieldNumber: 11)
     }
+    if self.playCount != 0 {
+      try visitor.visitSingularInt32Field(value: self.playCount, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -649,6 +656,7 @@ nonisolated extension RHYScore: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     if lhs.score != rhs.score {return false}
     if lhs.clear != rhs.clear {return false}
     if lhs.songID != rhs.songID {return false}
+    if lhs.playCount != rhs.playCount {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

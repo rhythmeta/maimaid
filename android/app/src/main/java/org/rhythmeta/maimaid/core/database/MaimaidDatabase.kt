@@ -21,7 +21,7 @@ import java.util.UUID
         SongCollectionEntity::class,
         SongCollectionItemEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 @TypeConverters(DatabaseConverters::class)
@@ -33,6 +33,14 @@ abstract class MaimaidDatabase : RoomDatabase() {
     abstract fun songCollectionDao(): SongCollectionDao
 
     companion object {
+        val Migration8To9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // The China cabinet reports a per-chart play count. Existing rows have no
+                // value, and the column stays nullable so "unknown" is not stored as zero.
+                db.execSQL("ALTER TABLE `scores` ADD COLUMN `playCount` INTEGER")
+            }
+        }
+
         val Migration7To8 = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // Otogame imports previously stored the full SHA-256 digest. Use the

@@ -147,8 +147,8 @@ class CloudBackupService(
 	                )
                 bindingBlobs[id]?.let { builder.setSgwcmaidBinding(ByteString.copyFrom(it)) }
                 output.addProfiles(builder)
-                database.scoreDao().scores(id).forEach { output.addScores(result(it)) }
-                database.scoreDao().playRecords(id).forEach { row -> output.addPlayRecords(Proto.PlayRecord.newBuilder().setId(row.id).setResult(result(ScoreEntity(row.profileId,row.sheetKey,row.achievement,row.rank,row.dxScore,row.fc,row.fs,row.playedAt)))) }
+                database.scoreDao().scores(id).forEach { output.addScores(backupScore(it)) }
+                database.scoreDao().playRecords(id).forEach { row -> output.addPlayRecords(Proto.PlayRecord.newBuilder().setId(row.id).setResult(backupScore(ScoreEntity(row.profileId,row.sheetKey,row.achievement,row.rank,row.dxScore,row.fc,row.fs,row.playedAt)))) }
             }
             val collections = database.songCollectionDao().collectionsIncludingDeleted().filter { it.deletedAt == null }
             val ids = collections.map { it.id }.toSet()
@@ -163,9 +163,6 @@ class CloudBackupService(
         if (foreignSettings.exists()) snapshot.addAllSettings(Proto.Snapshot.parseFrom(foreignSettings.readBytes()).settingsList)
         return snapshot.build().also(BackupCodec::validate)
     }
-
-    private fun result(row: ScoreEntity): Proto.Score = Proto.Score.newBuilder().setProfileId(row.profileId).setChartKey(row.sheetKey)
-        .setAchievement(row.achievement).setRank(row.rank).setDxScore(row.dxScore).setFc(row.fc.orEmpty()).setFs(row.fs.orEmpty()).setAchievedAt(row.achievedAt).build()
 
     private suspend fun validateCatalog(snapshot: Proto.Snapshot) {
         val charts = database.catalogDao().sheets().map { it.sheetKey }.toSet()
@@ -187,7 +184,7 @@ class CloudBackupService(
                 database.songCollectionDao().deleteAllItems(); database.songCollectionDao().deleteAllCollections()
                 database.profileDao().deleteAll()
                 profiles.forEach { database.profileDao().upsert(it) }
-                snapshot.scoresList.forEach { database.scoreDao().upsertScore(entity(it)) }
+                snapshot.scoresList.forEach { database.scoreDao().upsertScore(scoreEntity(it)) }
                 snapshot.playRecordsList.forEach { val r = it.result; database.scoreDao().upsertPlayRecord(PlayRecordEntity(it.id,r.profileId,r.chartKey,r.achievement,r.rank,r.dxScore,r.fc.ifEmpty { null },r.fs.ifEmpty { null },r.achievedAt)) }
                 snapshot.collectionsList.forEach { database.songCollectionDao().upsertCollection(SongCollectionEntity(it.id,it.name,it.sortIndex,it.createdAt,it.updatedAt)) }
                 snapshot.collectionItemsList.forEach { database.songCollectionDao().upsertItem(SongCollectionItemEntity(it.id,it.collectionId,it.songId,it.chartType,it.difficulty,it.position,it.createdAt,it.updatedAt)) }
@@ -213,9 +210,31 @@ class CloudBackupService(
             withContext(Dispatchers.IO) { foreignSettings.outputStream().use { it.write(foreign.toByteArray()); it.fd.sync() } }
         } catch (error: Exception) { newAvatars.forEach(avatars::deleteStored); throw error }
     }
-    private fun entity(row: Proto.Score) = ScoreEntity(row.profileId,row.chartKey,row.achievement,row.rank,row.dxScore,row.fc.ifEmpty { null },row.fs.ifEmpty { null },row.achievedAt)
     private fun secureConnection(url: String): HttpURLConnection {
         require(URL(url).protocol == "https")
         return (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 15000; readTimeout = 120000; instanceFollowRedirects = false; setRequestProperty("Accept-Encoding", "identity") }
     }
 }
+
+/**
+ * A stored score as the manual backup carries it, including the China-cabinet play count.
+ * The proto has no presence for the count, so an unknown value is written as zero (absent).
+ */
+internal fun backupScore(score: ScoreEntity): Proto.Score = Proto.Score.newBuilder()
+    .setProfileId(score.profileId).setChartKey(score.sheetKey).setAchievement(score.achievement)
+    .setRank(score.rank).setDxScore(score.dxScore).setFc(score.fc.orEmpty())
+    .setFs(score.fs.orEmpty()).setAchievedAt(score.achievedAt).setPlayCount(score.playCount ?: 0)
+    .build()
+
+/** The stored score for one backup row. A missing play count stays null instead of zero. */
+internal fun scoreEntity(row: Proto.Score) = ScoreEntity(
+    row.profileId,
+    row.chartKey,
+    row.achievement,
+    row.rank,
+    row.dxScore,
+    row.fc.ifEmpty { null },
+    row.fs.ifEmpty { null },
+    row.achievedAt,
+    row.playCount.takeIf { it > 0 },
+)

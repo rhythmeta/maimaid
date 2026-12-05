@@ -171,13 +171,12 @@ class ThirdPartyImportService(
                     fc = item.input.fc ?: previous?.fc,
                     fs = item.input.fs ?: previous?.fs,
                 ) else item.input
-                // music.json imports overwrite the local sheet with whatever the game reports,
-                // instead of keeping the better of the two values.
-                val merged = if (provider == ScoreImportProvider.Sgwcmaid) {
-                    ScoreRules.replaceScore(profileId, sheet.sheetKey, previous, input, now)
-                } else {
-                    ScoreRules.mergeScore(profileId, sheet.sheetKey, previous, input, now)
-                }
+                // Only the China cabinet reports the chart play count, so only a China
+                // profile imported through SGWCMAID may write it.
+                val playCount = importPlayCount(provider, profile.server, item)
+                val merged = storedImportedScore(
+                    profileId, sheet.sheetKey, previous, input, now, provider, playCount,
+                )
                 var changed = previous != merged
                 if (changed) dao.upsertScore(merged)
                 val recordId = item.recordId(profileId)

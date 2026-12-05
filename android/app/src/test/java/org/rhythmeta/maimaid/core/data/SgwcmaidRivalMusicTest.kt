@@ -56,6 +56,8 @@ class SgwcmaidRivalMusicTest {
         // being replaced by a fabricated value.
         assertNull(score.input.fc)
         assertNull(score.input.fs)
+        // It carries no play count either; storing a null leaves the cabinet value alone.
+        assertNull(score.playCount)
     }
 
     @Test

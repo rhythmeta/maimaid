@@ -50,10 +50,15 @@ enum LocalScoreImportService {
       sheets: sheets,
       songs: Dictionary(
         songs.map { ($0.songIdentifier, $0) }, uniquingKeysWith: { first, _ in first }))
+    // Only the China cabinet reports a chart play count, so only a China
+    // profile imported through SGWCMAID may write it.
+    let writesPlayCount =
+      provider == .sgwcmaid && profile.server == GameServer.cn.rawValue
     ScoreService.shared.invalidateAllCaches()
     do {
       let result = try merge(
-        payload, provider: provider, profileID: profileID, matcher: matcher, context: context)
+        payload, provider: provider, profileID: profileID, matcher: matcher,
+        writesPlayCount: writesPlayCount, context: context)
       if let rating = payload.rating { profile.playerRating = rating }
       if let name = payload.name, !name.isEmpty { profile.name = name }
       if let plate = payload.plate { profile.plate = plate }
@@ -78,7 +83,7 @@ enum LocalScoreImportService {
 
   private static func merge(
     _ payload: ScoreImportPayload, provider: ScoreImportProvider, profileID: UUID,
-    matcher: ScoreImportSheetMatcher, context: ModelContext
+    matcher: ScoreImportSheetMatcher, writesPlayCount: Bool, context: ModelContext
   ) throws -> LocalScoreImportResult {
     let histories = try context.fetch(
       FetchDescriptor<PlayRecord>(predicate: #Predicate { $0.userProfileId == profileID }))
@@ -100,6 +105,10 @@ enum LocalScoreImportService {
       let before = previous.map {
         ScoreValues(rate: $0.rate, dx: $0.dxScore, fc: $0.fc, fs: $0.fs)
       }
+      let previousPlayCount = previous?.playCount
+      // A rival quick import carries no play count, so a nil stays "unknown"
+      // and leaves whatever the cabinet import already stored.
+      let incomingPlayCount = writesPlayCount ? item.playCount : nil
       // A provider that cannot report the badges leaves them absent; keep what
       // the profile already had rather than wiping a known FC/AP marker.
       let incomingFC = payload.keepUnknownJudgements ? (item.fc ?? previous?.fc) : item.fc
@@ -111,7 +120,8 @@ enum LocalScoreImportService {
         // reports instead of keeping the better of the two values.
         saved = ScoreService.shared.replaceScore(
           sheet: sheet, rate: item.achievement, dxScore: item.dxScore, fc: incomingFC,
-          fs: incomingFS, achievementDate: item.playedAt, context: context)
+          fs: incomingFS, achievementDate: item.playedAt, playCount: incomingPlayCount,
+          context: context)
       case .divingFish, .lxns:
         saved = ScoreService.shared.saveScore(
           sheet: sheet, rate: item.achievement, rank: "",
@@ -120,6 +130,7 @@ enum LocalScoreImportService {
       }
       var changed =
         before != ScoreValues(rate: saved.rate, dx: saved.dxScore, fc: saved.fc, fs: saved.fs)
+      if incomingPlayCount != nil, previousPlayCount != incomingPlayCount { changed = true }
       // Best-score snapshots without a play timestamp must never create play history.
       if provider == .lxns, let date = item.playedAt,
         let id = item.recordID(profileID: profileID), !ids.contains(id) {

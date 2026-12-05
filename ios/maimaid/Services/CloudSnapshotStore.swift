@@ -73,7 +73,8 @@ enum CloudSnapshotStore {
         ScoreSource(
           profile: $0.userProfileId, key: $0.sheetId, related: $0.sheet, rate: $0.rate,
           rank: $0.rank,
-          dx: $0.dxScore, fc: $0.fc, fs: $0.fs, date: $0.achievementDate), activeID: active.id, legacy: legacy)
+          dx: $0.dxScore, fc: $0.fc, fs: $0.fs, date: $0.achievementDate,
+          playCount: $0.playCount), activeID: active.id, legacy: legacy)
     }
     result.playRecords = try context.fetch(FetchDescriptor<PlayRecord>()).map { row in
       var value = RHYPlayRecord()
@@ -82,7 +83,8 @@ enum CloudSnapshotStore {
         ScoreSource(
           profile: row.userProfileId, key: row.sheetId, related: nil, rate: row.rate,
           rank: row.rank,
-          dx: row.dxScore, fc: row.fc, fs: row.fs, date: row.playDate), activeID: active.id, legacy: legacy)
+          dx: row.dxScore, fc: row.fc, fs: row.fs, date: row.playDate, playCount: nil),
+        activeID: active.id, legacy: legacy)
       return value
     }
     try exportCollections(context: context, result: &result)

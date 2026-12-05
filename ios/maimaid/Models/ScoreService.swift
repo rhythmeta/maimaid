@@ -323,6 +323,10 @@ final class ScoreService {
     /// achievement, DX score, or FC/FS status must overwrite the local copy
     /// instead of being merged like Diving Fish and LXNS imports. The
     /// achievement date is kept when the snapshot carries no timestamp.
+    ///
+    /// `playCount` is written only when the snapshot actually reports it: the
+    /// rival quick import carries no play count, and that must not erase the
+    /// value a previous cabinet import stored.
     @discardableResult
     func replaceScore(
         sheet: Sheet,
@@ -331,6 +335,7 @@ final class ScoreService {
         fc: String? = nil,
         fs: String? = nil,
         achievementDate: Date? = nil,
+        playCount: Int? = nil,
         context: ModelContext
     ) -> Score {
         let profileId = currentActiveProfileId(context: context)
@@ -346,6 +351,9 @@ final class ScoreService {
             existing.dxScore = dxScore
             existing.fc = canonicalFC
             existing.fs = fs
+            if let playCount {
+                existing.playCount = playCount
+            }
             if let achievementDate {
                 existing.achievementDate = achievementDate
             }
@@ -359,6 +367,7 @@ final class ScoreService {
                 fc: canonicalFC,
                 fs: fs,
                 achievementDate: achievementDate ?? Date(),
+                playCount: playCount,
                 userProfileId: profileId
             )
             context.insert(newScore)

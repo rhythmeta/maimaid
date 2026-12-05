@@ -10,6 +10,9 @@ object ScoreStatusColors {
     val FullSyncDx = Color(0xFFFFD700)
     val DxStar = Color(0xFFFFB300)
 
+    /** Cabinet chart play count badge, teal like the iOS score badges. */
+    val PlayCount = Color(0xFF30B0C7)
+
     private val RankSss = Color(0xFFFFD900)
     private val RankSs = Color(0xFFFFBF00)
     private val RankS = Color(0xFFFF9900)

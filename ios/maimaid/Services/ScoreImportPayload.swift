@@ -56,7 +56,7 @@ struct ScoreImportPayload {
         title: row[provider == .lxns ? "song_name" : "title"] as? String ?? "",
         type: type, levelIndex: level, achievement: achievement, dxScore: dx,
         fc: ThemeUtils.canonicalFC(row["fc"] as? String), fs: canonicalFS(row["fs"] as? String),
-        playedAt: playedAt)
+        playedAt: playedAt, playCount: nil)
     }
     return Self(
       scores: scores, fetchedCount: rows.count, rating: root["rating"] as? Int,
@@ -102,11 +102,19 @@ struct ScoreImportPayload {
             dxScore: dxScore,
             fc: sgwcmaidFC(SgwcmaidJSON.int(detail["comboStatus"])),
             fs: sgwcmaidFS(SgwcmaidJSON.int(detail["syncStatus"])),
-            playedAt: nil))
+            playedAt: nil,
+            playCount: playCount(detail)))
       }
     }
     return Self(
       scores: scores, fetchedCount: fetchedCount, rating: nil, name: nil, plate: nil)
+  }
+
+  /// The cabinet's per-chart play count. Only `GetUserMusicApi` reports it;
+  /// the rival quick import omits the field, so it decodes to nil.
+  private static func playCount(_ detail: [String: Any]) -> Int? {
+    guard let count = SgwcmaidJSON.int(detail["playCount"]), count > 0 else { return nil }
+    return count
   }
 
   private static func sgwcmaidFC(_ value: Int?) -> String? {
