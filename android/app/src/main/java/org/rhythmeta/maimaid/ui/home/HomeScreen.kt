@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -67,6 +67,7 @@ fun HomeScreen(
     state: MainUiState,
     presetAvatarRepository: PresetAvatarRepository,
     contentTopPadding: Dp,
+    gridState: LazyGridState,
     onOpenDetail: (AppDetail) -> Unit,
     onEditProfile: () -> Unit,
 ) {
@@ -76,7 +77,6 @@ fun HomeScreen(
     val displayRating = max(state.best50Rating, profile?.playerRating ?: 0)
     val tools = remember { homeTools() }
 
-    val gridState = rememberLazyGridState()
     TrackTopBarContentScroll(gridState)
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),

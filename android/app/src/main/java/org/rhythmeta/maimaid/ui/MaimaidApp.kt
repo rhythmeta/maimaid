@@ -39,6 +39,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,6 +53,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
@@ -154,6 +157,9 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.TopAppBarState
+import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.nav.core.LocalNavTransitionScope
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -249,6 +255,9 @@ fun MaimaidApp(
     var catalogCoverTransition by remember { mutableStateOf<CatalogCoverTransition?>(null) }
     var navigationOrigin by remember { mutableStateOf(Offset.Zero) }
     var destination by rememberSaveable { mutableStateOf(RootDestination.Home) }
+    val rootPageStates = rememberSaveableStateHolder()
+    val homeGridState = rememberLazyGridState()
+    val homeTopBarState = rememberTopAppBarState()
     var animateRootTransition by remember { mutableStateOf(true) }
     val rootBackProgress = remember { Animatable(0f) }
     var rootBackSettling by remember { mutableStateOf(false) }
@@ -791,15 +800,19 @@ fun MaimaidApp(
     val openCommunityAliasesFromSong: () -> Unit = {
         openDetail(AppDetail.CommunityAliases)
     }
+    val homePage: @Composable (Dp, LazyGridState) -> Unit = { contentTopPadding, gridState ->
+        HomeScreen(
+            state = uiState,
+            presetAvatarRepository = container.presetAvatarRepository,
+            contentTopPadding = contentTopPadding,
+            gridState = gridState,
+            onOpenDetail = openDetail,
+            onEditProfile = { showHomeProfileEditor = true },
+        )
+    }
     val rootPage: @Composable (RootDestination, Dp) -> Unit = { page, contentTopPadding ->
         when (page) {
-            RootDestination.Home -> HomeScreen(
-                state = uiState,
-                presetAvatarRepository = container.presetAvatarRepository,
-                contentTopPadding = contentTopPadding,
-                onOpenDetail = openDetail,
-                onEditProfile = { showHomeProfileEditor = true },
-            )
+            RootDestination.Home -> homePage(contentTopPadding, homeGridState)
             RootDestination.Scanner -> ScannerScreen(
                 container = container,
                 songs = uiState.songs,
@@ -1468,15 +1481,16 @@ fun MaimaidApp(
             ) {
                 Box(Modifier.fillMaxSize().background(backgroundColor)) {
                     if (destination != RootDestination.Home && (navBackStack.size == 1 || rootBackSettling)) {
-                        RootLayer(
-                            destination = RootDestination.Home,
+                        HomeBackPreview(
+                            gridState = homeGridState,
+                            topBarState = homeTopBarState,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
                                     translationX = -size.width * (1f - rootBackProgress.value)
                                 }
                                 .blockTouchesWhile { !rootBackSettling },
-                            content = rootPage,
+                            content = homePage,
                         )
                     }
                     AnimatedContent(
@@ -1506,21 +1520,29 @@ fun MaimaidApp(
                         },
                         label = "root-page-transition",
                     ) { activeDestination ->
-                        RootLayer(
-                            destination = activeDestination,
-                            modifier = Modifier.fillMaxSize().blockTouchesWhile {
-                                activeDestination != RootDestination.Home &&
-                                    (destination == RootDestination.Home || rootBackSettling || rootBackProgress.value != 0f)
-                            },
-                            showTopBar = activeDestination != RootDestination.Scanner,
-                            searchExpanded = activeDestination == RootDestination.Catalog && catalogSearchExpanded,
-                            actions = { rootActions(activeDestination) },
-                            bottomContent = { rootBottomContent(activeDestination) },
-                            scrollObserver = catalogSearchScrollConnection.takeIf {
-                                activeDestination == RootDestination.Catalog
-                            },
-                            content = rootPage,
-                        )
+                        rootPageStates.SaveableStateProvider(activeDestination.name) {
+                            val topBarState = if (activeDestination == RootDestination.Home) {
+                                homeTopBarState
+                            } else {
+                                rememberTopAppBarState()
+                            }
+                            RootLayer(
+                                destination = activeDestination,
+                                modifier = Modifier.fillMaxSize().blockTouchesWhile {
+                                    activeDestination != RootDestination.Home &&
+                                        (destination == RootDestination.Home || rootBackSettling || rootBackProgress.value != 0f)
+                                },
+                                showTopBar = activeDestination != RootDestination.Scanner,
+                                searchExpanded = activeDestination == RootDestination.Catalog && catalogSearchExpanded,
+                                actions = { rootActions(activeDestination) },
+                                bottomContent = { rootBottomContent(activeDestination) },
+                                scrollObserver = catalogSearchScrollConnection.takeIf {
+                                    activeDestination == RootDestination.Catalog
+                                },
+                                scrollBehavior = MiuixScrollBehavior(topBarState),
+                                content = rootPage,
+                            )
+                        }
                     }
                     AppNavigationBar(
                         destination = destination,
@@ -1722,6 +1744,32 @@ private fun Modifier.blockTouchesWhile(shouldBlock: () -> Boolean): Modifier {
 }
 
 @Composable
+private fun HomeBackPreview(
+    gridState: LazyGridState,
+    topBarState: TopAppBarState,
+    modifier: Modifier,
+    content: @Composable (Dp, LazyGridState) -> Unit,
+) {
+    // The preview can coexist with the outgoing Home during a tab transition.
+    val index = gridState.firstVisibleItemIndex
+    val offset = gridState.firstVisibleItemScrollOffset
+    val previewGridState = remember(index, offset) { LazyGridState(index, offset) }
+    val heightLimit = topBarState.heightOffsetLimit
+    val heightOffset = topBarState.heightOffset
+    val contentOffset = topBarState.contentOffset
+    val previewTopBarState = remember(heightLimit, heightOffset, contentOffset) {
+        TopAppBarState(heightLimit, heightOffset, contentOffset)
+    }
+    RootLayer(
+        destination = RootDestination.Home,
+        modifier = modifier,
+        scrollBehavior = MiuixScrollBehavior(previewTopBarState),
+    ) { _, topPadding ->
+        content(topPadding, previewGridState)
+    }
+}
+
+@Composable
 private fun RootLayer(
     destination: RootDestination,
     modifier: Modifier = Modifier,
@@ -1730,12 +1778,12 @@ private fun RootLayer(
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
     scrollObserver: NestedScrollConnection? = null,
+    scrollBehavior: ScrollBehavior,
     content: @Composable (RootDestination, Dp) -> Unit,
 ) {
     val title = rootTitle(destination)
     val enableBlur = LocalEnableBlur.current
     val enableTopBarProgressiveBlur = LocalEnableTopBarProgressiveBlur.current
-    val scrollBehavior = MiuixScrollBehavior()
     val backgroundColor = MiuixTheme.colorScheme.surface
     AppPageScaffold(
         title = title,
