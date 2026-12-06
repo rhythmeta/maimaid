@@ -1125,9 +1125,10 @@ private fun CommunityAliasSection(
                         label = stringResource(R.string.community_alias_submit_placeholder),
                         useLabelAsPlaceholder = true,
                         singleLine = true,
+                        insideMargin = DpSize(width = 16.dp, height = 12.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(52.dp),
+                            .heightIn(min = 52.dp),
                         cornerRadius = 12.dp,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { onSubmit() }),
