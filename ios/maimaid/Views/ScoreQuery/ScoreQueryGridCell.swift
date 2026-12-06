@@ -14,11 +14,11 @@ struct ScoreQueryGridCell: View {
 
         SongJacketView(imageName: entry.imageName, size: cellSize, cornerRadius: cornerRadius)
             .overlay(alignment: .bottomTrailing) {
-                ScoreQueryGridBadge(
-                    entry: entry,
+                GridScoreBadge(
+                    labels: badgeLabels,
                     compact: compact,
-                    cellSize: cellSize,
-                    cornerRadius: cornerRadius
+                    cornerRadius: cornerRadius,
+                    cellSize: cellSize
                 )
             }
             .clipShape(outline)
@@ -28,5 +28,25 @@ struct ScoreQueryGridCell: View {
                     lineWidth: 2
                 )
             }
+    }
+
+    private var badgeLabels: [GridScoreBadge.Label] {
+        var labels = [
+            GridScoreBadge.Label(
+                id: 0,
+                text: entry.rank,
+                tint: RatingUtils.colorForRank(entry.rank, highContrastOnLight: colorScheme == .light)
+            )
+        ]
+        if let fc = ThemeUtils.canonicalFC(entry.fc) {
+            labels.append(GridScoreBadge.Label(id: 1, text: ThemeUtils.normalizeFC(fc), tint: ThemeUtils.fcColor(fc)))
+        }
+        if let fs = entry.fs, !fs.isEmpty {
+            labels.append(GridScoreBadge.Label(id: 2, text: ThemeUtils.normalizeFS(fs), tint: ThemeUtils.fsColor(fs)))
+        }
+        if let playCount = entry.playCount {
+            labels.append(GridScoreBadge.Label(id: 3, text: "PC: \(playCount)", tint: .teal))
+        }
+        return labels
     }
 }

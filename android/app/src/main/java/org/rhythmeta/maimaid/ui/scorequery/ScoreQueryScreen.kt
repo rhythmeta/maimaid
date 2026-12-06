@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,22 +24,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.request.ImageRequest
-import kotlin.math.roundToInt
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.data.StaticAssetUrls
 import org.rhythmeta.maimaid.core.AppContainer
@@ -54,6 +46,8 @@ import org.rhythmeta.maimaid.ui.catalog.CoverGridPage
 import org.rhythmeta.maimaid.ui.catalog.CatalogPhotoGridState
 import org.rhythmeta.maimaid.ui.catalog.rememberCatalogPhotoGridState
 import org.rhythmeta.maimaid.ui.catalog.rememberSongCoverNavigation
+import org.rhythmeta.maimaid.ui.components.GridScoreBadge
+import org.rhythmeta.maimaid.ui.components.GridScoreBadgeLabel
 import org.rhythmeta.maimaid.ui.components.ScoreEntryCard
 import org.rhythmeta.maimaid.ui.components.ScoreEntryCardData
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
@@ -67,7 +61,6 @@ import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -399,65 +392,23 @@ private fun ScoreQueryGridBadge(
     val rankTint = ScoreStatusColors.rank(entry.rank) ?: colors.onSurfaceVariantSummary
     val rankText = ScoreStatusColors.rank(entry.rank, highContrastOnLight = !darkTheme) ?: rankTint
     val labels = buildList {
-        add(entry.rank to rankText)
+        add(GridScoreBadgeLabel(entry.rank, rankText))
         ScoreRules.displayFc(entry.fc)?.let {
-            add(it to (ScoreStatusColors.combo(entry.fc) ?: colors.onSurfaceVariantActions))
+            add(GridScoreBadgeLabel(it, ScoreStatusColors.combo(entry.fc) ?: colors.onSurfaceVariantActions))
         }
         ScoreRules.displayFs(entry.fs)?.let {
-            add(displaySyncStatus(it) to (ScoreStatusColors.sync(entry.fs) ?: colors.onSurfaceVariantActions))
+            add(GridScoreBadgeLabel(displaySyncStatus(it), ScoreStatusColors.sync(entry.fs) ?: colors.onSurfaceVariantActions))
         }
-        entry.playCount?.let { add("PC: $it" to ScoreStatusColors.PlayCount) }
+        entry.playCount?.let { add(GridScoreBadgeLabel("PC: $it", ScoreStatusColors.PlayCount)) }
     }
-    val background = rankTint.copy(alpha = 0.13f).compositeOver(colors.surfaceContainer.copy(alpha = 1f))
-
-    FlowRow(
-        modifier = modifier
-            .layout { measurable, constraints ->
-                val scale = badgeScale()
-                // Wrap against the visible cell width after compensating for grid zoom.
-                val badge = measurable.measure(
-                    constraints.copy(
-                        maxWidth = (constraints.maxWidth / scale).toInt(),
-                        maxHeight = (constraints.maxHeight / scale).toInt(),
-                    ),
-                )
-                layout((badge.width * scale).roundToInt(), (badge.height * scale).roundToInt()) {
-                    badge.placeWithLayer(0, 0) {
-                        scaleX = scale
-                        scaleY = scale
-                        transformOrigin = TransformOrigin(0f, 0f)
-                    }
-                }
-            }
-            .squircleBackground(
-                color = background,
-                topStart = 5.dp,
-                topEnd = 0.dp,
-                bottomEnd = 0.dp,
-                bottomStart = 0.dp,
-                extension = SquircleExtension,
-            )
-            .padding(start = 5.dp, top = 2.dp, end = cornerRadius, bottom = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp, Alignment.End),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        val badgeStyle = MiuixTheme.textStyles.footnote2
-        val textStyle = if (compact) {
-            badgeStyle.copy(fontSize = 7.sp, lineHeight = 9.sp)
-        } else {
-            badgeStyle.copy(fontSize = 9.sp)
-        }
-        for ((label, color) in labels) {
-            Text(
-                text = label,
-                style = textStyle,
-                fontWeight = FontWeight.Bold,
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    GridScoreBadge(
+        labels = labels,
+        panelTint = rankTint,
+        compact = compact,
+        cornerRadius = cornerRadius,
+        badgeScale = badgeScale,
+        modifier = modifier,
+    )
 }
 
 private fun displaySyncStatus(status: String): String = if (status == "S") "SYNC" else status

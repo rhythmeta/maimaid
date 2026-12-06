@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
@@ -46,6 +45,8 @@ import org.rhythmeta.maimaid.core.data.StaticAssetUrls
 import org.rhythmeta.maimaid.core.data.PlateType
 import org.rhythmeta.maimaid.core.data.ScoreRules
 import org.rhythmeta.maimaid.core.data.VersionPlateGroup
+import org.rhythmeta.maimaid.ui.components.GridScoreBadge
+import org.rhythmeta.maimaid.ui.components.GridScoreBadgeLabel
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
 import org.rhythmeta.maimaid.ui.catalog.SongCardTransitionContent
 import org.rhythmeta.maimaid.ui.catalog.rememberSongCoverNavigation
@@ -375,6 +376,8 @@ private fun PlateJacket(
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .then(if (showCover) coverNavigation.modifier else Modifier)
+                // Clip before the clickable so the ripple follows the cover's rounded corners.
+                .clip(squircleShape(10.dp))
                 .then(
                     if (showCover) {
                         Modifier
@@ -383,8 +386,7 @@ private fun PlateJacket(
                     } else {
                         Modifier
                     },
-                )
-                .clip(squircleShape(10.dp)),
+                ),
         ) {
             if (showCover) {
                 AsyncImage(
@@ -417,12 +419,12 @@ private fun PlateJacket(
                 )
             }
             achievementMarker(chart, plateType)?.let { marker ->
-                PlateMarker(
-                    text = marker.first,
-                    color = marker.second,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp),
+                GridScoreBadge(
+                    labels = listOf(GridScoreBadgeLabel(marker.first, marker.second)),
+                    panelTint = marker.second,
+                    compact = true,
+                    cornerRadius = 10.dp,
+                    modifier = Modifier.align(Alignment.BottomEnd),
                 )
             }
             if (showCover) {
@@ -440,19 +442,6 @@ private fun PlateJacket(
             }
         }
     }
-}
-
-@Composable
-private fun PlateMarker(text: String, color: Color, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        color = Color.White,
-        style = MiuixTheme.textStyles.footnote2.copy(fontSize = 8.sp),
-        fontWeight = FontWeight.Bold,
-        modifier = modifier
-            .squircleSurface(color = color.copy(alpha = 0.96f), cornerRadius = 5.dp)
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-    )
 }
 
 @Composable

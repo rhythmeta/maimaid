@@ -8,22 +8,36 @@ struct ConstantTablePreviewChart: View {
 
     var body: some View {
         ConstantTablePreviewJacket(imageName: entry.imageName)
-            .overlay(alignment: .topTrailing) {
+            .overlay(alignment: .topLeading) {
                 if entry.isUtage {
                     ConstantTablePreviewBadge(text: entry.utageKind, color: ThemeUtils.utageColor(colorScheme))
                         .padding(6)
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if includesScores {
-                    VStack(alignment: .trailing, spacing: 1) {
-                        ConstantTablePreviewBadge(text: entry.rank, color: entry.rank.map(RatingUtils.colorForRank))
-                        ConstantTablePreviewBadge(
-                            text: entry.fc.map(ThemeUtils.normalizeFC), color: entry.fc.map(ThemeUtils.fcColor)
-                        )
-                        ConstantTablePreviewBadge(text: syncStatus, color: entry.fs.map(ThemeUtils.fsColor))
-                    }
-                    .padding(2)
+                if includesScores, let rank = entry.rank {
+                    GridScoreBadge(
+                        labels: [GridScoreBadge.Label(id: 0, text: rank, tint: RatingUtils.colorForRank(rank))],
+                        compact: true,
+                        cornerRadius: 9
+                    )
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                if includesScores, let fc = entry.fc {
+                    let combo = ThemeUtils.normalizeFC(fc)
+                    let label = GridScoreBadge.Label(id: 1, text: combo, tint: ThemeUtils.fcColor(fc))
+                    GridScoreBadge(labels: [label], compact: true, cornerRadius: 9, corner: .bottomLeading)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if includesScores, let fs = entry.fs, let syncStatus {
+                    GridScoreBadge(
+                        labels: [GridScoreBadge.Label(id: 2, text: syncStatus, tint: ThemeUtils.fsColor(fs))],
+                        compact: true,
+                        cornerRadius: 9,
+                        corner: .topTrailing
+                    )
                 }
             }
             .clipShape(.rect(cornerRadius: 9))

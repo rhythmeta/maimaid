@@ -6,6 +6,8 @@ struct ConstantTablePreviewSection: View {
     let includesScores: Bool
     let songMap: [String: Song]
 
+    @Environment(\.colorScheme) private var colorScheme
+
     private let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 8), count: 5)
 
     var body: some View {
@@ -32,10 +34,7 @@ struct ConstantTablePreviewSection: View {
                 }
             }
             .padding(10)
-            .background(
-                Color.primary.opacity(index.isMultiple(of: 2) ? 0.045 : 0.025),
-                in: .rect(cornerRadius: 24)
-            )
+            .background(constantTableCardBackground(colorScheme), in: .rect(cornerRadius: 24))
         }
     }
 

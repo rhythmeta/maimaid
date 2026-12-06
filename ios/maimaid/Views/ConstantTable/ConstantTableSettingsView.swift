@@ -4,9 +4,7 @@ struct ConstantTableSettingsView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Bindable var model: ConstantTableViewModel
 
-    private var cardBackground: AnyShapeStyle {
-        colorScheme == .dark ? AnyShapeStyle(.background.secondary) : AnyShapeStyle(.background)
-    }
+    private var cardBackground: AnyShapeStyle { constantTableCardBackground(colorScheme) }
 
     var body: some View {
         @Bindable var preferences = model.preferences
@@ -39,4 +37,9 @@ struct ConstantTableSettingsView: View {
             Text(.ConstantTablePage.constantTableSettingsTitle)
         }
     }
+}
+
+/// Settings rows and table section cards share one surface, so both stay readable in dark mode.
+func constantTableCardBackground(_ colorScheme: ColorScheme) -> AnyShapeStyle {
+    colorScheme == .dark ? AnyShapeStyle(.background.secondary) : AnyShapeStyle(.background)
 }

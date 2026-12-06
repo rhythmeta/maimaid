@@ -431,9 +431,10 @@ struct PlateProgressView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                achievementMarker(sheet: sheet)
-                    .padding(4)
+                achievementBadge(sheet: sheet, cellSize: geometry.size.width)
             }
+            // The badge sits in the corner, so the cover clips it to the same rounded outline.
+            .clipShape(.rect(cornerRadius: 12))
             .overlay {
                 RoundedRectangle(cornerRadius: 12)
                     .strokeBorder(
@@ -447,41 +448,43 @@ struct PlateProgressView: View {
     }
 
     @ViewBuilder
-    private func achievementMarker(sheet: Sheet) -> some View {
+    private func achievementBadge(sheet: Sheet, cellSize: CGFloat) -> some View {
+        if let marker = achievementMarker(sheet: sheet) {
+            GridScoreBadge(
+                labels: [GridScoreBadge.Label(id: 0, text: marker.text, tint: marker.color)],
+                compact: true,
+                cornerRadius: 12,
+                cellSize: cellSize
+            )
+        }
+    }
+
+    private func achievementMarker(sheet: Sheet) -> (text: String, color: Color)? {
         let key = Self.sheetKey(sheet)
         let score = scoreCache[key]
 
         switch selectedPlate {
         case .kiwami:
             if let fc = score?.fc, !fc.isEmpty {
-                badgeLabel(ThemeUtils.normalizeFC(fc), color: ThemeUtils.fcColor(fc))
+                return (ThemeUtils.normalizeFC(fc), ThemeUtils.fcColor(fc))
             }
         case .sho:
             if let score {
                 let rank = RatingUtils.calculateRank(achievement: score.rate)
                 if rank.contains("SSS") {
-                    badgeLabel(rank, color: RatingUtils.colorForRank(rank))
+                    return (rank, RatingUtils.colorForRank(rank))
                 }
             }
         case .shin:
             if let fc = score?.fc, fc.lowercased().contains("ap") {
-                badgeLabel(ThemeUtils.normalizeFC(fc), color: ThemeUtils.fcColor(fc))
+                return (ThemeUtils.normalizeFC(fc), ThemeUtils.fcColor(fc))
             }
         case .maimai:
             if let fs = score?.fs, fs.lowercased().contains("fsd") {
-                badgeLabel(ThemeUtils.normalizeFS(fs), color: ThemeUtils.fsColor(fs))
+                return (ThemeUtils.normalizeFS(fs), ThemeUtils.fsColor(fs))
             }
         }
-    }
-
-    private func badgeLabel(_ text: String, color: Color) -> some View {
-        Text(text)
-            .font(.system(size: 8, weight: .bold, design: .rounded))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 4)
-            .padding(.vertical, 2.5)
-            .background(color.opacity(0.95), in: Capsule())
-            .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+        return nil
     }
 
     private var loadingOverlay: some View {

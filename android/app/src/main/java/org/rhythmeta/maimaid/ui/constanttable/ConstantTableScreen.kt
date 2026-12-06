@@ -55,6 +55,9 @@ import org.rhythmeta.maimaid.core.AppContainer
 import org.rhythmeta.maimaid.core.data.ConstantTableEntry
 import org.rhythmeta.maimaid.core.data.ConstantTableSection
 import org.rhythmeta.maimaid.core.data.ScoreRules
+import org.rhythmeta.maimaid.ui.components.GridScoreBadge
+import org.rhythmeta.maimaid.ui.components.GridScoreBadgeCorner
+import org.rhythmeta.maimaid.ui.components.GridScoreBadgeLabel
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
 import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
@@ -459,29 +462,44 @@ private fun ConstantTableJacket(
                 )
             }
             if (entry.isUtage) {
-                Box(modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                Box(modifier = Modifier.align(Alignment.TopStart).padding(4.dp)) {
                     ConstantTableBadge(entry.utageKind ?: stringResource(R.string.constant_table_utage_badge), difficultyColor)
                 }
             }
             if (includeScores) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(2.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(1.dp),
-                ) {
-                    entry.rank?.let { ConstantTableBadge(it, ScoreStatusColors.rank(it)) }
-                    entry.fc?.let {
-                        ConstantTableBadge(ScoreRules.displayFc(it) ?: it.uppercase(), ScoreStatusColors.combo(it))
-                    }
-                    entry.fs?.let {
-                        val normalized = ScoreRules.displayFs(it) ?: it.uppercase()
-                        ConstantTableBadge(
-                            if (normalized == "S") "SYNC" else normalized,
-                            ScoreStatusColors.sync(it),
-                        )
-                    }
+                val fallback = MiuixTheme.colorScheme.onSurfaceVariantActions
+                entry.rank?.let { rank ->
+                    val tint = ScoreStatusColors.rank(rank) ?: fallback
+                    GridScoreBadge(
+                        labels = listOf(GridScoreBadgeLabel(rank, tint)),
+                        panelTint = tint,
+                        compact = true,
+                        cornerRadius = 9.dp,
+                        modifier = Modifier.align(Alignment.BottomEnd),
+                    )
+                }
+                entry.fc?.let { fc ->
+                    val tint = ScoreStatusColors.combo(fc) ?: fallback
+                    GridScoreBadge(
+                        labels = listOf(GridScoreBadgeLabel(ScoreRules.displayFc(fc) ?: fc.uppercase(), tint)),
+                        panelTint = tint,
+                        compact = true,
+                        cornerRadius = 9.dp,
+                        corner = GridScoreBadgeCorner.BottomStart,
+                        modifier = Modifier.align(Alignment.BottomStart),
+                    )
+                }
+                entry.fs?.let { fs ->
+                    val tint = ScoreStatusColors.sync(fs) ?: fallback
+                    val normalized = ScoreRules.displayFs(fs) ?: fs.uppercase()
+                    GridScoreBadge(
+                        labels = listOf(GridScoreBadgeLabel(if (normalized == "S") "SYNC" else normalized, tint)),
+                        panelTint = tint,
+                        compact = true,
+                        cornerRadius = 9.dp,
+                        corner = GridScoreBadgeCorner.TopEnd,
+                        modifier = Modifier.align(Alignment.TopEnd),
+                    )
                 }
             }
             if (showCover) {
