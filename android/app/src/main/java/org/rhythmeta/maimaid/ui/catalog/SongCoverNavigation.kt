@@ -179,7 +179,7 @@ internal fun SongCardContentOverlay(
                         translationY = bounds.top + state.listContentTranslation(fraction) -
                             state.listContentTranslation(0f)
                     } else {
-                        val coverBounds = state.detailBounds?.let { state.sharedCoverBounds(it, fraction) }
+                        val coverBounds = state.detailBounds?.let { state.sharedCoverBounds(it, pageSize(), fraction) }
                             ?: state.fallbackCoverBounds(pageSize(), fraction)
                         transformOrigin = TransformOrigin(0f, 0f)
                         scaleX = coverBounds.width / size.width.coerceAtLeast(1f)

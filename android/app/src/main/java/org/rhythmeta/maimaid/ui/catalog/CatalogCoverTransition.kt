@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -22,6 +23,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitionScope
 import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
+import kotlin.math.max
 
 internal val LocalCatalogCoverTransition = staticCompositionLocalOf<CatalogCoverTransition?> { null }
 
@@ -43,8 +45,7 @@ internal class CatalogCoverTransition(
     private var detailViewportTop = 0f
     var detailBounds by mutableStateOf<Rect?>(null)
         private set
-    var detailClip by mutableStateOf<Rect?>(null)
-        private set
+    private var detailCoverUnderTopBar by mutableStateOf(false)
 
     /**
      * The jacket image the detail page decodes for itself. It is far sharper than the list cell's
@@ -73,8 +74,20 @@ internal class CatalogCoverTransition(
                 if (progress > 0f) 0f else 1f
             }
         }
-    val hidesDetailCover: Boolean
-        get() = detailBounds != null && navigation?.let { catalogContainerProgress(it.relativeDepth) < 1f } == true
+    val detailCoverAlpha: Float
+        get() {
+            val progress = navigation?.let { catalogContainerProgress(it.relativeDepth) } ?: return 1f
+            if (detailBounds == null || progress >= 1f) return 1f
+            if (!detailCoverUnderTopBar) return 0f
+            // Keep the real jacket in the top bar's backdrop until the overlay covers it.
+            return catalogCoverRamp(progress, CoverLiftEnd, CoverFullyRevealed)
+        }
+
+    val detailShadowAlpha: Float
+        get() {
+            val progress = navigation?.let { catalogContainerProgress(it.relativeDepth) } ?: return 1f
+            return if (detailBounds == null) 1f else 1f - floatingCoverAlpha(progress)
+        }
 
     private val sourceCover: Rect
         get() = genericSource?.bounds?.translate(-navigationOrigin()) ?: source
@@ -109,15 +122,15 @@ internal class CatalogCoverTransition(
         val cover = detailCover?.takeIf { it.isAttached }
         if (root == null || cover == null) {
             detailBounds = null
-            detailClip = null
+            detailCoverUnderTopBar = false
             return
         }
         // Measure inside the scaled page so its animated ancestor cannot move the anchor.
         val bounds = root.localBoundingBoxOf(cover, clipBounds = false)
         val visible = root.localBoundingBoxOf(cover, clipBounds = true)
-            .intersect(Rect(0f, detailViewportTop, root.size.width.toFloat(), root.size.height.toFloat()))
-        detailBounds = bounds.takeIf { visible.width > 0f && visible.height > 0f }
-        detailClip = visible.takeIf { detailBounds != null }
+            .intersect(Rect(0f, 0f, root.size.width.toFloat(), root.size.height.toFloat()))
+        detailBounds = bounds.takeUnless { visible.isEmpty }
+        detailCoverUnderTopBar = detailBounds != null && bounds.top < detailViewportTop
     }
 
     fun attach(scope: NavTransitionScope) {
@@ -130,16 +143,29 @@ internal class CatalogCoverTransition(
         detailRoot = null
         detailCover = null
         detailBounds = null
-        detailClip = null
+        detailCoverUnderTopBar = false
         detailCoverPainter = null
     }
 
-    fun sharedCoverBounds(target: Rect, progress: Float): Rect = Rect(
-        interpolate(sourceCover.left, target.left, progress),
-        interpolate(sourceCover.top, target.top, progress),
-        interpolate(sourceCover.right, target.right, progress),
-        interpolate(sourceCover.bottom, target.bottom, progress),
-    )
+    fun floatingCoverAlpha(progress: Float): Float = when {
+        detailBounds == null -> catalogCoverAlpha(progress)
+        progress >= 1f -> 0f
+        detailCoverUnderTopBar -> 1f - catalogCoverRamp(progress, CoverFullyRevealed, 1f)
+        else -> 1f
+    }
+
+    fun sharedCoverBounds(target: Rect, pageSize: Size, progress: Float): Rect {
+        val flightBounds = lerp(sourceCover, target, progress)
+        if (!detailCoverUnderTopBar || progress <= CoverFlightStart) return flightBounds
+
+        // Align both copies during the blur handoff so fine details do not appear doubled.
+        val pageBounds = containerBounds(pageSize, progress)
+        val scale = detailContentScale(pageSize, pageBounds)
+        val offset = detailContentOffset(pageSize, pageBounds, scale)
+        val attachedBounds = Rect(target.topLeft * scale + offset, target.bottomRight * scale + offset)
+        val attachment = catalogCoverRamp(progress, CoverFlightStart, CoverLiftEnd)
+        return lerp(flightBounds, attachedBounds, attachment)
+    }
 
     fun fallbackCoverBounds(pageSize: Size, progress: Float): Rect = Rect(
         interpolate(sourceCover.left, 0f, progress),
@@ -162,6 +188,18 @@ internal class CatalogCoverTransition(
     )
 
     fun listContentTranslation(progress: Float): Float = sourceContainer.top * (1f - progress.coerceIn(0f, 1f))
+
+    fun detailContentScale(pageSize: Size, bounds: Rect): Float = if (usesListMotion) {
+        1f
+    } else {
+        max(bounds.width / pageSize.width.coerceAtLeast(1f), bounds.height / pageSize.height.coerceAtLeast(1f))
+    }
+
+    fun detailContentOffset(pageSize: Size, bounds: Rect, scale: Float): Offset = if (usesListMotion) {
+        Offset(0f, bounds.top)
+    } else {
+        Offset(bounds.center.x - pageSize.width * scale / 2f, bounds.top)
+    }
 
     fun coverCornerRadiusPx(density: Density): Float = with(density) {
         val cover = genericSource ?: return@with 0f
@@ -215,6 +253,15 @@ internal fun catalogContainerProgress(relativeDepth: Float): Float = (1f + relat
 internal fun catalogDetailAlpha(progress: Float): Float = ((progress - 0.28f) / 0.28f).coerceIn(0f, 1f)
 internal fun catalogCoverAlpha(progress: Float): Float = 1f - ((progress - 0.10f) / 0.18f).coerceIn(0f, 1f)
 internal fun catalogListContentAlpha(progress: Float): Float = (1f - progress / 0.18f).coerceIn(0f, 1f)
+
+private const val CoverFullyRevealed = 0.90f
+private const val CoverLiftEnd = 0.82f
+private const val CoverFlightStart = 0.65f
+
+private fun catalogCoverRamp(progress: Float, start: Float, end: Float): Float {
+    val fraction = ((progress - start) / (end - start)).coerceIn(0f, 1f)
+    return fraction * fraction * (3f - 2f * fraction)
+}
 
 /**
  * Opacity of the shadow under the cover that flies between the list and the detail page.

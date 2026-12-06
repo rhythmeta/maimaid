@@ -679,11 +679,12 @@ private fun SongHeader(
                 modifier = Modifier
                     .size(CatalogJacketCover.Size)
                     .onGloballyPositioned { coverTransition?.updateDetailCover(it, viewportTop) }
-                    .graphicsLayer { alpha = if (coverTransition?.hidesDetailCover == true) 0f else 1f }
                     .softDropShadow(
                         shape = jacketShape,
                         shadow = CatalogJacketCover.Shadow,
+                        alpha = { coverTransition?.detailShadowAlpha ?: 1f },
                     )
+                    .graphicsLayer { alpha = coverTransition?.detailCoverAlpha ?: 1f }
                     .squircleSurface(
                         color = MiuixTheme.colorScheme.surfaceContainer,
                         cornerRadius = CatalogJacketCover.CornerRadius,

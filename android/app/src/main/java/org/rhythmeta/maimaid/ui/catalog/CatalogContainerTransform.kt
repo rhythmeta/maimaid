@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
@@ -62,21 +61,16 @@ internal fun CatalogContainerTransform(
     }) {
         Box(Modifier.fillMaxSize().graphicsLayer {
             val progress = catalogContainerProgress(navigation.relativeDepth)
-            val bounds = state.containerBounds(Size(size.width, size.height), progress)
+            val pageSize = Size(size.width, size.height)
+            val bounds = state.containerBounds(pageSize, progress)
+            val scale = state.detailContentScale(pageSize, bounds)
+            val offset = state.detailContentOffset(pageSize, bounds, scale)
             alpha = if (state.usesListMotion) catalogDetailAlpha(progress) else 1f
             transformOrigin = TransformOrigin(0f, 0f)
-            if (state.usesListMotion) {
-                scaleX = 1f
-                scaleY = 1f
-                translationX = 0f
-                translationY = state.listContentTranslation(progress)
-            } else {
-                val scale = max(bounds.width / size.width.coerceAtLeast(1f), bounds.height / size.height.coerceAtLeast(1f))
-                scaleX = scale
-                scaleY = scale
-                translationX = bounds.center.x - size.width * scale / 2f
-                translationY = bounds.top
-            }
+            scaleX = scale
+            scaleY = scale
+            translationX = offset.x
+            translationY = offset.y
         }) {
             Box(Modifier.fillMaxSize().onGloballyPositioned(state::updateDetailRoot)) {
                 CompositionLocalProvider(LocalCatalogCoverTransition provides state) {
@@ -89,26 +83,25 @@ internal fun CatalogContainerTransform(
             animationSpec = tween(CoverSharpnessFadeMillis),
             label = "coverSharpness",
         )
-        CatalogCoverShadowLayer(state = state, progress = { catalogContainerProgress(navigation.relativeDepth) })
+        val pageSize = { Size(navigation.layoutSize.width.toFloat(), navigation.layoutSize.height.toFloat()) }
+        CatalogCoverShadowLayer(
+            state = state,
+            progress = { catalogContainerProgress(navigation.relativeDepth) },
+            pageSize = pageSize,
+        )
         Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
             val progress = catalogContainerProgress(navigation.relativeDepth)
             val target = state.detailBounds
-            val shared = target != null
-            val coverAlpha = if (shared) {
-                if (progress < 1f) 1f else 0f
-            } else {
-                catalogCoverAlpha(progress)
-            }
+            val coverAlpha = state.floatingCoverAlpha(progress)
             if (coverAlpha > 0f) {
-                val bounds = if (target != null) state.sharedCoverBounds(target, progress)
-                    else state.fallbackCoverBounds(Size(size.width, size.height), progress)
-                val visible = if (shared) {
-                    state.sharedCoverBounds(state.detailClip ?: target, progress)
-                } else {
-                    bounds
-                }
+                val bounds = target?.let { state.sharedCoverBounds(it, size, progress) }
+                    ?: state.fallbackCoverBounds(size, progress)
                 val sourceRadius = state.coverCornerRadiusPx(this)
-                val radius = if (shared) interpolate(sourceRadius, CatalogJacketCover.CornerRadius.toPx(), progress) else sourceRadius
+                val radius = if (target != null) {
+                    interpolate(sourceRadius, CatalogJacketCover.CornerRadius.toPx(), progress)
+                } else {
+                    sourceRadius
+                }
                 // Match the resting jacket's silhouette (MIUIX squircle, not a circular round rect) so
                 // the corners do not change shape on the hand-off frame.
                 val path = Path().apply {
@@ -132,30 +125,28 @@ internal fun CatalogContainerTransform(
                 } else {
                     null
                 }
-                clipRect(visible.left, visible.top, visible.right, visible.bottom) {
-                    clipPath(path) {
-                        if (!state.usesListMotion) {
-                            state.genericSource?.cardColor?.let { surface ->
-                                drawRect(surface, topLeft = bounds.topLeft, size = bounds.size, alpha = coverAlpha)
-                            }
+                clipPath(path) {
+                    if (!state.usesListMotion) {
+                        state.genericSource?.cardColor?.let { surface ->
+                            drawRect(surface, topLeft = bounds.topLeft, size = bounds.size, alpha = coverAlpha)
                         }
-                        if (sharpness < 1f) {
-                            val painterAlpha = source?.painterAlpha?.let { interpolate(it, 1f, progress) } ?: 1f
-                            drawCoverPainter(
-                                painter = state.coverPainter,
-                                bounds = bounds,
-                                alpha = coverAlpha * painterAlpha * (1f - sharpness),
-                                colorFilter = colorFilter,
-                            )
-                        }
-                        if (detailPainter != null && sharpness > 0f) {
-                            drawCoverPainter(
-                                painter = detailPainter,
-                                bounds = bounds,
-                                alpha = coverAlpha * sharpness,
-                                colorFilter = null,
-                            )
-                        }
+                    }
+                    if (sharpness < 1f) {
+                        val painterAlpha = source?.painterAlpha?.let { interpolate(it, 1f, progress) } ?: 1f
+                        drawCoverPainter(
+                            painter = state.coverPainter,
+                            bounds = bounds,
+                            alpha = coverAlpha * painterAlpha * (1f - sharpness),
+                            colorFilter = colorFilter,
+                        )
+                    }
+                    if (detailPainter != null && sharpness > 0f) {
+                        drawCoverPainter(
+                            painter = detailPainter,
+                            bounds = bounds,
+                            alpha = coverAlpha * sharpness,
+                            colorFilter = null,
+                        )
                     }
                 }
             }
@@ -186,7 +177,7 @@ internal fun CatalogContainerTransform(
         SongCardContentOverlay(
             state = state,
             progress = { catalogContainerProgress(navigation.relativeDepth) },
-            pageSize = { Size(navigation.layoutSize.width.toFloat(), navigation.layoutSize.height.toFloat()) },
+            pageSize = pageSize,
         )
     }
 }
@@ -198,13 +189,13 @@ internal fun CatalogContainerTransform(
  * layer draws exactly the same shadow at the interpolated cover bounds: the shadow travels with the
  * cover instead of popping into existence on the frame the real jacket takes over, and at the
  * hand-off ([catalogCoverShadowAlpha] reaches 1 while the bounds reach the jacket's layout position)
- * the two are identical. It is hidden whenever the cover is not the shared element or the cover has
- * already handed over to the real jacket.
+ * the two can crossfade while sharing the same position.
  */
 @Composable
 private fun CatalogCoverShadowLayer(
     state: CatalogCoverTransition,
     progress: () -> Float,
+    pageSize: () -> Size,
 ) {
     Box(
         modifier = Modifier
@@ -214,7 +205,7 @@ private fun CatalogCoverShadowLayer(
                 val fraction = progress()
                 val target = state.detailBounds
                 if (target == null || fraction >= 1f) return@graphicsLayer
-                val bounds = state.sharedCoverBounds(target, fraction)
+                val bounds = state.sharedCoverBounds(target, pageSize(), fraction)
                 transformOrigin = TransformOrigin(0f, 0f)
                 scaleX = bounds.width / size.width.coerceAtLeast(1f)
                 scaleY = bounds.height / size.height.coerceAtLeast(1f)
@@ -227,7 +218,7 @@ private fun CatalogCoverShadowLayer(
                 alpha = {
                     val fraction = progress()
                     if (state.detailBounds == null || fraction >= 1f) 0f
-                    else catalogCoverShadowAlpha(fraction)
+                    else catalogCoverShadowAlpha(fraction) * (1f - state.detailShadowAlpha)
                 },
             ),
     )
