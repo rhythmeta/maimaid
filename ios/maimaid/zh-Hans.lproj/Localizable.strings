@@ -616,7 +616,7 @@
 "onboarding.download.action.retry" = "重试下载";
 
 // MARK: - 社区别名
-"home.communityAlias.title" = "社区别名投票";
+"home.communityAlias.title" = "社区别名";
 "home.communityAlias.subtitle" = "浏览公示中的别名并支持/反对";
 "community.alias.section.title" = "社区别名";
 "community.alias.section.board" = "公示投票";

@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -54,6 +53,8 @@ import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.rememberProfileAvatarModel
 import org.rhythmeta.maimaid.ui.navigation.AppDetail
 import org.rhythmeta.maimaid.ui.song.ScoreTintBadge
+import org.rhythmeta.maimaid.ui.util.SongVisualUtils
+import org.rhythmeta.maimaid.ui.util.ratingBrush
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -288,22 +289,26 @@ private fun RatingBadge(
     rating: Int,
     modifier: Modifier = Modifier,
 ) {
-    val background = ratingColor(rating)
-    val contentColor = if (background.luminance() > 0.62f) Color.Black else Color.White
+    // 页面底色是 MaimaidApp 的 AppPageScaffold 用 colorScheme.surface 画的，
+    // 角标跟着同一个角色走才能在卡片上看起来像"挖"出来的。
+    val pageBackground = MiuixTheme.colorScheme.surface
+    val darkTheme = SongVisualUtils.isDarkTheme(pageBackground)
     Text(
         text = rating.toString(),
-        style = MiuixTheme.textStyles.footnote2,
-        fontWeight = FontWeight.Bold,
-        color = contentColor,
+        style = MiuixTheme.textStyles.footnote2.copy(
+            fontWeight = FontWeight.Bold,
+            brush = ratingBrush(rating, dimOnLightSurface = !darkTheme),
+        ),
+        color = Color.Unspecified,
         modifier = modifier
             .squircleSurface(
-                color = background,
+                color = pageBackground,
                 cornerRadius = 50.dp,
                 extension = SquircleExtension,
             )
             .squircleBorder(
                 width = 1.dp,
-                color = Color.White.copy(alpha = 0.9f),
+                color = if (darkTheme) Color.White.copy(alpha = 0.24f) else Color.Black.copy(alpha = 0.10f),
                 cornerRadius = 50.dp,
                 extension = SquircleExtension,
             )
@@ -478,20 +483,6 @@ private fun homeTools(): List<HomeTool> = listOf(
         detail = AppDetail.Collections,
     ),
 )
-
-private fun ratingColor(rating: Int): Color = when {
-    rating >= 15_000 -> Color(0xFFFF6100)
-    rating >= 14_500 -> Color(0xFFE5E4E2)
-    rating >= 14_000 -> Color(0xFFFFD700)
-    rating >= 13_000 -> Color(0xFFC0C0C0)
-    rating >= 12_000 -> Color(0xFFCD7F32)
-    rating >= 10_000 -> Color(0xFFD084FF)
-    rating >= 7_000 -> Color(0xFFFF5E5E)
-    rating >= 4_000 -> Color(0xFFFFD400)
-    rating >= 2_000 -> Color(0xFF46D246)
-    rating >= 1_000 -> Color(0xFF56A6FF)
-    else -> Color(0xFF8E8E93)
-}
 
 private data class HomeTool(
     val title: Int,

@@ -19,7 +19,22 @@ struct RecommendationPageView: View {
             } else {
                 ForEach(results.prefix(visibleCount)) { result in
                     SongDetailLink(song: result.song, preferredType: result.sheet.type) {
-                        RecommendationRow(result: result)
+                        ScoreEntryRow(
+                            entry: .init(
+                                songTitle: result.song.title,
+                                imageName: result.song.imageName,
+                                achievement: result.currentRate,
+                                rating: result.potentialRating,
+                                level: result.constant,
+                                difficulty: result.sheet.difficulty,
+                                type: result.sheet.type,
+                                dxScore: 0,
+                                maxDxScore: 0,
+                                fc: nil,
+                                fs: nil
+                            ),
+                            recommendation: (targetRank: result.targetRank, gain: result.potentialGain)
+                        )
                     }
                 }
 

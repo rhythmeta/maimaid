@@ -5,6 +5,8 @@ struct ProfileCardView: View {
   let rating: Int
   var action: (() -> Void)?
 
+  @Environment(\.colorScheme) private var colorScheme
+
   var body: some View {
     Group {
       if let action {
@@ -29,11 +31,17 @@ struct ProfileCardView: View {
         )
         Text("\(rating)")
           .font(.system(size: 10, weight: .black, design: .rounded))
-          .foregroundStyle(.white)
+          .foregroundStyle(ThemeUtils.ratingGradient(rating))
+          .brightness(colorScheme == .light ? -0.28 : 0)
           .padding(.horizontal, 6)
           .padding(.vertical, 2)
-          .background(ThemeUtils.ratingColor(rating), in: Capsule())
-          .overlay(Capsule().stroke(Color.white, lineWidth: 1))
+          .background(colorScheme == .light ? Color.white : Color.black, in: Capsule())
+          .overlay(
+            Capsule().stroke(
+              colorScheme == .light ? Color.black.opacity(0.10) : Color.white.opacity(0.24),
+              lineWidth: 1
+            )
+          )
           .offset(x: 4, y: 4)
       }
       .frame(width: 60, height: 60)

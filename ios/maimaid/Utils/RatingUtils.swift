@@ -21,6 +21,9 @@ enum RatingUtils {
         let maxDxScore: Int
         let fc: String?
         let fs: String?
+        /// Cabinet-reported chart play count. Nil when no source ever reported it,
+        /// so the card shows no badge instead of a fabricated "PC: 0".
+        let playCount: Int?
 
         init(
             id: UUID = UUID(),
@@ -36,7 +39,8 @@ enum RatingUtils {
             dxScore: Int = 0,
             maxDxScore: Int = 0,
             fc: String? = nil,
-            fs: String? = nil
+            fs: String? = nil,
+            playCount: Int? = nil
         ) {
             self.id = id
             self.songId = songId
@@ -52,6 +56,7 @@ enum RatingUtils {
             self.maxDxScore = maxDxScore
             self.fc = fc
             self.fs = fs
+            self.playCount = playCount
         }
     }
 
@@ -309,6 +314,26 @@ enum RatingUtils {
         let dxScore: Int
         let fc: String?
         let fs: String?
+        /// Part of the B50 fingerprint: a play-count change refreshes the card badge.
+        let playCount: Int?
+
+        init(
+            sheetId: String,
+            rate: Double,
+            rank: String,
+            dxScore: Int,
+            fc: String?,
+            fs: String?,
+            playCount: Int? = nil
+        ) {
+            self.sheetId = sheetId
+            self.rate = rate
+            self.rank = rank
+            self.dxScore = dxScore
+            self.fc = fc
+            self.fs = fs
+            self.playCount = playCount
+        }
     }
 
     static func calculateB50(
@@ -369,7 +394,8 @@ enum RatingUtils {
                     dxScore: scoreData.dxScore,
                     maxDxScore: max(sheetData.total ?? 0, 0) * 3,
                     fc: scoreData.fc,
-                    fs: scoreData.fs
+                    fs: scoreData.fs,
+                    playCount: scoreData.playCount
                 )
 
                 guard filters.matches(entry: entry, songCategory: songData.category) else { continue }
@@ -560,7 +586,8 @@ extension Array where Element == Song {
                 rank: score.rank,
                 dxScore: score.dxScore,
                 fc: score.fc,
-                fs: score.fs
+                fs: score.fs,
+                playCount: score.playCount
             )
         }
 

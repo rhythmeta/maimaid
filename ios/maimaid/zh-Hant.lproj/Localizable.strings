@@ -620,7 +620,7 @@
 
 // MARK: - 社群別名
 "song.detail.chartType" = "譜面類型";
-"home.communityAlias.title" = "社群別名投票";
+"home.communityAlias.title" = "社群別名";
 "home.communityAlias.subtitle" = "瀏覽公示中的別名並支持/反對";
 "community.alias.section.title" = "社群別名";
 "community.alias.section.board" = "公示投票";

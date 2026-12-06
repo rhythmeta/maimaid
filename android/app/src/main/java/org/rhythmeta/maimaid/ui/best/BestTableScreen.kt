@@ -425,7 +425,7 @@ private fun BestRatingSummary(
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Black,
                             fontFamily = FontFamily.SansSerif,
-                            brush = ratingBrush(total, darkTheme),
+                            brush = ratingBrush(total, dimOnLightSurface = !darkTheme),
                         ),
                         color = Color.Unspecified,
                     )
@@ -679,6 +679,7 @@ private fun LazyListScope.bestEntryPage(
                     maxDxScore = entry.maxDxScore,
                     fc = entry.fc,
                     fs = entry.fs,
+                    playCount = entry.playCount,
                 ),
                 coverImageStore = coverImageStore,
                 onClick = { onOpenSong(entry.songIdentifier) },

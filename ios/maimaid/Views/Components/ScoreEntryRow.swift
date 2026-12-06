@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ScoreEntryRow: View {
     let entry: ScoreEntryRowData
+    var recommendation: (targetRank: String, gain: Int)?
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -33,18 +34,28 @@ struct ScoreEntryRow: View {
                 )
                 .frame(height: 20)
 
-                Text("\(entry.achievement, format: .number.precision(.fractionLength(4)))%")
-                    .font(.subheadline.bold())
+                HStack(alignment: .center, spacing: 6) {
+                    Group {
+                        if let achievement = entry.achievement {
+                            Text("\(achievement, format: .number.precision(.fractionLength(4)))%")
+                        } else {
+                            Text("rec.status.notPlayed")
+                        }
+                    }
+                    .font(.subheadline)
                     .foregroundStyle(colorScheme == .light ? Color(hex: "#3C3C43").opacity(0.76) : Color.secondary)
-                    .padding(.top, 2)
+
+                    if let achievement = entry.achievement {
+                        ScoreRankBadge(rank: RatingUtils.calculateRank(achievement: achievement))
+                    }
+                }
+                .padding(.top, 2)
 
                 FlowLayout(spacing: 4) {
                     ScoreTintBadge(
                         text: entry.type.uppercased(),
                         tint: entry.type.uppercased() == "DX" ? .orange : .blue
                     )
-
-                    ScoreRankBadge(rank: RatingUtils.calculateRank(achievement: entry.achievement))
 
                     if dxStars > 0 {
                         ScoreTintBadge(text: "\(dxStars) ★", tint: .yellow)
@@ -57,6 +68,17 @@ struct ScoreEntryRow: View {
                     if let fs = entry.fs, !fs.isEmpty {
                         ScoreTintBadge(text: ThemeUtils.normalizeFS(fs), tint: ThemeUtils.fsColor(fs))
                     }
+
+                    if let playCount = entry.playCount {
+                        ScoreTintBadge(text: "PC: \(playCount)", tint: .teal)
+                    }
+
+                    if let recommendation {
+                        ScoreRankBadge(
+                            rank: recommendation.targetRank,
+                            label: String(localized: "rec.afterRank \(recommendation.targetRank)")
+                        )
+                    }
                 }
                 .padding(.top, 6)
             }
@@ -64,7 +86,7 @@ struct ScoreEntryRow: View {
             Spacer()
 
             VStack(alignment: .trailing, spacing: 2) {
-                Text("\(entry.rating)")
+                Text(recommendation.map { "+\($0.gain)" } ?? entry.rating.formatted(.number.grouping(.never)))
                     .font(.system(size: 18, weight: .black, design: .rounded))
                     .foregroundStyle(ThemeUtils.ratingGradient(entry.rating * 50))
                     .brightness(colorScheme == .light ? -0.28 : 0)

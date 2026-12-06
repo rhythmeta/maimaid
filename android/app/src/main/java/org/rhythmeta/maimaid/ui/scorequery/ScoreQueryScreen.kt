@@ -232,6 +232,7 @@ private fun ScoreQueryList(
                             maxDxScore = entry.maxDxScore,
                             fc = entry.fc,
                             fs = entry.fs,
+                            playCount = entry.playCount,
                         ),
                         coverImageStore = container.coverImageStore,
                         onClick = { onOpenSong(entry.songIdentifier) },

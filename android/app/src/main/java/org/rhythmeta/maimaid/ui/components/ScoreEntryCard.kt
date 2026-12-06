@@ -53,7 +53,7 @@ internal data class ScoreEntryCardData(
     val songIdentifier: String,
     val title: String,
     val imageName: String,
-    val achievement: Double,
+    val achievement: Double?,
     val rating: Int,
     val level: Double,
     val difficulty: String,
@@ -62,12 +62,18 @@ internal data class ScoreEntryCardData(
     val maxDxScore: Int,
     val fc: String?,
     val fs: String?,
+    /** Cabinet-reported chart play count; null hides the badge instead of showing "PC: 0". */
+    val playCount: Int? = null,
 )
+
+internal data class ScoreEntryCardTarget(val rank: String, val ratingGain: Int)
 
 @Composable
 internal fun ScoreEntryCard(
     entry: ScoreEntryCardData,
     coverImageStore: CoverImageStore,
+    modifier: Modifier = Modifier,
+    target: ScoreEntryCardTarget? = null,
     onClick: () -> Unit,
 ) {
     val coverNavigation = rememberSongCoverNavigation(
@@ -80,7 +86,7 @@ internal fun ScoreEntryCard(
     )
     SongCardTransitionContent(coverNavigation) { showCover ->
         Card(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .then(if (showCover) coverNavigation.cardModifier else Modifier)
                 .clip(squircleShape(16.dp))
@@ -99,6 +105,7 @@ internal fun ScoreEntryCard(
         ) {
             ScoreEntryRow(
                 entry = entry,
+                target = target,
                 coverImageStore = coverImageStore,
                 coverNavigation = coverNavigation,
                 showCover = showCover,
@@ -110,6 +117,7 @@ internal fun ScoreEntryCard(
 @Composable
 private fun ScoreEntryRow(
     entry: ScoreEntryCardData,
+    target: ScoreEntryCardTarget?,
     coverImageStore: CoverImageStore,
     coverNavigation: SongCoverNavigation,
     showCover: Boolean,
@@ -122,8 +130,7 @@ private fun ScoreEntryRow(
         brightenDark = true,
     )
     val typeColor = SongVisualUtils.chartTypeColor(entry.type, darkTheme, difficultyColor)
-    val rank = RatingUtils.rank(entry.achievement)
-    val achievementColor = if (darkTheme) Color(0x99EBEBF5) else Color(0xC23C3C43)
+    val achievement = entry.achievement
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -159,20 +166,27 @@ private fun ScoreEntryRow(
                     .fillMaxWidth()
                     .fadingMarquee(),
             )
-            Text(
-                text = String.format(Locale.ROOT, "%.4f%%", entry.achievement),
-                style = MiuixTheme.textStyles.body2,
-                fontWeight = FontWeight.Bold,
-                color = achievementColor,
+            Row(
                 modifier = Modifier.padding(top = 2.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = achievement?.let { String.format(Locale.ROOT, "%.4f%%", it) }
+                        ?: stringResource(R.string.recommendation_not_played),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                if (achievement != null) {
+                    ScoreRankBadge(RatingUtils.rank(achievement))
+                }
+            }
             FlowRow(
                 modifier = Modifier.padding(top = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 ScoreEntryBadge(entry.type.uppercase(), typeColor)
-                ScoreRankBadge(rank)
                 val dxStars = ScoreRules.dxStars(entry.dxScore, entry.maxDxScore)
                 if (dxStars > 0) {
                     ScoreEntryBadge("$dxStars ★", ScoreStatusColors.DxStar)
@@ -186,6 +200,12 @@ private fun ScoreEntryRow(
                     } ?: it.uppercase()
                     ScoreEntryBadge(sync, ScoreStatusColors.sync(it))
                 }
+                entry.playCount?.let {
+                    ScoreEntryBadge("PC: $it", ScoreStatusColors.PlayCount)
+                }
+                if (target != null) {
+                    ScoreRankBadge(target.rank, label = stringResource(R.string.recommendation_target, target.rank))
+                }
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -194,10 +214,10 @@ private fun ScoreEntryRow(
             horizontalAlignment = Alignment.End,
         ) {
             Text(
-                text = entry.rating.toString(),
+                text = target?.let { "+${it.ratingGain}" } ?: entry.rating.toString(),
                 style = MiuixTheme.textStyles.title3.copy(
                     fontWeight = FontWeight.Black,
-                    brush = ratingBrush(entry.rating * 50, darkTheme),
+                    brush = ratingBrush(entry.rating * 50, dimOnLightSurface = !darkTheme),
                 ),
                 color = Color.Unspecified,
             )
@@ -241,10 +261,10 @@ private fun ScoreEntryJacket(
 }
 
 @Composable
-internal fun ScoreRankBadge(rank: String) {
+internal fun ScoreRankBadge(rank: String, label: String = rank) {
     val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
     ScoreEntryBadge(
-        text = rank,
+        text = label,
         color = ScoreStatusColors.rank(rank) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary,
         textColor = ScoreStatusColors.rank(rank, highContrastOnLight = !darkTheme),
     )

@@ -39,7 +39,8 @@ struct BestTableRankSection: View {
                             dxScore: entry.dxScore,
                             maxDxScore: entry.maxDxScore,
                             fc: entry.fc,
-                            fs: entry.fs
+                            fs: entry.fs,
+                            playCount: entry.playCount
                         ))
                     }
                 }

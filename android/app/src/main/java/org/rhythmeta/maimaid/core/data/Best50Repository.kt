@@ -173,6 +173,7 @@ internal fun calculateBest50(
                 fs = row.fs,
                 isNew = isNew && !remasterUsesOldBucket,
                 category = row.category,
+                playCount = row.playCount,
             ),
         )
     }

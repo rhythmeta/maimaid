@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ScoreRankBadge: View {
     let rank: String
+    var label: String?
     var font: Font = .caption.bold()
     var textHeight: CGFloat?
 
@@ -9,7 +10,7 @@ struct ScoreRankBadge: View {
 
     var body: some View {
         ScoreTintBadge(
-            text: rank,
+            text: label ?? rank,
             tint: RatingUtils.colorForRank(rank),
             font: font,
             textColor: RatingUtils.colorForRank(rank, highContrastOnLight: colorScheme == .light),

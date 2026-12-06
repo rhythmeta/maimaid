@@ -12,6 +12,7 @@ interface ScoreDao {
         SELECT scores.profileId AS profileId, scores.sheetKey AS sheetKey,
                scores.achievement AS achievement, scores.rank AS resultRank,
                scores.dxScore AS dxScore, scores.fc AS fc, scores.fs AS fs,
+               scores.playCount AS playCount,
                songs.songIdentifier AS songIdentifier, songs.title AS title,
                songs.imageName AS imageName, songs.category AS category,
                songs.version AS songVersion, sheets.type AS type,

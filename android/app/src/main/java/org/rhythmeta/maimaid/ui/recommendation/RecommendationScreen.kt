@@ -5,20 +5,15 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -30,34 +25,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.util.Locale
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.AppContainer
 import org.rhythmeta.maimaid.core.data.RecommendationResult
-import org.rhythmeta.maimaid.core.data.ScoreRules
-import org.rhythmeta.maimaid.ui.catalog.SongJacket
-import org.rhythmeta.maimaid.ui.catalog.SongCardTransitionContent
-import org.rhythmeta.maimaid.ui.catalog.rememberSongCoverNavigation
-import org.rhythmeta.maimaid.ui.components.SquircleExtension
+import org.rhythmeta.maimaid.ui.components.ScoreEntryCard
+import org.rhythmeta.maimaid.ui.components.ScoreEntryCardData
+import org.rhythmeta.maimaid.ui.components.ScoreEntryCardTarget
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
-import org.rhythmeta.maimaid.ui.components.fadingMarquee
 import org.rhythmeta.maimaid.ui.components.rememberTopBarLazyListState
-import org.rhythmeta.maimaid.ui.util.ScoreStatusColors
-import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.res.stringResource
 
@@ -105,7 +88,7 @@ internal fun RecommendationScreen(
                 top = contentTopPadding + 12.dp,
                 bottom = 96.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when {
                 state.isLoading -> item(key = "loading", contentType = "state") {
@@ -214,167 +197,28 @@ private fun RecommendationRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
-    val difficultyColor = SongVisualUtils.difficultyColor(
-        difficulty = result.sheet.difficulty,
-        type = result.sheet.type,
-        darkTheme = darkTheme,
-        brightenDark = true,
-    )
-    val typeColor = SongVisualUtils.chartTypeColor(result.sheet.type, darkTheme, difficultyColor)
-    val interactionSource = remember { MutableInteractionSource() }
-    val coverNavigation = rememberSongCoverNavigation(
-        songId = result.song.songIdentifier,
+    ScoreEntryCard(
+        entry = ScoreEntryCardData(
+            sheetKey = result.sheet.sheetKey,
+            songIdentifier = result.song.songIdentifier,
+            title = result.song.title,
+            imageName = result.song.imageName,
+            achievement = result.currentAchievement,
+            rating = result.potentialRating,
+            level = result.constant,
+            difficulty = result.sheet.difficulty,
+            type = result.sheet.type,
+            dxScore = 0,
+            maxDxScore = 0,
+            fc = null,
+            fs = null,
+        ),
+        coverImageStore = container.coverImageStore,
+        modifier = modifier,
+        target = ScoreEntryCardTarget(rank = result.targetRank, ratingGain = result.potentialGain),
         onClick = onClick,
-        cornerRadius = 10.dp,
-        key = result.sheet.sheetKey,
-        cardColor = MiuixTheme.colorScheme.surfaceContainer,
-        cardCornerRadius = 16.dp,
-    )
-
-    SongCardTransitionContent(coverNavigation) { showCover ->
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(84.dp)
-                .then(if (showCover) coverNavigation.cardModifier else Modifier)
-                .squircleSurface(
-                    color = if (showCover) MiuixTheme.colorScheme.surfaceContainer else Color.Transparent,
-                    cornerRadius = 16.dp,
-                    extension = SquircleExtension,
-                )
-                .then(
-                    if (showCover) {
-                        Modifier.clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            role = Role.Button,
-                            onClick = coverNavigation::open,
-                        )
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-        Box(
-            modifier = Modifier
-                .height(52.dp)
-                .width(4.dp)
-                .squircleSurface(
-                    color = difficultyColor,
-                    cornerRadius = 2.dp,
-                    extension = SquircleExtension,
-                ),
-        )
-        Spacer(Modifier.width(10.dp))
-        if (showCover) {
-            SongJacket(
-                imageName = result.song.imageName,
-                coverImageStore = container.coverImageStore,
-                size = 56.dp,
-                cornerRadius = 10.dp,
-                navigation = coverNavigation,
-            )
-        } else {
-            Spacer(Modifier.size(56.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = result.song.title,
-                style = MiuixTheme.textStyles.body1,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fadingMarquee(),
-            )
-            result.currentAchievement?.let { achievement ->
-                val rank = ScoreRules.calculateRank(achievement)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = rank,
-                        style = MiuixTheme.textStyles.footnote1,
-                        fontWeight = FontWeight.Black,
-                        color = ScoreStatusColors.rank(rank) ?: MiuixTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = String.format(Locale.ROOT, "%.4f%%", achievement),
-                        style = MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-            } ?: Text(
-                text = stringResource(R.string.recommendation_not_played),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RecommendationBadge(
-                    text = result.sheet.type.uppercase(),
-                    color = typeColor,
-                )
-                RecommendationBadge(
-                    text = String.format(Locale.ROOT, "%.1f", result.constant),
-                    color = difficultyColor,
-                )
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        Column(
-            modifier = Modifier.padding(end = 14.dp),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = "+${result.potentialGain}",
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Black,
-                color = RecommendationAccent,
-            )
-            Text(
-                text = stringResource(R.string.recommendation_target, result.targetRank),
-                style = MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
-                fontWeight = FontWeight.Bold,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-        }
-        }
-    }
-}
-
-/**
- * Chart type / constant badge shown on a recommendation card. Both badges share the same metrics.
- */
-@Composable
-private fun RecommendationBadge(text: String, color: Color) {
-    Text(
-        text = text,
-        style = MiuixTheme.textStyles.footnote2.copy(fontSize = 9.sp),
-        fontWeight = FontWeight.Bold,
-        color = color,
-        modifier = Modifier
-            .squircleSurface(
-                color = color.copy(alpha = 0.13f),
-                cornerRadius = 4.dp,
-                extension = SquircleExtension,
-            )
-            .padding(horizontal = 5.dp, vertical = 2.dp),
     )
 }
 
 internal const val RecommendationNewPage = 0
 private const val PageSize = 10
-private val RecommendationAccent = Color(0xFFFF9500)

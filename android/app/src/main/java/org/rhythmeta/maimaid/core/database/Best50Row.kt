@@ -22,4 +22,5 @@ data class Best50Row(
     val regionJp: Boolean,
     val regionIntl: Boolean,
     val regionCn: Boolean,
+    val playCount: Int? = null,
 )

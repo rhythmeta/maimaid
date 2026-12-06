@@ -70,6 +70,7 @@ struct ScoreQueryView: View {
         let fs: String?
         let dxScore: Int
         let maxDxScore: Int
+        let playCount: Int?
     }
 
     // MARK: - Body
@@ -135,7 +136,8 @@ struct ScoreQueryView: View {
                                     dxScore: entry.dxScore,
                                     maxDxScore: entry.maxDxScore,
                                     fc: entry.fc,
-                                    fs: entry.fs
+                                    fs: entry.fs,
+                                    playCount: entry.playCount
                                 ))
                             }
                         }
@@ -363,7 +365,8 @@ struct ScoreQueryView: View {
                     fc: score.fc,
                     fs: score.fs,
                     dxScore: score.dxScore,
-                    maxDxScore: (sheet.total ?? 0) * 3
+                    maxDxScore: (sheet.total ?? 0) * 3,
+                    playCount: score.playCount
                 ))
             }
         }

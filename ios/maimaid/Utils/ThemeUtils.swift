@@ -470,56 +470,53 @@ struct ThemeUtils {
 
     // MARK: - Rating Colors
 
-    static func ratingColor(_ rating: Int) -> Color {
-        if rating >= 15000 { return Color(hex: "#FF6100") } // Rainbow base
-        if rating >= 14500 { return Color(hex: "#E5E4E2") } // Platinum
-        if rating >= 14000 { return Color(hex: "#FFD700") } // Gold
-        if rating >= 13000 { return Color(hex: "#C0C0C0") } // Silver
-        if rating >= 12000 { return Color(hex: "#CD7F32") } // Bronze
-        if rating >= 10000 { return Color(hex: "#D084FF") } // Purple
-        if rating >= 7000 { return Color(hex: "#FF5E5E") } // Red
-        if rating >= 4000 { return Color(hex: "#FFD400") } // Yellow
-        if rating >= 2000 { return Color(hex: "#46D246") } // Green
-        if rating >= 1000 { return Color(hex: "#56A6FF") } // Blue
-        return .gray // White
+    /// でらっくすRATING 段位牌配色，区间与游戏内奖牌一致。
+    /// 高光色用于渐变顶部，主体色用于渐变底部与纯色场景（头像角标）。
+    private static func ratingPlate(_ rating: Int) -> (light: Color, mid: Color) {
+        switch rating {
+        case 14_500...: return (Color(hex: "#F7EBB4"), Color(hex: "#DCC25F")) // 白金
+        case 14_000..<14_500: return (Color(hex: "#FFE79B"), Color(hex: "#E9A81A")) // 金
+        case 13_000..<14_000: return (Color(hex: "#BFE6F7"), Color(hex: "#6FA8C9")) // 银
+        case 12_000..<13_000: return (Color(hex: "#F5B67F"), Color(hex: "#C9612C")) // 铜
+        case 10_000..<12_000: return (Color(hex: "#D79BF7"), Color(hex: "#9A34E0")) // 紫
+        case 7_000..<10_000: return (Color(hex: "#F98F8E"), Color(hex: "#D93B41")) // 赤
+        case 4_000..<7_000: return (Color(hex: "#FBCB4A"), Color(hex: "#E07C08")) // 橙
+        case 2_000..<4_000: return (Color(hex: "#A8F27C"), Color(hex: "#52B92C")) // 绿
+        case 1_000..<2_000: return (Color(hex: "#8FE8F7"), Color(hex: "#2FA6D8")) // 青
+        default: return (Color(hex: "#E6FAFF"), Color(hex: "#6FC0DC")) // 白
+        }
     }
 
-    static func ratingGradient(_ rating: Int) -> LinearGradient {
-        if rating >= 15000 {
-            // Rainbow
-            return LinearGradient(
-                colors: [
-                    Color(hex: "#FF5E5E"),
-                    Color(hex: "#FFBA5E"),
-                    Color(hex: "#FFF75E"),
-                    Color(hex: "#5EFF5E"),
-                    Color(hex: "#5EBAFF"),
-                    Color(hex: "#BA5EFF"),
-                    Color(hex: "#FF5EBA")
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        }
-        if rating >= 14500 {
-            // Platinum
-            return LinearGradient(
-                colors: [Color(hex: "#D3D3D3"), Color(hex: "#FFFFFF"), Color(hex: "#D3D3D3")],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        }
-        if rating >= 14000 {
-            // Gold
-            return LinearGradient(
-                colors: [Color(hex: "#FFD700"), Color(hex: "#FFA500")],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
+    /// 16000+ 的虹彩牌：洋红、金、绿、青交替。
+    private static let holoColors: [Color] = [
+        Color(hex: "#FF4FD8"),
+        Color(hex: "#FFD84F"),
+        Color(hex: "#6BFF8F"),
+        Color(hex: "#4FD8FF"),
+        Color(hex: "#B44FFF"),
+        Color(hex: "#FF6FB5")
+    ]
 
-        let color = ratingColor(rating)
-        return LinearGradient(colors: [color], startPoint: .top, endPoint: .bottom)
+    /// 15000～15999 的虹牌：牌面偏柔和，避免数字被高饱和色切碎。
+    private static let rainbowColors: [Color] = [
+        Color(hex: "#FF8A96"),
+        Color(hex: "#FFC470"),
+        Color(hex: "#FFF27E"),
+        Color(hex: "#8FF09B"),
+        Color(hex: "#8FCFFF"),
+        Color(hex: "#BE97FF"),
+        Color(hex: "#FF97D8")
+    ]
+
+    static func ratingGradient(_ rating: Int) -> LinearGradient {
+        if rating >= 16000 {
+            return LinearGradient(colors: holoColors, startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+        if rating >= 15000 {
+            return LinearGradient(colors: rainbowColors, startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+        let plate = ratingPlate(rating)
+        return LinearGradient(colors: [plate.light, plate.mid], startPoint: .top, endPoint: .bottom)
     }
 }
 

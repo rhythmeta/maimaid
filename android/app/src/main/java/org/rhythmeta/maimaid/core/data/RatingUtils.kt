@@ -26,6 +26,8 @@ object RatingUtils {
         val fs: String?,
         val isNew: Boolean,
         val category: String = "",
+        /** Cabinet-reported chart play count; null means no source reported one. */
+        val playCount: Int? = null,
     )
 
     private val coefficients = listOf(

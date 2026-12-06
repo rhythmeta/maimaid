@@ -70,7 +70,8 @@ final class B50CacheService {
                 rank: score.rank,
                 dxScore: score.dxScore,
                 fc: score.fc,
-                fs: score.fs
+                fs: score.fs,
+                playCount: score.playCount
             )
         }
         return (fingerprint, scoreMap)

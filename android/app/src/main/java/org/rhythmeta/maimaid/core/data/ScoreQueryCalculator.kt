@@ -57,6 +57,7 @@ data class ScoreQueryEntry(
     val fs: String?,
     val dxScore: Int,
     val maxDxScore: Int = 0,
+    val playCount: Int? = null,
 )
 
 data class ScoreQueryResponse(
@@ -108,6 +109,7 @@ object ScoreQueryCalculator {
                 fs = ScoreRules.canonicalFs(score.fs),
                 dxScore = score.dxScore,
                 maxDxScore = ScoreRules.effectiveMaxDxScore(sheet.total),
+                playCount = score.playCount,
             )
         }
 

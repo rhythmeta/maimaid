@@ -4,55 +4,71 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-private fun ratingColor(rating: Int): Color = when {
-    rating >= 15_000 -> Color(0xFFFF6100)
-    rating >= 14_500 -> Color(0xFFE5E4E2)
-    rating >= 14_000 -> Color(0xFFFFD700)
-    rating >= 13_000 -> Color(0xFFC0C0C0)
-    rating >= 12_000 -> Color(0xFFCD7F32)
-    rating >= 10_000 -> Color(0xFFD084FF)
-    rating >= 7_000 -> Color(0xFFFF5E5E)
-    rating >= 4_000 -> Color(0xFFFFD400)
-    rating >= 2_000 -> Color(0xFF46D246)
-    rating >= 1_000 -> Color(0xFF56A6FF)
-    else -> Color(0xFF8E8E93)
+/**
+ * でらっくすRATING 段位牌配色。区间与游戏内奖牌一致，色值取自牌面：
+ * [light] 是牌面高光，[mid] 是主体色，用于渐变底部。
+ */
+private data class RatingPlate(val light: Color, val mid: Color)
+
+private fun ratingPlate(rating: Int): RatingPlate = when {
+    rating >= 14_500 -> RatingPlate(Color(0xFFF7EBB4), Color(0xFFDCC25F)) // 白金
+    rating >= 14_000 -> RatingPlate(Color(0xFFFFE79B), Color(0xFFE9A81A)) // 金
+    rating >= 13_000 -> RatingPlate(Color(0xFFBFE6F7), Color(0xFF6FA8C9)) // 银
+    rating >= 12_000 -> RatingPlate(Color(0xFFF5B67F), Color(0xFFC9612C)) // 铜
+    rating >= 10_000 -> RatingPlate(Color(0xFFD79BF7), Color(0xFF9A34E0)) // 紫
+    rating >= 7_000 -> RatingPlate(Color(0xFFF98F8E), Color(0xFFD93B41)) // 赤
+    rating >= 4_000 -> RatingPlate(Color(0xFFFBCB4A), Color(0xFFE07C08)) // 橙
+    rating >= 2_000 -> RatingPlate(Color(0xFFA8F27C), Color(0xFF52B92C)) // 绿
+    rating >= 1_000 -> RatingPlate(Color(0xFF8FE8F7), Color(0xFF2FA6D8)) // 青
+    else -> RatingPlate(Color(0xFFE6FAFF), Color(0xFF6FC0DC)) // 白
 }
 
-internal fun ratingBrush(rating: Int, darkTheme: Boolean): Brush {
-    fun Color.forTheme(): Color = if (darkTheme) {
+/** 16000+ 的虹彩牌：洋红、金、绿、青交替。 */
+private val HoloColors = listOf(
+    Color(0xFFFF4FD8),
+    Color(0xFFFFD84F),
+    Color(0xFF6BFF8F),
+    Color(0xFF4FD8FF),
+    Color(0xFFB44FFF),
+    Color(0xFFFF6FB5),
+)
+
+/** 15000～15999 的虹牌：牌面偏柔和，避免数字被高饱和色切碎。 */
+private val RainbowColors = listOf(
+    Color(0xFFFF8A96),
+    Color(0xFFFFC470),
+    Color(0xFFFFF27E),
+    Color(0xFF8FF09B),
+    Color(0xFF8FCFFF),
+    Color(0xFFBE97FF),
+    Color(0xFFFF97D8),
+)
+
+/**
+ * @param dimOnLightSurface 深色文字/浅色卡片上要压暗一档才够对比；画在主题强调色上时传 false，
+ *   让牌面原色直接显示。
+ */
+internal fun ratingBrush(rating: Int, dimOnLightSurface: Boolean): Brush {
+    fun Color.forTheme(): Color = if (!dimOnLightSurface) {
         this
     } else {
         Color(red * 0.72f, green * 0.72f, blue * 0.72f, alpha)
     }
 
     return when {
+        rating >= 16_000 -> Brush.linearGradient(
+            colors = HoloColors.map { it.forTheme() },
+            start = Offset.Zero,
+            end = Offset.Infinite,
+        )
         rating >= 15_000 -> Brush.linearGradient(
-            colors = listOf(
-                Color(0xFFFF5E5E),
-                Color(0xFFFFBA5E),
-                Color(0xFFFFF75E),
-                Color(0xFF5EFF5E),
-                Color(0xFF5EBAFF),
-                Color(0xFFBA5EFF),
-                Color(0xFFFF5EBA),
-            ).map { it.forTheme() },
+            colors = RainbowColors.map { it.forTheme() },
             start = Offset.Zero,
             end = Offset.Infinite,
         )
-        rating >= 14_500 -> Brush.linearGradient(
-            colors = listOf(
-                Color(0xFFD3D3D3),
-                Color.White,
-                Color(0xFFD3D3D3),
-            ).map { it.forTheme() },
-            start = Offset.Zero,
-            end = Offset.Infinite,
-        )
-        rating >= 14_000 -> Brush.verticalGradient(
-            colors = listOf(Color(0xFFFFD700), Color(0xFFFFA500)).map { it.forTheme() },
-        )
-        else -> Brush.linearGradient(
-            listOf(ratingColor(rating).forTheme(), ratingColor(rating).forTheme()),
-        )
+        else -> {
+            val plate = ratingPlate(rating)
+            Brush.verticalGradient(listOf(plate.light.forTheme(), plate.mid.forTheme()))
+        }
     }
 }
