@@ -142,7 +142,7 @@
 "filter.quick" = "快速筛选";
 "filter.hideDeleted" = "隐藏删除曲";
 "filter.playableOnly" = "仅显示可玩歌曲";
-"filter.favorites" = "仅显示收藏";
+"filter.favorites" = "仅显示喜爱";
 "filter.difficulty" = "难度等级";
 "filter.levelRange" = "定数区间";
 "filter.levelRange.hint" = "必须选择至少一个参考难度。系统将筛选出包含该难度、且该难度定数在下方区间内的歌曲。";

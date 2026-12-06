@@ -145,7 +145,7 @@
 "filter.quick" = "快速篩選";
 "filter.hideDeleted" = "隱藏刪除曲";
 "filter.playableOnly" = "僅顯示可玩歌曲";
-"filter.favorites" = "僅顯示收藏";
+"filter.favorites" = "僅顯示喜愛";
 "filter.difficulty" = "難度等級";
 "filter.levelRange" = "定數區間";
 "filter.levelRange.hint" = "必須選擇至少一個參考難度。系統將篩選出包含該難度、且該難度定數在下方區間內的歌曲。";
