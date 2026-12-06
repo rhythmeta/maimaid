@@ -209,7 +209,7 @@ struct BestTableSettingsView: View {
             }
         }
 
-        BestTableDXStarFilterSection(selection: $preferences.filters.selectedDXStars)
+        DXStarFilterSection(selection: $preferences.filters.selectedDXStars)
 
         Section("scoreQuery.badge.fc") {
             FlowLayout(spacing: 10) {

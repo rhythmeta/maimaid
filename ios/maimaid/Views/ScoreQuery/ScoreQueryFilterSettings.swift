@@ -9,6 +9,7 @@ struct ScoreQueryFilterSettings: Codable, Equatable, Sendable {
     var minLevel: Double = 1.0
     var maxLevel: Double = 15.0
     var selectedRanks: Set<String> = []
+    var selectedDXStars: Set<Int> = []
     var selectedFC: Set<String> = []
     var selectedFS: Set<String> = []
 
@@ -29,7 +30,24 @@ struct ScoreQueryFilterSettings: Codable, Equatable, Sendable {
             && selectedTypes.isEmpty
             && !isLevelRangeActive
             && selectedRanks.isEmpty
+            && selectedDXStars.isEmpty
             && selectedFC.isEmpty
             && selectedFS.isEmpty
+    }
+}
+
+extension ScoreQueryFilterSettings {
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        selectedDifficulties = try container.decode(Set<String>.self, forKey: .selectedDifficulties)
+        selectedVersions = try container.decode(Set<String>.self, forKey: .selectedVersions)
+        selectedCategories = try container.decode(Set<String>.self, forKey: .selectedCategories)
+        selectedTypes = try container.decode(Set<String>.self, forKey: .selectedTypes)
+        minLevel = try container.decode(Double.self, forKey: .minLevel)
+        maxLevel = try container.decode(Double.self, forKey: .maxLevel)
+        selectedRanks = try container.decode(Set<String>.self, forKey: .selectedRanks)
+        selectedDXStars = try container.decodeIfPresent(Set<Int>.self, forKey: .selectedDXStars) ?? []
+        selectedFC = try container.decode(Set<String>.self, forKey: .selectedFC)
+        selectedFS = try container.decode(Set<String>.self, forKey: .selectedFS)
     }
 }

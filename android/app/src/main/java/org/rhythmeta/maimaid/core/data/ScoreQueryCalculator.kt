@@ -30,10 +30,12 @@ data class ScoreQueryFilterSettings(
     val selectedTypes: Set<String> = emptySet(),
     val minLevel: Double = 1.0,
     val maxLevel: Double = 15.0,
+    val selectedDxStars: Set<Int> = emptySet(),
 ) {
     val isEmpty: Boolean
         get() = selectedDifficulties.isEmpty() &&
             selectedRanks.isEmpty() &&
+            selectedDxStars.isEmpty() &&
             selectedFc.isEmpty() &&
             selectedFs.isEmpty() &&
             selectedVersions.isEmpty() &&
@@ -144,6 +146,8 @@ object ScoreQueryCalculator {
                 (entry.difficulty.lowercase(Locale.ROOT) in settings.selectedDifficulties &&
                     (!settings.hasLevelRange || entry.level in settings.minLevel..settings.maxLevel))) &&
                 (settings.selectedRanks.isEmpty() || entry.rank in settings.selectedRanks) &&
+                (settings.selectedDxStars.isEmpty() ||
+                    ScoreRules.dxStars(entry.dxScore, entry.maxDxScore) in settings.selectedDxStars) &&
                 (settings.selectedFc.isEmpty() || ScoreRules.displayFc(entry.fc) in settings.selectedFc) &&
                 (settings.selectedFs.isEmpty() || ScoreRules.displayFs(entry.fs) in settings.selectedFs) &&
                 // 选中版本时，没有版本信息的条目不通过（和曲库筛选一致）。

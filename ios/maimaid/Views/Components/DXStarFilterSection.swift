@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct BestTableDXStarFilterSection: View {
+struct DXStarFilterSection: View {
     @Binding var selection: Set<Int>
 
     var body: some View {

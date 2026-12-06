@@ -108,6 +108,8 @@ struct ScoreQueryFilterView: View {
                     }
                 }
 
+                DXStarFilterSection(selection: $settings.selectedDXStars)
+
                 Section("scoreQuery.badge.fc") {
                     FlowLayout(spacing: 10) {
                         ForEach(fcOptions, id: \.self) { fc in

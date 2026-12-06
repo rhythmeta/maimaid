@@ -323,6 +323,7 @@ struct ScoreQueryView: View {
         let minLevel = preferences.filters.minLevel
         let maxLevel = preferences.filters.maxLevel
         let rankFilter = preferences.filters.selectedRanks
+        let dxStarFilter = preferences.filters.selectedDXStars
         let fcFilter = preferences.filters.selectedFC
         let fsFilter = preferences.filters.selectedFS
         let currentSortMode = sortMode
@@ -380,6 +381,11 @@ struct ScoreQueryView: View {
 
             // Rank filter
             if !rankFilter.isEmpty && !rankFilter.contains(entry.rank) { continue }
+
+            if !dxStarFilter.isEmpty {
+                let stars = RatingUtils.dxStars(dxScore: entry.dxScore, maxDxScore: entry.maxDxScore)
+                if !dxStarFilter.contains(stars) { continue }
+            }
 
             // FC filter
             if !fcFilter.isEmpty {

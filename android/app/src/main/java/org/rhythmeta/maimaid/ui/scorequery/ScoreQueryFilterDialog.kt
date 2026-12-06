@@ -237,6 +237,19 @@ internal fun ScoreQueryFilterDialog(
                 }
             }
             item {
+                ScoreQueryFilterSection(stringResource(R.string.best50_stats_stars)) {
+                    ScoreQueryFilterChipGroup(
+                        values = DxStarOptions,
+                        selectedValues = settings.selectedDxStars,
+                        displayValue = { "${it}★" },
+                        colorForValue = { ScoreStatusColors.DxStar },
+                        onToggle = { stars ->
+                            onSettingsChange(settings.copy(selectedDxStars = settings.selectedDxStars.toggled(stars)))
+                        },
+                    )
+                }
+            }
+            item {
                 ScoreQueryFilterSection(stringResource(R.string.score_query_filter_fc)) {
                     ScoreQueryFilterChipGroup(
                         values = FcOptions,
@@ -291,12 +304,12 @@ private fun ScoreQueryFilterSection(
 }
 
 @Composable
-private fun ScoreQueryFilterChipGroup(
-    values: List<String>,
-    selectedValues: Set<String>,
-    onToggle: (String) -> Unit,
-    displayValue: (String) -> String = { it },
-    colorForValue: @Composable (String) -> Color = { MiuixTheme.colorScheme.primary },
+private fun <T> ScoreQueryFilterChipGroup(
+    values: List<T>,
+    selectedValues: Set<T>,
+    onToggle: (T) -> Unit,
+    displayValue: (T) -> String = { it.toString() },
+    colorForValue: @Composable (T) -> Color = { MiuixTheme.colorScheme.primary },
 ) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -368,7 +381,7 @@ private fun String.displayName(): String = when (this) {
     else -> uppercase()
 }
 
-private fun Set<String>.toggled(value: String): Set<String> = if (value in this) this - value else this + value
+private fun <T> Set<T>.toggled(value: T): Set<T> = if (value in this) this - value else this + value
 
 private fun Float.toSteppedLevel(): Double = kotlin.math.round(this * 10f).toInt() / 10.0
 
@@ -381,6 +394,7 @@ private val ChartTypeDxColor = Color(0xFFFF9500)
 
 private val DifficultyOptions = listOf("basic", "advanced", "expert", "master", "remaster")
 private val RankOptions = listOf("SSS+", "SSS", "SS+", "SS", "S+", "S", "AAA", "AA", "A", "BBB", "BB", "B", "C", "D")
+private val DxStarOptions = (0..5).toList()
 private val FcOptions = listOf("AP+", "AP", "FC+", "FC")
 private val FsOptions = listOf("FDX+", "FDX", "FS+", "FS")
 private val ChartTypeOptions = listOf("dx", "std")
