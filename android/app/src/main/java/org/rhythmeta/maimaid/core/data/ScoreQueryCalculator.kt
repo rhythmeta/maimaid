@@ -1,5 +1,7 @@
 package org.rhythmeta.maimaid.core.data
 
+import kotlinx.serialization.Serializable
+
 import java.util.Locale
 import org.rhythmeta.maimaid.core.database.ScoreEntity
 import org.rhythmeta.maimaid.core.database.SheetEntity
@@ -17,6 +19,7 @@ enum class ScoreQuerySortMode {
     Level,
 }
 
+@Serializable
 data class ScoreQueryFilterSettings(
     val selectedDifficulties: Set<String> = emptySet(),
     val selectedRanks: Set<String> = emptySet(),
@@ -47,16 +50,6 @@ data class ScoreQueryFilterSettings(
         get() = selectedDifficulties.isNotEmpty() && hasLevelRange
 }
 
-data class ScoreQueryStats(
-    val totalPlayed: Int = 0,
-    val sssPlus: Int = 0,
-    val sss: Int = 0,
-    val fcCount: Int = 0,
-    val apCount: Int = 0,
-    val fsCount: Int = 0,
-    val fsdCount: Int = 0,
-)
-
 data class ScoreQueryEntry(
     val sheetKey: String,
     val songIdentifier: String,
@@ -81,7 +74,6 @@ data class ScoreQueryEntry(
 
 data class ScoreQueryResponse(
     val entries: List<ScoreQueryEntry> = emptyList(),
-    val stats: ScoreQueryStats = ScoreQueryStats(),
 )
 
 object ScoreQueryCalculator {
@@ -136,7 +128,6 @@ object ScoreQueryCalculator {
 
         return ScoreQueryResponse(
             entries = entries,
-            stats = calculateStats(entries),
         )
     }
 
@@ -179,40 +170,6 @@ object ScoreQueryCalculator {
     fun search(entries: List<ScoreQueryEntry>, searchText: String): List<ScoreQueryEntry> {
         val query = searchText.normalizedSearchText()
         return if (query.isEmpty()) entries else entries.filter { it.matches(query) }
-    }
-
-    private fun calculateStats(entries: List<ScoreQueryEntry>): ScoreQueryStats {
-        var sssPlus = 0
-        var sss = 0
-        var fc = 0
-        var ap = 0
-        var fs = 0
-        var fsd = 0
-
-        entries.forEach { entry ->
-            when {
-                entry.achievement >= 100.5 -> sssPlus++
-                entry.achievement >= 100.0 -> sss++
-            }
-            when (ScoreRules.canonicalFc(entry.fc)) {
-                "ap", "app" -> ap++
-                "fc", "fcp" -> fc++
-            }
-            when (ScoreRules.canonicalFs(entry.fs)) {
-                "fsd", "fsdp" -> fsd++
-                "fs", "fsp" -> fs++
-            }
-        }
-
-        return ScoreQueryStats(
-            totalPlayed = entries.map(ScoreQueryEntry::songIdentifier).distinct().size,
-            sssPlus = sssPlus,
-            sss = sss,
-            fcCount = fc,
-            apCount = ap,
-            fsCount = fs,
-            fsdCount = fsd,
-        )
     }
 
     private fun ScoreQueryEntry.matches(query: String): Boolean = sequenceOf(

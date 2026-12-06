@@ -28,6 +28,11 @@ extension CloudSnapshotStore {
           (try? JSONDecoder().decode(ConstantTableSettings.self, from: data)) != nil
         else { throw CloudBackupError.invalid("Invalid constant-table setting.") }
       }
+      if key == ScoreQueryPreferences.filtersKey {
+        guard let data = value as? Data,
+          (try? JSONDecoder().decode(ScoreQueryFilterSettings.self, from: data)) != nil
+        else { throw CloudBackupError.invalid("Invalid score-query filter setting.") }
+      }
       settings[key] = value
     }
     return settings

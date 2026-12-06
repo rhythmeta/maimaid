@@ -465,11 +465,6 @@
 	<string name="recommendation_empty_description">Best 50データが不足しているか、現在Ratingを上げられる楽曲がありません。</string>
 	<string name="recommendation_not_played">未プレイ</string>
 	<string name="recommendation_target">目標：%1$s</string>
-	<string name="score_query_stats_played">合計スコア</string>
-	<string name="score_query_stats_fc">FC/FC+</string>
-	<string name="score_query_stats_ap">AP/AP+</string>
-	<string name="score_query_stats_fs">FS/FS+</string>
-	<string name="score_query_stats_fsd">FDX/FDX+</string>
 	<string name="score_query_empty">まだスコアがありません</string>
 	<string name="score_query_search_hint">曲、アーティスト、別名…</string>
 	<string name="score_query_display_grid">グリッド表示</string>
@@ -495,6 +490,12 @@
 	<string name="score_query_filter_collapse">スコアフィルターを折りたたむ</string>
 	<string name="score_query_filter_expanded">スコアフィルターを全画面表示</string>
 	<string name="score_query_filter_half">スコアフィルターを半画面表示</string>
+	<string name="score_query_summary_total">全 %1$d 件</string>
+	<string name="score_query_summary_tab_rank">ランク</string>
+	<string name="score_query_summary_tab_star">星数</string>
+	<string name="score_query_summary_tab_combo">コンボ</string>
+	<string name="score_query_summary_tab_sync">同期</string>
+	<string name="score_query_summary_rank_below">S+以下</string>
 	<string name="profile_empty_title">プロフィールがありません</string>
 	<string name="profile_empty_description">始めるにはプロフィールを作成してください</string>
 	<string name="profile_create">プロフィールを作成</string>

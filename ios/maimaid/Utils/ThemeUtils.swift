@@ -8,6 +8,8 @@ enum AppStorageKeys {
     static let scoreQueryGridColumns = "scoreQuery.gridColumns"
     static let scoreQuerySortMode = "scoreQuery.sortMode"
     static let scoreQuerySortAscending = "scoreQuery.sortAscending"
+    static let scoreQueryFilterSettings = "scoreQuery.filterSettings"
+    static let scoreQuerySummaryTab = "scoreQuery.summaryTab"
     static let syncUpdateRemoteData = "syncUpdateRemoteData"
     static let syncUpdateAliases = "syncUpdateAliases"
     static let syncUpdateCovers = "syncUpdateCovers"

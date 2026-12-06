@@ -465,11 +465,6 @@
 	<string name="recommendation_empty_description">你的 Best 50 資料不足，或目前沒有可以提升 Rating 的歌曲。</string>
 	<string name="recommendation_not_played">未遊玩</string>
 	<string name="recommendation_target">目標：%1$s</string>
-	<string name="score_query_stats_played">總成績數</string>
-	<string name="score_query_stats_fc">FC/FC+</string>
-	<string name="score_query_stats_ap">AP/AP+</string>
-	<string name="score_query_stats_fs">FS/FS+</string>
-	<string name="score_query_stats_fsd">FDX/FDX+</string>
 	<string name="score_query_empty">暫無成績</string>
 	<string name="score_query_search_hint">歌曲、藝術家、別名…</string>
 	<string name="score_query_display_grid">顯示網格</string>
@@ -495,6 +490,12 @@
 	<string name="score_query_filter_collapse">收起成績篩選</string>
 	<string name="score_query_filter_expanded">成績篩選已全螢幕展開</string>
 	<string name="score_query_filter_half">成績篩選半螢幕顯示</string>
+	<string name="score_query_summary_total">共 %1$d 條</string>
+	<string name="score_query_summary_tab_rank">評級</string>
+	<string name="score_query_summary_tab_star">星數</string>
+	<string name="score_query_summary_tab_combo">連擊</string>
+	<string name="score_query_summary_tab_sync">同步</string>
+	<string name="score_query_summary_rank_below">S+以下</string>
 	<string name="profile_empty_title">暫無檔案</string>
 	<string name="profile_empty_description">建立一個使用者檔案以開始使用</string>
 	<string name="profile_create">建立檔案</string>

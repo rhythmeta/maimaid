@@ -137,31 +137,6 @@ class ScoreQueryCalculatorTest {
     }
 
     @Test
-    fun `stats count unique songs and score badges`() {
-        val first = entry(sheetKey = "a", songId = "song", achievement = 100.5, fc = "app", fs = "fsdp")
-        val second = entry(sheetKey = "b", songId = "song", achievement = 100.0, fc = "fcp", fs = "fsp")
-        val third = entry(sheetKey = "c", songId = "other", achievement = 99.0)
-        val stats = ScoreQueryCalculator.build(
-            songs = listOf(song("song", "Song"), song("other", "Other")),
-            sheets = listOf(sheet("song", 13.0, key = "a"), sheet("song", 12.0, key = "b"), sheet("other", 11.0, key = "c")),
-            scores = listOf(
-                score(sheet("song", 13.0, key = "a"), first.achievement, first.fc, first.fs),
-                score(sheet("song", 12.0, key = "b"), second.achievement, second.fc, second.fs),
-                score(sheet("other", 11.0, key = "c"), third.achievement),
-            ),
-            aliases = emptyList(),
-        ).stats
-
-        assertEquals(2, stats.totalPlayed)
-        assertEquals(1, stats.sssPlus)
-        assertEquals(1, stats.sss)
-        assertEquals(1, stats.fcCount)
-        assertEquals(1, stats.apCount)
-        assertEquals(1, stats.fsCount)
-        assertEquals(1, stats.fsdCount)
-    }
-
-    @Test
     fun `build carries song category and version into entries`() {
         val chart = sheet("song", 13.0)
         val response = ScoreQueryCalculator.build(

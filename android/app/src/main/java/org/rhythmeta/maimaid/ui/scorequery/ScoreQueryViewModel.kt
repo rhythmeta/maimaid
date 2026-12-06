@@ -19,14 +19,12 @@ import org.rhythmeta.maimaid.core.data.ScoreQueryEntry
 import org.rhythmeta.maimaid.core.data.ScoreQueryFilterSettings
 import org.rhythmeta.maimaid.core.data.ScoreQueryResponse
 import org.rhythmeta.maimaid.core.data.ScoreQuerySortMode
-import org.rhythmeta.maimaid.core.data.ScoreQueryStats
 
 data class ScoreQueryUiState(
     val isLoading: Boolean = true,
     val entries: List<ScoreQueryEntry> = emptyList(),
     val browsingEntries: List<ScoreQueryEntry> = emptyList(),
     val searchText: String = "",
-    val stats: ScoreQueryStats = ScoreQueryStats(),
     val filterSettings: ScoreQueryFilterSettings = ScoreQueryFilterSettings(),
     val displayMode: ScoreQueryDisplayMode = ScoreQueryDisplayMode.Grid,
     val gridColumns: Int = 5,
@@ -52,7 +50,23 @@ class ScoreQueryViewModel(
     private val container: AppContainer,
 ) : ViewModel() {
     val query = MutableStateFlow("")
+    val summaryTab = MutableStateFlow(0)
     private val filterSettings = MutableStateFlow(ScoreQueryFilterSettings())
+
+    init {
+        // Mirror DataStore so the filters and the summary tab survive navigation, restarts and
+        // backup restores (which write straight into the preference store).
+        viewModelScope.launch {
+            container.appPreferencesRepository.scoreQueryFilterSettings.collect {
+                filterSettings.value = it
+            }
+        }
+        viewModelScope.launch {
+            container.appPreferencesRepository.scoreQuerySummaryTab.collect {
+                summaryTab.value = it
+            }
+        }
+    }
 
     private val preferences = combine(
         container.appPreferencesRepository.scoreQueryDisplayMode,
@@ -98,7 +112,6 @@ class ScoreQueryViewModel(
                 entries = ScoreQueryCalculator.search(browsingEntries, criteria.query),
                 browsingEntries = browsingEntries,
                 searchText = criteria.query,
-                stats = response.stats,
                 filterSettings = criteria.filterSettings,
                 displayMode = criteria.preferences.displayMode,
                 gridColumns = criteria.preferences.gridColumns,
@@ -118,10 +131,20 @@ class ScoreQueryViewModel(
 
     fun setFilterSettings(settings: ScoreQueryFilterSettings) {
         filterSettings.value = settings
+        viewModelScope.launch {
+            container.appPreferencesRepository.setScoreQueryFilterSettings(settings)
+        }
     }
 
     fun resetFilters() {
-        filterSettings.value = ScoreQueryFilterSettings()
+        setFilterSettings(ScoreQueryFilterSettings())
+    }
+
+    fun setSummaryTab(index: Int) {
+        summaryTab.value = index
+        viewModelScope.launch {
+            container.appPreferencesRepository.setScoreQuerySummaryTab(index)
+        }
     }
 
     fun setDisplayMode(displayMode: ScoreQueryDisplayMode) {

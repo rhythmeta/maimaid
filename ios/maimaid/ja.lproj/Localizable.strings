@@ -494,11 +494,6 @@
 "scoreQuery.title" = "スコア検索";
 "grid_zoom_in" = "グリッドを拡大";
 "grid_zoom_out" = "グリッドを縮小";
-"scoreQuery.stats.played" = "合計スコア";
-"scoreQuery.stats.fc" = "FC/FC+";
-"scoreQuery.stats.ap" = "AP/AP+";
-"scoreQuery.stats.fs" = "FS/FS+";
-"scoreQuery.stats.fsd" = "FDX/FDX+";
 "scoreQuery.sort.rating" = "Rating";
 "scoreQuery.sort.achievement" = "達成率";
 "scoreQuery.sort.level" = "レベル";
@@ -529,6 +524,13 @@
 "scoreQuery.export.imageTitle.scores" = "%@ スコアを含む定数テーブル";
 "scoreQuery.export.imageSummary" = "%d セクション · %d 通常のチャート";
 "scoreQuery.export.watermark" = "maimaidで生成";
+"scoreQuery.summary.tab.rank" = "ランク";
+"scoreQuery.summary.tab.star" = "星数";
+"scoreQuery.summary.tab.combo" = "コンボ";
+"scoreQuery.summary.tab.sync" = "同期";
+"scoreQuery.summary.total %lld" = "全 %lld 件";
+"scoreQuery.summary.rankBelow" = "S+以下";
+"scoreQuery.summary.none" = "なし";
 "home.constantTableExport.title" = "定数表";
 "home.constantTableExport.subtitle" = "定数表の画像を作成して共有";
 

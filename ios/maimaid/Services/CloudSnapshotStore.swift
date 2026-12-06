@@ -7,7 +7,8 @@ enum CloudSnapshotStore {
   static let settingKeys: Set<String> = [
     "useFitDiff", "best50.constantMode", "showScannerBoundingBox", "scoreQuery.displayMode",
     "scoreQuery.gridColumns",
-    "scoreQuery.sortMode", "scoreQuery.sortAscending", "songs.sortOption", "songs.sortAscending",
+    "scoreQuery.sortMode", "scoreQuery.sortAscending", "scoreQuery.filterSettings",
+    "scoreQuery.summaryTab", "songs.sortOption", "songs.sortAscending",
     "songs.gridColumns",
     "collections.sortOption", "collections.sortAscending", "collections.gridColumns", "filter.hideDeletedSongs",
     "filter.showOnlyPlayableSongs", "constantTable.settings"

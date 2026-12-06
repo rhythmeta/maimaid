@@ -51,6 +51,8 @@ class AppPreferencesRepository(
         "score_query_grid_columns" to "int",
         "score_query_sort_mode" to "string",
         "score_query_sort_ascending" to "bool",
+        "score_query_filter_settings" to "string",
+        "score_query_summary_tab" to "int",
         "best50_constant_mode" to "string",
         "best50_filter_settings" to "string",
         "best50_theoretical" to "bool",
@@ -258,6 +260,17 @@ class AppPreferencesRepository(
         preferences[ScoreQuerySortAscendingKey] ?: false
     }
 
+    /** 成绩查询的筛选设置与汇总卡页签：随备份一起走。 */
+    val scoreQueryFilterSettings: Flow<ScoreQueryFilterSettings> = dataStore.data.map { preferences ->
+        preferences[ScoreQueryFilterSettingsKey]?.let { encoded ->
+            runCatching { preferencesJson.decodeFromString<ScoreQueryFilterSettings>(encoded) }.getOrNull()
+        } ?: ScoreQueryFilterSettings()
+    }
+
+    val scoreQuerySummaryTab: Flow<Int> = dataStore.data.map { preferences ->
+        preferences[ScoreQuerySummaryTabKey] ?: 0
+    }
+
     val best50ConstantMode: Flow<Best50ConstantMode> = dataStore.data.map { preferences ->
         preferences[Best50ConstantModeKey]
             ?.let { stored -> Best50ConstantMode.entries.firstOrNull { it.name == stored } }
@@ -366,6 +379,18 @@ class AppPreferencesRepository(
         }
     }
 
+    suspend fun setScoreQueryFilterSettings(settings: ScoreQueryFilterSettings) {
+        dataStore.edit { preferences ->
+            preferences[ScoreQueryFilterSettingsKey] = preferencesJson.encodeToString(settings)
+        }
+    }
+
+    suspend fun setScoreQuerySummaryTab(index: Int) {
+        dataStore.edit { preferences ->
+            preferences[ScoreQuerySummaryTabKey] = index
+        }
+    }
+
     suspend fun setBest50ConstantMode(mode: Best50ConstantMode) {
         dataStore.edit { preferences ->
             preferences[Best50ConstantModeKey] = mode.name
@@ -411,6 +436,8 @@ class AppPreferencesRepository(
         val ScoreQueryGridColumnsKey = intPreferencesKey("score_query_grid_columns")
         val ScoreQuerySortModeKey = stringPreferencesKey("score_query_sort_mode")
         val ScoreQuerySortAscendingKey = booleanPreferencesKey("score_query_sort_ascending")
+        val ScoreQueryFilterSettingsKey = stringPreferencesKey("score_query_filter_settings")
+        val ScoreQuerySummaryTabKey = intPreferencesKey("score_query_summary_tab")
         val Best50ConstantModeKey = stringPreferencesKey("best50_constant_mode")
         val Best50FilterSettingsKey = stringPreferencesKey("best50_filter_settings")
         val Best50TheoreticalKey = booleanPreferencesKey("best50_theoretical")

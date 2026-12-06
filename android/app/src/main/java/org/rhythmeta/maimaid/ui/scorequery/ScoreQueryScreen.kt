@@ -44,7 +44,6 @@ import org.rhythmeta.maimaid.core.data.StaticAssetUrls
 import org.rhythmeta.maimaid.core.AppContainer
 import org.rhythmeta.maimaid.core.data.ScoreQueryDisplayMode
 import org.rhythmeta.maimaid.core.data.ScoreQueryEntry
-import org.rhythmeta.maimaid.core.data.ScoreQueryStats
 import org.rhythmeta.maimaid.core.data.ScoreRules
 import org.rhythmeta.maimaid.core.database.GameVersionEntity
 import org.rhythmeta.maimaid.core.database.SongCategoryEntity
@@ -65,9 +64,7 @@ import org.rhythmeta.maimaid.ui.util.ScoreStatusColors
 import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -86,6 +83,7 @@ internal fun ScoreQueryScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val summaryTab by viewModel.summaryTab.collectAsStateWithLifecycle()
     // 分类按 sortOrder 升序、版本按 sortOrder 降序（最新在前），和曲库筛选顺序一致。
     val categoryOptions = remember(categories) {
         categories.sortedBy(SongCategoryEntity::sortOrder).map(SongCategoryEntity::name)
@@ -117,21 +115,23 @@ internal fun ScoreQueryScreen(
         state.isLoading -> ScoreQueryLoading(contentTopPadding)
         state.displayMode == ScoreQueryDisplayMode.Grid -> ScoreQueryGrid(
             entries = entries,
-            stats = state.stats,
             container = container,
             gridState = gridState,
             listState = listState,
             showStats = !searchExpanded,
             contentTopPadding = contentTopPadding,
+            summaryTab = summaryTab,
+            onSummaryTabSelected = viewModel::setSummaryTab,
             onOpenSong = onOpenSong,
         )
         else -> ScoreQueryList(
             entries = entries,
-            stats = state.stats,
             container = container,
             listState = listState,
             showStats = !searchExpanded,
             contentTopPadding = contentTopPadding,
+            summaryTab = summaryTab,
+            onSummaryTabSelected = viewModel::setSummaryTab,
             onOpenSong = onOpenSong,
         )
     }
@@ -149,16 +149,26 @@ internal fun ScoreQueryScreen(
 @Composable
 private fun ScoreQueryGrid(
     entries: List<ScoreQueryEntry>,
-    stats: ScoreQueryStats,
     container: AppContainer,
     gridState: CatalogPhotoGridState,
     listState: LazyListState,
     showStats: Boolean,
     contentTopPadding: Dp,
+    summaryTab: Int,
+    onSummaryTabSelected: (Int) -> Unit,
     onOpenSong: (String) -> Unit,
 ) {
     if (entries.isEmpty()) {
-        ScoreQueryList(entries, stats, container, listState, showStats, contentTopPadding, onOpenSong)
+        ScoreQueryList(
+            entries,
+            container,
+            listState,
+            showStats,
+            contentTopPadding,
+            summaryTab,
+            onSummaryTabSelected,
+            onOpenSong,
+        )
         return
     }
     val badgeScale = remember(gridState) {
@@ -181,7 +191,11 @@ private fun ScoreQueryGrid(
                     .background(MiuixTheme.colorScheme.background)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
-                ScoreQueryStatsHeader(stats = stats)
+                ScoreQuerySummaryCard(
+                    entries = entries,
+                    selectedTab = summaryTab,
+                    onTabSelected = onSummaryTabSelected,
+                )
             }
         }) else null,
     ) { entry, columns, imageSize, filler ->
@@ -201,11 +215,12 @@ private fun ScoreQueryGrid(
 @Composable
 private fun ScoreQueryList(
     entries: List<ScoreQueryEntry>,
-    stats: ScoreQueryStats,
     container: AppContainer,
     listState: LazyListState,
     showStats: Boolean,
     contentTopPadding: Dp,
+    summaryTab: Int,
+    onSummaryTabSelected: (Int) -> Unit,
     onOpenSong: (String) -> Unit,
 ) {
     TrackTopBarContentScroll(listState)
@@ -223,7 +238,11 @@ private fun ScoreQueryList(
         ) {
             if (showStats) {
                 item(key = "stats") {
-                    ScoreQueryStatsHeader(stats = stats)
+                    ScoreQuerySummaryCard(
+                        entries = entries,
+                        selectedTab = summaryTab,
+                        onTabSelected = onSummaryTabSelected,
+                    )
                 }
             }
             if (entries.isEmpty()) {
@@ -256,65 +275,6 @@ private fun ScoreQueryList(
         SongListScrollBar(
             state = listState,
             trackPadding = PaddingValues(top = contentTopPadding + 8.dp, bottom = 28.dp),
-        )
-    }
-}
-
-@Composable
-private fun ScoreQueryStatsHeader(stats: ScoreQueryStats) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 4.dp),
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(vertical = 14.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ScoreQueryStat(stats.totalPlayed.toString(), stringResource(R.string.score_query_stats_played))
-                ScoreQueryStatDivider()
-                ScoreQueryStat(stats.sssPlus.toString(), "SSS+")
-                ScoreQueryStatDivider()
-                ScoreQueryStat(stats.sss.toString(), "SSS")
-            }
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ScoreQueryStat(stats.fcCount.toString(), stringResource(R.string.score_query_stats_fc))
-                ScoreQueryStatDivider()
-                ScoreQueryStat(stats.apCount.toString(), stringResource(R.string.score_query_stats_ap))
-                ScoreQueryStatDivider()
-                ScoreQueryStat(stats.fsCount.toString(), stringResource(R.string.score_query_stats_fs))
-                ScoreQueryStatDivider()
-                ScoreQueryStat(stats.fsdCount.toString(), stringResource(R.string.score_query_stats_fsd))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ScoreQueryStatDivider() {
-    VerticalDivider(modifier = Modifier.height(30.dp))
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.ScoreQueryStat(value: String, label: String) {
-    Column(
-        modifier = Modifier.weight(1f),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(text = value, style = MiuixTheme.textStyles.title3, fontWeight = FontWeight.Bold)
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            maxLines = 1,
         )
     }
 }

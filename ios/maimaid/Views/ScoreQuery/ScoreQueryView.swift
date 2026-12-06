@@ -17,7 +17,7 @@ struct ScoreQueryView: View {
     @State private var isLoading = true
     @State private var searchText = ""
     @State private var searchTask: Task<Void, Never>?
-    @State private var filterSettings = ScoreQueryFilterSettings()
+    @State private var preferences = ScoreQueryPreferences()
     @State private var isShowingFilters = false
 
     // Display settings (persisted)
@@ -26,7 +26,13 @@ struct ScoreQueryView: View {
     @AppStorage(AppStorageKeys.scoreQuerySortAscending) private var sortAscending: Bool = false
 
     // Stats
-    @State private var stats = PlayerStats()
+
+    private var filterBinding: Binding<ScoreQueryFilterSettings> {
+        Binding(
+            get: { preferences.filters },
+            set: { preferences.filters = $0 }
+        )
+    }
 
     private var activeServer: GameServer {
         activeProfiles.first.flatMap { GameServer(rawValue: $0.server) } ?? .jp
@@ -53,16 +59,6 @@ struct ScoreQueryView: View {
 
     enum SortMode: String, CaseIterable {
         case rating, achievement, level
-    }
-
-    struct PlayerStats {
-        var totalPlayed: Int = 0
-        var sssPlus: Int = 0
-        var sss: Int = 0
-        var fcCount: Int = 0
-        var apCount: Int = 0
-        var fsCount: Int = 0
-        var fsdCount: Int = 0
     }
 
     struct ScoreEntry: Identifiable, Sendable {
@@ -109,7 +105,11 @@ struct ScoreQueryView: View {
                     contentTopPadding: 8,
                     contentBottomPadding: 28,
                     header: {
-                        statsHeader
+                        ScoreQuerySummaryCard(entries: filteredEntries)
+                            .background(
+                                Color(.secondarySystemGroupedBackground),
+                                in: .rect(cornerRadius: ScoreQuerySummaryCard.cornerRadius)
+                            )
                             .padding(.horizontal, 16)
                             .padding(.top, 8)
                     },
@@ -131,11 +131,11 @@ struct ScoreQueryView: View {
             } else {
                 List {
                     Section {
-                        statsHeader
-                            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-                            .listRowBackground(Color.clear)
+                        ScoreQuerySummaryCard(entries: filteredEntries)
+                            .listRowInsets(EdgeInsets())
                             .listRowSeparator(.hidden)
                     }
+                    .listSectionSpacing(8)
 
                     Section {
                         ForEach(filteredEntries) { entry in
@@ -203,13 +203,13 @@ struct ScoreQueryView: View {
                 Button("filter.title", systemImage: "line.3.horizontal.decrease.circle") {
                     isShowingFilters = true
                 }
-                .tint(filterSettings.isEmpty ? .primary : .blue)
+                .tint(preferences.filters.isEmpty ? .primary : .blue)
             }
         }
         .searchable(text: $searchText, prompt: "search.placeholder")
         .sheet(isPresented: $isShowingFilters) {
             ScoreQueryFilterView(
-                settings: $filterSettings,
+                settings: filterBinding,
                 categories: filterCategories,
                 versions: filterVersions
             )
@@ -219,7 +219,7 @@ struct ScoreQueryView: View {
         }
         .onChange(of: sortMode) { _, _ in applyFiltersAndSort() }
         .onChange(of: sortAscending) { _, _ in applyFiltersAndSort() }
-        .onChange(of: filterSettings) { _, _ in applyFiltersAndSort() }
+        .onChange(of: preferences.filters) { _, _ in applyFiltersAndSort() }
         .onReceive(NotificationCenter.default.publisher(for: .maimaiScoresDidChange)) { notification in
             if let changedProfileID = notification.object as? UUID,
                changedProfileID != activeProfiles.first?.id {
@@ -230,52 +230,13 @@ struct ScoreQueryView: View {
         .onReceive(NotificationCenter.default.publisher(for: .maimaiSongAliasesDidChange)) { _ in
             applyFiltersAndSort()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .maimaiPersonalSettingsDidRestore)) { _ in
+            preferences.reload()
+            applyFiltersAndSort()
+        }
         .task(id: activeProfiles.first?.server) {
             await loadData()
         }
-    }
-
-    // MARK: - Stats Header
-
-    private var statsHeader: some View {
-        VStack(spacing: 12) {
-            // Primary stats row
-            HStack(spacing: 0) {
-                statItem(value: stats.totalPlayed, label: "scoreQuery.stats.played")
-                Divider().frame(height: 30)
-                statItem(value: stats.sssPlus, label: "SSS+")
-                Divider().frame(height: 30)
-                statItem(value: stats.sss, label: "SSS")
-            }
-
-            Divider()
-
-            // Secondary stats row
-            HStack(spacing: 0) {
-                statItem(value: stats.fcCount, label: "scoreQuery.stats.fc")
-                Divider().frame(height: 30)
-                statItem(value: stats.apCount, label: "scoreQuery.stats.ap")
-                Divider().frame(height: 30)
-                statItem(value: stats.fsCount, label: "scoreQuery.stats.fs")
-                Divider().frame(height: 30)
-                statItem(value: stats.fsdCount, label: "scoreQuery.stats.fsd")
-            }
-        }
-        .padding(16)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private func statItem(value: Int, label: LocalizedStringKey) -> some View {
-        VStack(spacing: 4) {
-            Text("\(value)")
-                .font(.system(size: 22, weight: .bold, design: .rounded))
-                .foregroundStyle(.primary)
-                .contentTransition(.numericText())
-            Text(label)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Content View
@@ -394,52 +355,8 @@ struct ScoreQueryView: View {
 
         self.songMap = sMap
         self.allEntries = rootEntries
-        computeStats(from: map)
         applyFiltersAndSort()
         isLoading = false
-    }
-
-    private func computeStats(from map: [String: Score]) {
-        var statistics = PlayerStats()
-
-        // Count unique songs with any score
-        var songsWithScores = Set<String>()
-
-        for (_, score) in map {
-            // Extract songIdentifier from sheetId (format: songId_type_difficulty)
-            let parts = score.sheetId.components(separatedBy: "_")
-            if parts.count >= 1 {
-                songsWithScores.insert(parts[0])
-            }
-
-            // Achievement-based stats (count per sheet)
-            if score.rate >= 100.5 {
-                statistics.sssPlus += 1
-            } else if score.rate >= 100.0 {
-                statistics.sss += 1
-            }
-
-            // FC stats
-            if let fc = score.fc?.lowercased(), !fc.isEmpty {
-                if fc.contains("app") || fc.contains("ap") {
-                    statistics.apCount += 1
-                } else if fc.contains("fc") {
-                    statistics.fcCount += 1
-                }
-            }
-
-            // FS stats
-            if let fs = score.fs?.lowercased(), !fs.isEmpty {
-                if fs.contains("fsd") {
-                    statistics.fsdCount += 1
-                } else if fs.contains("fs") {
-                    statistics.fsCount += 1
-                }
-            }
-        }
-
-        statistics.totalPlayed = songsWithScores.count
-        stats = statistics
     }
 
     // MARK: - Filtering & Sorting
@@ -459,16 +376,16 @@ struct ScoreQueryView: View {
         let hasSearch = !searchText.isEmpty
         let normalizedSearch = SearchTextNormalizer.normalized(searchText)
         let compactSearch = SearchTextNormalizer.compact(searchText)
-        let diffFilter = filterSettings.selectedDifficulties
-        let versionFilter = filterSettings.selectedVersions
-        let categoryFilter = filterSettings.selectedCategories
-        let typeFilter = filterSettings.selectedTypes
-        let hasLevelRange = filterSettings.hasLevelRange
-        let minLevel = filterSettings.minLevel
-        let maxLevel = filterSettings.maxLevel
-        let rankFilter = filterSettings.selectedRanks
-        let fcFilter = filterSettings.selectedFC
-        let fsFilter = filterSettings.selectedFS
+        let diffFilter = preferences.filters.selectedDifficulties
+        let versionFilter = preferences.filters.selectedVersions
+        let categoryFilter = preferences.filters.selectedCategories
+        let typeFilter = preferences.filters.selectedTypes
+        let hasLevelRange = preferences.filters.hasLevelRange
+        let minLevel = preferences.filters.minLevel
+        let maxLevel = preferences.filters.maxLevel
+        let rankFilter = preferences.filters.selectedRanks
+        let fcFilter = preferences.filters.selectedFC
+        let fsFilter = preferences.filters.selectedFS
         let currentSortMode = sortMode
         let ascending = sortAscending
 

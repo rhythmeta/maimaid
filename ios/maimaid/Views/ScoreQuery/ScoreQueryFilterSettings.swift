@@ -1,6 +1,6 @@
 import Foundation
 
-struct ScoreQueryFilterSettings: Equatable, Sendable {
+struct ScoreQueryFilterSettings: Codable, Equatable, Sendable {
     var selectedDifficulties: Set<String> = []
     var selectedVersions: Set<String> = []
     var selectedCategories: Set<String> = []

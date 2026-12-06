@@ -491,11 +491,6 @@
 "scoreQuery.title" = "成绩查询";
 "grid_zoom_in" = "放大网格";
 "grid_zoom_out" = "缩小网格";
-"scoreQuery.stats.played" = "总成绩数";
-"scoreQuery.stats.fc" = "FC/FC+";
-"scoreQuery.stats.ap" = "AP/AP+";
-"scoreQuery.stats.fs" = "FS/FS+";
-"scoreQuery.stats.fsd" = "FDX/FDX+";
 "scoreQuery.sort.rating" = "Rating";
 "scoreQuery.sort.achievement" = "达成率";
 "scoreQuery.sort.level" = "定数";
@@ -526,6 +521,13 @@
 "scoreQuery.export.imageTitle.scores" = "%@ 定数与成绩表";
 "scoreQuery.export.imageSummary" = "%d 个细分定数 · %d 张常规谱面";
 "scoreQuery.export.watermark" = "由 maimaid 生成";
+"scoreQuery.summary.tab.rank" = "评级";
+"scoreQuery.summary.tab.star" = "星数";
+"scoreQuery.summary.tab.combo" = "连击";
+"scoreQuery.summary.tab.sync" = "同步";
+"scoreQuery.summary.total %lld" = "共 %lld 条";
+"scoreQuery.summary.rankBelow" = "S+以下";
+"scoreQuery.summary.none" = "无";
 "home.constantTableExport.title" = "定数表";
 "home.constantTableExport.subtitle" = "生成并分享定数表图片";
 
