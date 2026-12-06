@@ -186,12 +186,14 @@ struct FilterChip: View {
 // Simple FlowLayout for wrapping chips
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
+    var rowSpacing: CGFloat? = nil
+    var alignsTrailing = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = computeRows(subviews: subviews, proposal: proposal)
         if rows.isEmpty { return .zero }
 
-        let totalHeight = rows.reduce(0) { $0 + $1.height } + CGFloat(rows.count - 1) * spacing
+        let totalHeight = rows.reduce(0) { $0 + $1.height } + CGFloat(rows.count - 1) * (rowSpacing ?? spacing)
         let maxWidth = rows.reduce(0) { max($0, $1.width) }
 
         return CGSize(width: maxWidth, height: totalHeight)
@@ -202,7 +204,7 @@ struct FlowLayout: Layout {
         var rowOriginY = bounds.minY
 
         for row in rows {
-            var itemOriginX = bounds.minX
+            var itemOriginX = alignsTrailing ? bounds.maxX - row.width : bounds.minX
             for index in row.range {
                 let size = subviews[index].sizeThatFits(.unspecified)
                 subviews[index].place(
@@ -211,7 +213,7 @@ struct FlowLayout: Layout {
                 )
                 itemOriginX += size.width + spacing
             }
-            rowOriginY += row.height + spacing
+            rowOriginY += row.height + (rowSpacing ?? spacing)
         }
     }
 

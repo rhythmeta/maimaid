@@ -5,7 +5,6 @@ import SwiftData
 // swiftlint:disable:next type_body_length
 struct ScoreQueryView: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.colorScheme) private var colorScheme
     @Query private var songs: [Song]
     @Query(filter: #Predicate<UserProfile> { $0.isActive == true }) private var activeProfiles: [UserProfile]
 
@@ -119,11 +118,10 @@ struct ScoreQueryView: View {
                             preferredType: entry.type,
                             isEnabled: !transforming
                         ) {
-                            gridCell(
+                            ScoreQueryGridCell(
                                 entry: entry,
-                                cellSize: cellSize,
-                                cornerRadius: columns == 3 ? 10 : 6,
-                                intCols: columns
+                                columns: columns,
+                                cellSize: cellSize
                             )
                         }
                     }
@@ -237,65 +235,6 @@ struct ScoreQueryView: View {
         .task(id: activeProfiles.first?.server) {
             await loadData()
         }
-    }
-
-    // MARK: - Content View
-
-    private func gridCell(entry: ScoreEntry, cellSize: CGFloat, cornerRadius: CGFloat, intCols: Int) -> some View {
-        ZStack(alignment: .bottomTrailing) {
-            SongJacketView(
-                imageName: entry.imageName,
-                size: cellSize,
-                cornerRadius: cornerRadius
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(
-                        ThemeUtils.colorForDifficulty(entry.difficulty, entry.type, colorScheme),
-                        lineWidth: intCols > 5 ? 1.5 : 2
-                    )
-            }
-
-            scoreBadges(entry: entry, intCols: intCols)
-                .padding(2)
-        }
-    }
-
-    @ViewBuilder
-    private func scoreBadges(entry: ScoreEntry, intCols: Int) -> some View {
-        VStack(alignment: .trailing, spacing: 2) {
-            gridBadge(
-                text: entry.rank,
-                color: RatingUtils.colorForRank(entry.rank),
-                intCols: intCols
-            )
-
-            if let fc = entry.fc, !fc.isEmpty {
-                gridBadge(
-                    text: ThemeUtils.normalizeFC(fc),
-                    color: ThemeUtils.fcColor(fc),
-                    intCols: intCols
-                )
-            }
-
-            if let fs = entry.fs, !fs.isEmpty {
-                gridBadge(
-                    text: ThemeUtils.normalizeFS(fs),
-                    color: ThemeUtils.fsColor(fs),
-                    intCols: intCols
-                )
-            }
-        }
-    }
-
-    private func gridBadge(text: String, color: Color, intCols: Int) -> some View {
-        Text(text)
-            .font(.system(size: intCols > 5 ? 7 : 9, weight: .black, design: .rounded))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 3)
-            .padding(.vertical, 1)
-            .background(color, in: RoundedRectangle(cornerRadius: 3))
-            .lineLimit(1)
     }
 
     // MARK: - Data Loading
