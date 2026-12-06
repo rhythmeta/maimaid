@@ -1331,6 +1331,8 @@ fun MaimaidApp(
                     onEnableFloatingBottomBarBlurChange = viewModel::setEnableFloatingBottomBarBlur,
                     onEnablePredictiveBackChange = viewModel::setEnablePredictiveBack,
                     onPageScaleChange = viewModel::setPageScale,
+                    onWesternFontChange = viewModel::setWesternFont,
+                    onCjkFontChange = viewModel::setCjkFont,
                     collectionsDisplayMode = collectionsDisplayMode,
                     collectionsSortOption = collectionsSortOption,
                     collectionsSortAscending = collectionsSortAscending,

@@ -14,6 +14,9 @@ import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
+import org.rhythmeta.maimaid.core.font.AppFontRepository
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpSize
@@ -95,8 +98,24 @@ class MaimaidWidget : GlanceAppWidget() {
             val themedSnapshot = snapshot.copy(accentArgb = accentArgb)
             val images = loadWidgetImages(container, themedSnapshot)
             Log.d(TAG, "provideGlance images avatar=${images.avatar != null} covers=${images.covers.size}")
+            val themeSettings = container.appPreferencesRepository.themeSettings.first()
+            val fontRepository = AppFontRepository(context)
+            val widgetTypefaces = WidgetTypefaces(
+                regular = runCatching {
+                    fontRepository.resolveTypeface(
+                        themeSettings.westernFont, themeSettings.cjkFont, weight = 400,
+                    )
+                }.getOrNull(),
+                bold = runCatching {
+                    fontRepository.resolveTypeface(
+                        themeSettings.westernFont, themeSettings.cjkFont, weight = 700,
+                    )
+                }.getOrNull(),
+            )
             provideContent {
-                MaimaidWidgetContent(themedSnapshot, images)
+                CompositionLocalProvider(LocalWidgetTypefaces provides widgetTypefaces) {
+                    MaimaidWidgetContent(themedSnapshot, images)
+                }
             }
 				} catch (throwable: Throwable) {
             Log.e(TAG, "provideGlance failed id=$id", throwable)
@@ -112,6 +131,19 @@ class MaimaidWidget : GlanceAppWidget() {
 class MaimaidWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MaimaidWidget()
 }
+
+/**
+ * 小组件（RemoteViews）只能使用系统字体族，App 内选的自定义字体只能画成位图再用。
+ * 这里把常规/粗体两种字面传下去，文字渲染走 [WidgetText]。
+ */
+private data class WidgetTypefaces(
+    val regular: android.graphics.Typeface?,
+    val bold: android.graphics.Typeface?,
+) {
+    val available: Boolean get() = regular != null || bold != null
+}
+
+private val LocalWidgetTypefaces = compositionLocalOf { WidgetTypefaces(null, null) }
 
 private object WidgetColors {
     @SuppressLint("RestrictedApi")
@@ -306,9 +338,9 @@ private fun EmptyWidget(
     val context = LocalContext.current
     Column(modifier, verticalAlignment = Alignment.CenterVertically) {
         WidgetAvatar(images.avatar, 42.dp)
-        Text(text = "maimaid", style = titleStyle())
+        WidgetText(text = "maimaid", style = titleStyle())
         Spacer(GlanceModifier.height(8.dp))
-        Text(text = context.getString(message), style = secondaryStyle())
+        WidgetText(text = context.getString(message), style = secondaryStyle())
     }
 }
 
@@ -320,13 +352,13 @@ private fun SmallWidget(modifier: GlanceModifier, snapshot: WidgetSnapshot, imag
             WidgetAvatar(images.avatar, 38.dp)
             Spacer(GlanceModifier.width(8.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
-                Text(text = snapshot.profileName.orEmpty(), style = titleStyle(), maxLines = 1)
-                Text(text = serverLabel(context, snapshot.server), style = secondaryStyle())
+                WidgetText(text = snapshot.profileName.orEmpty(), style = titleStyle())
+                WidgetText(text = serverLabel(context, snapshot.server), style = secondaryStyle())
             }
         }
         Spacer(GlanceModifier.defaultWeight())
         RatingText(snapshot.displayRating)
-        Text(text = context.getString(R.string.widget_dx_rating), style = secondaryStyle())
+        WidgetText(text = context.getString(R.string.widget_dx_rating), style = secondaryStyle())
     }
 }
 
@@ -343,12 +375,12 @@ private fun MediumWidget(
             WidgetAvatar(images.avatar, 42.dp)
             Spacer(GlanceModifier.width(8.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
-                Text(snapshot.profileName.orEmpty(), style = titleStyle(), maxLines = 1)
-                Text(serverLabel(context, snapshot.server), style = secondaryStyle())
+                WidgetText(text = snapshot.profileName.orEmpty(), style = titleStyle())
+                WidgetText(text = serverLabel(context, snapshot.server), style = secondaryStyle())
             }
             Column(horizontalAlignment = Alignment.End) {
                 RatingText(snapshot.displayRating)
-                Text(context.getString(R.string.widget_dx_rating), style = secondaryStyle())
+                WidgetText(text = context.getString(R.string.widget_dx_rating), style = secondaryStyle())
             }
         }
         if (pinStatsToBottom) {
@@ -382,7 +414,7 @@ private fun LargeWidget(modifier: GlanceModifier, snapshot: WidgetSnapshot, imag
                 .defaultWeight()
                 .clickable(actionFor(WidgetDestination.Best50)),
         ) {
-            Text(
+            WidgetText(
                 text = context.getString(R.string.widget_personal_best),
                 style = sectionStyle(snapshot.accentArgb),
             )
@@ -402,10 +434,10 @@ private fun LargeWidget(modifier: GlanceModifier, snapshot: WidgetSnapshot, imag
                         Spacer(GlanceModifier.width(8.dp))
                     }
                     Column(modifier = GlanceModifier.defaultWeight()) {
-                        Text(score.title, style = bodyStyle(), maxLines = 1)
+                        WidgetText(text = score.title, style = bodyStyle())
                         Row {
-                            Text(score.difficulty.displayDifficulty(), style = difficultyStyle(score.difficulty))
-                            Text(" · ${score.achievement.formatAchievement()}", style = secondaryStyle())
+                            WidgetText(text = score.difficulty.displayDifficulty(), style = difficultyStyle(score.difficulty))
+                            WidgetText(text = " · ${score.achievement.formatAchievement()}", style = secondaryStyle())
                         }
                     }
                     ScoreRatingText(score.rating)
@@ -430,8 +462,8 @@ private fun WidgetAvatar(bitmap: Bitmap?, dimension: androidx.compose.ui.unit.Dp
 @Composable
 private fun RowScope.Stat(label: String, value: Int) {
     Column(modifier = GlanceModifier.defaultWeight()) {
-        Text(value.toString(), style = statValueStyle())
-        Text(label, style = statLabelStyle())
+        WidgetText(text = value.toString(), style = statValueStyle())
+        WidgetText(text = label, style = statLabelStyle())
     }
 }
 
@@ -460,21 +492,82 @@ private fun difficultyStyle(difficulty: String) = TextStyle(color = difficultyCo
 @Composable
 private fun ScoreRatingText(rating: Int) {
     val context = LocalContext.current
+    val typeface = LocalWidgetTypefaces.current.bold
     Image(
-        provider = ratingTextProvider(context, rating * 50, fontSizeSp = 15f),
+        provider = ratingTextProvider(
+            context = context,
+            text = rating.toString(),
+            rating = rating * 50, // 段位牌配色按单曲 Rating ×50 映射到 0–16000 区间，显示值不变
+            fontSizeSp = 15f,
+            typeface = typeface,
+        ),
         contentDescription = rating.toString(),
     )
+}
+
+/**
+ * 小组件文字：选中自定义字体时画成位图（RemoteViews 不支持 App 字体），否则沿用 Glance 文本。
+ */
+@Composable
+private fun WidgetText(
+    text: String,
+    style: TextStyle,
+    maxLines: Int = 1,
+    modifier: GlanceModifier = GlanceModifier,
+) {
+    val context = LocalContext.current
+    val typefaces = LocalWidgetTypefaces.current
+    if (!typefaces.available) {
+        Text(text = text, style = style, maxLines = maxLines, modifier = modifier)
+        return
+    }
+    Image(
+        provider = widgetTextProvider(context, text, style, typefaces),
+        contentDescription = text,
+        modifier = modifier,
+    )
+}
+
+@SuppressLint("RestrictedApi")
+private fun widgetTextProvider(
+    context: Context,
+    text: String,
+    style: TextStyle,
+    typefaces: WidgetTypefaces,
+): ImageProvider {
+    val fontWeight = style.fontWeight ?: androidx.glance.text.FontWeight.Normal
+    val isBold = fontWeight.value >= 600
+    val fallback = Typeface.create(Typeface.DEFAULT, if (isBold) Typeface.BOLD else Typeface.NORMAL)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = (style.fontSize?.value ?: 14f) * context.resources.displayMetrics.scaledDensity
+        typeface = (if (isBold) typefaces.bold else typefaces.regular) ?: fallback
+        color = style.color.getColor(context).toArgb()
+    }
+    val padding = 1
+    val textWidth = ceil(paint.measureText(text)).toInt().coerceAtLeast(1)
+    val fontMetrics = paint.fontMetrics
+    val textHeight = ceil(fontMetrics.descent - fontMetrics.ascent).toInt().coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(
+        textWidth + padding * 2,
+        textHeight + padding * 2,
+        Bitmap.Config.ARGB_8888,
+    )
+    Canvas(bitmap).drawText(text, padding.toFloat(), padding - fontMetrics.ascent, paint)
+    return ImageProvider(bitmap)
 }
 
 /** 总 Rating：段位牌渐变，虹牌用对角方向。 */
 @Composable
 private fun RatingText(rating: Int, compact: Boolean = false) {
     val context = LocalContext.current
+    val typeface = LocalWidgetTypefaces.current.bold
     Image(
         provider = ratingTextProvider(
             context = context,
+            text = rating.toString(),
             rating = rating,
             fontSizeSp = if (compact) 13f else 28f,
+            typeface = typeface,
         ),
         contentDescription = rating.toString(),
     )
@@ -486,16 +579,17 @@ private fun RatingText(rating: Int, compact: Boolean = false) {
  */
 private fun ratingTextProvider(
     context: Context,
+    text: String,
     rating: Int,
     fontSizeSp: Float,
+    typeface: android.graphics.Typeface?,
 ): ImageProvider {
-    val text = rating.toString()
     val darkTheme = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
         Configuration.UI_MODE_NIGHT_YES
     val colors = ratingGradientColors(rating, dimOnLightSurface = !darkTheme).map { it.toArgb() }
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = fontSizeSp * context.resources.displayMetrics.scaledDensity
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        this.typeface = typeface ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
     val padding = 1
     val textWidth = ceil(paint.measureText(text)).toInt().coerceAtLeast(1)

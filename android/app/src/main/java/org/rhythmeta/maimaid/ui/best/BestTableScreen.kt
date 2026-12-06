@@ -40,7 +40,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -424,7 +423,6 @@ private fun BestRatingSummary(
                         style = MiuixTheme.textStyles.headline1.copy(
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Black,
-                            fontFamily = FontFamily.SansSerif,
                             brush = ratingBrush(total, dimOnLightSurface = !darkTheme),
                         ),
                         color = Color.Unspecified,
@@ -603,7 +601,7 @@ private fun BestSummaryStatsRow(
         Text(
             text = stats?.let { String.format(Locale.ROOT, "%.4f%%", it.averageAchievement) }
                 ?: BestSummaryNoValue,
-            style = MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
+            style = MiuixTheme.textStyles.footnote2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1.1f),
@@ -612,7 +610,7 @@ private fun BestSummaryStatsRow(
             text = stats?.takeIf { it.hasDxData }
                 ?.let { String.format(Locale.ROOT, "%.2f%%", it.dxAchievement) }
                 ?: BestSummaryNoValue,
-            style = MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
+            style = MiuixTheme.textStyles.footnote2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1.1f),

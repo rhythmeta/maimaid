@@ -252,6 +252,20 @@ class MainViewModel(
         }
     }
 
+    fun setWesternFont(font: org.rhythmeta.maimaid.ui.theme.WesternFont) {
+        viewModelScope.launch {
+            container.appPreferencesRepository.setWesternFont(font)
+            container.widgetUpdateCoordinator.requestUpdate()
+        }
+    }
+
+    fun setCjkFont(font: org.rhythmeta.maimaid.ui.theme.CjkFont) {
+        viewModelScope.launch {
+            container.appPreferencesRepository.setCjkFont(font)
+            container.widgetUpdateCoordinator.requestUpdate()
+        }
+    }
+
     fun setShowScannerBoundingBoxes(show: Boolean) {
         viewModelScope.launch {
             container.appPreferencesRepository.setShowScannerBoundingBoxes(show)

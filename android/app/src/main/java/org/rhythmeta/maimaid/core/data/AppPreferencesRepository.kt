@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
+import org.rhythmeta.maimaid.ui.theme.CjkFont
+import org.rhythmeta.maimaid.ui.theme.WesternFont
 import org.rhythmeta.maimaid.ui.theme.AppThemeSettings
 import org.rhythmeta.maimaid.ui.theme.ColorMode
 import org.rhythmeta.maimaid.ui.theme.DefaultAppThemeSettings
@@ -37,6 +39,9 @@ class AppPreferencesRepository(
         "enable_floating_bottom_bar_blur" to "bool",
         "enable_predictive_back" to "bool",
         "page_scale" to "int",
+        "app_font" to "string",
+        "western_font" to "string",
+        "cjk_font" to "string",
         "theme_mode" to "string",
         "theme_color_source" to "string",
         "theme_custom_color_argb" to "int",
@@ -123,6 +128,8 @@ class AppPreferencesRepository(
             enablePredictiveBack = preferences[EnablePredictiveBackKey]
                 ?: DefaultAppThemeSettings.enablePredictiveBack,
             pageScale = ((preferences[PageScaleKey] ?: 100) / 100f).coerceIn(0.8f, 1.1f),
+            westernFont = WesternFont.fromValue(preferences[WesternFontKey] ?: legacyFont(preferences[AppFontKey])),
+            cjkFont = CjkFont.fromValue(preferences[CjkFontKey]),
         )
     }
 
@@ -138,6 +145,8 @@ class AppPreferencesRepository(
             preferences[EnableFloatingBottomBarBlurKey] = settings.enableFloatingBottomBarBlur
             preferences[EnablePredictiveBackKey] = settings.enablePredictiveBack
             preferences[PageScaleKey] = (settings.pageScale.coerceIn(0.8f, 1.1f) * 100f).toInt()
+            preferences[WesternFontKey] = settings.westernFont.value
+            preferences[CjkFontKey] = settings.cjkFont.value
         }
     }
 
@@ -165,6 +174,18 @@ class AppPreferencesRepository(
     }
     suspend fun setEnablePredictiveBack(enabled: Boolean) = updateTheme { it.copy(enablePredictiveBack = enabled) }
     suspend fun setPageScale(scale: Float) = updateTheme { it.copy(pageScale = scale) }
+
+    suspend fun setWesternFont(font: org.rhythmeta.maimaid.ui.theme.WesternFont) =
+        updateTheme { it.copy(westernFont = font) }
+
+    suspend fun setCjkFont(font: org.rhythmeta.maimaid.ui.theme.CjkFont) =
+        updateTheme { it.copy(cjkFont = font) }
+
+    /** 旧版本的单一字体设置：迁移到西文字体选项。 */
+    private fun legacyFont(value: String?): String? = when (value) {
+        "sora", "nunito" -> value
+        else -> null
+    }
 
     private suspend fun updateTheme(transform: (AppThemeSettings) -> AppThemeSettings) {
         val current = themeSettings.first()
@@ -420,6 +441,9 @@ class AppPreferencesRepository(
         val EnableFloatingBottomBarBlurKey = booleanPreferencesKey("enable_floating_bottom_bar_blur")
         val EnablePredictiveBackKey = booleanPreferencesKey("enable_predictive_back")
         val PageScaleKey = intPreferencesKey("page_scale")
+        val AppFontKey = stringPreferencesKey("app_font")
+        val WesternFontKey = stringPreferencesKey("western_font")
+        val CjkFontKey = stringPreferencesKey("cjk_font")
         val ThemeModeKey = stringPreferencesKey("theme_mode")
         val ThemeColorSourceKey = stringPreferencesKey("theme_color_source")
         val ThemeCustomColorArgbKey = intPreferencesKey("theme_custom_color_argb")

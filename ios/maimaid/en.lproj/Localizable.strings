@@ -622,7 +622,7 @@
 "onboarding.download.action.retry" = "Retry Download";
 
 // MARK: - Community Alias
-"home.communityAlias.title" = "Community Alias Voting";
+"home.communityAlias.title" = "Community Alias";
 "home.communityAlias.subtitle" = "Review public aliases and vote up/down";
 "community.alias.section.title" = "Community Aliases";
 "community.alias.section.board" = "Voting Board";

@@ -162,6 +162,8 @@ internal fun DetailScreen(
     onEnableFloatingBottomBarBlurChange: (Boolean) -> Unit = {},
     onEnablePredictiveBackChange: (Boolean) -> Unit = {},
     onPageScaleChange: (Float) -> Unit = {},
+    onWesternFontChange: (org.rhythmeta.maimaid.ui.theme.WesternFont) -> Unit = {},
+    onCjkFontChange: (org.rhythmeta.maimaid.ui.theme.CjkFont) -> Unit = {},
     coverTransition: CatalogCoverTransition? = null,
     sgwcmaidInitialCode: String? = null,
     onSgwcmaidInitialCodeConsumed: () -> Unit = {},
@@ -237,6 +239,8 @@ internal fun DetailScreen(
                 onEnableFloatingBottomBarBlurChange = onEnableFloatingBottomBarBlurChange,
                 onEnablePredictiveBackChange = onEnablePredictiveBackChange,
                 onPageScaleChange = onPageScaleChange,
+                onWesternFontChange = onWesternFontChange,
+                onCjkFontChange = onCjkFontChange,
             )
         }
         AppDetail.CollectionDetail -> SongCollectionsScreen(

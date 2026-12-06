@@ -11,12 +11,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontFamily
+import org.rhythmeta.maimaid.core.font.AppFontRepository
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.defaultTextStyles
 import top.yukonga.miuix.kmp.theme.ThemeController
 
 val LocalEnableBlur = staticCompositionLocalOf { true }
@@ -126,7 +132,17 @@ fun MaimaidTheme(
         }
     }
 
-    MiuixTheme(controller = resolvedController) {
+    // 字体选项：默认走系统字体；选中 Sora/Nunito/Noto 时按需下载再切换（首次会有一小段延迟）。
+    val fontRepository = remember { AppFontRepository(context) }
+    var appFontFamily by remember { mutableStateOf<FontFamily?>(null) }
+    LaunchedEffect(settings.westernFont, settings.cjkFont) {
+        appFontFamily = fontRepository.resolve(settings.westernFont, settings.cjkFont)
+    }
+    val textStyles = remember(appFontFamily) {
+        appFontFamily?.let { defaultTextStyles().withFontFamily(it) } ?: defaultTextStyles()
+    }
+
+    MiuixTheme(controller = resolvedController, textStyles = textStyles) {
         CompositionLocalProvider(
             LocalEnableBlur provides (settings.enableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU),
             LocalEnableTopBarProgressiveBlur provides (

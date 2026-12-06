@@ -30,11 +30,19 @@ import androidx.compose.material.icons.rounded.CallToAction
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.DesignServices
 import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.rhythmeta.maimaid.core.font.AppFontRepository
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +59,8 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.material3.rememberDynamicColorScheme
 import org.rhythmeta.maimaid.R
+import org.rhythmeta.maimaid.ui.theme.CjkFont
+import org.rhythmeta.maimaid.ui.theme.WesternFont
 import org.rhythmeta.maimaid.ui.theme.AppThemeSettings
 import org.rhythmeta.maimaid.ui.theme.ColorMode
 import org.rhythmeta.maimaid.ui.theme.ThemePaletteStyles
@@ -96,7 +106,51 @@ fun ThemeSettingsScreen(
     onEnableFloatingBottomBarBlurChange: (Boolean) -> Unit,
     onEnablePredictiveBackChange: (Boolean) -> Unit,
     onPageScaleChange: (Float) -> Unit,
+    onWesternFontChange: (WesternFont) -> Unit,
+    onCjkFontChange: (CjkFont) -> Unit,
 ) {
+    val fontContext = LocalContext.current
+    val fontRepository = remember { AppFontRepository(fontContext) }
+    val fontScope = rememberCoroutineScope()
+    var pendingFont by remember { mutableStateOf<FontDownloadTarget?>(null) }
+    var fontDownloading by remember { mutableStateOf(false) }
+    var fontProgress by remember { mutableStateOf<Float?>(null) }
+    var fontDownloadFailed by remember { mutableStateOf(false) }
+
+    fun applyFontSelection(western: WesternFont, cjk: CjkFont) {
+        if (western != settings.westernFont) onWesternFontChange(western)
+        if (cjk != settings.cjkFont) onCjkFontChange(cjk)
+    }
+
+    // 已缓存就直接切换；没缓存先弹窗确认，避免用户不知情地走流量下载。
+    fun requestFontSelection(western: WesternFont, cjk: CjkFont) {
+        if (fontRepository.isCached(western, cjk)) {
+            applyFontSelection(western, cjk)
+            return
+        }
+        fontDownloadFailed = false
+        fontProgress = null
+        pendingFont = FontDownloadTarget(western, cjk)
+    }
+
+    fun startFontDownload() {
+        val target = pendingFont ?: return
+        fontScope.launch {
+            fontDownloading = true
+            fontDownloadFailed = false
+            fontProgress = 0f
+            val downloaded = fontRepository.download(target.western, target.cjk) { value ->
+                withContext(Dispatchers.Main.immediate) { fontProgress = value }
+            }
+            fontDownloading = false
+            if (downloaded) {
+                applyFontSelection(target.western, target.cjk)
+                pendingFont = null
+            } else {
+                fontDownloadFailed = true
+            }
+        }
+    }
     LazyColumn(
         state = rememberTopBarLazyListState(),
         modifier = Modifier.fillMaxSize(),
@@ -134,6 +188,34 @@ fun ThemeSettingsScreen(
                     onColorModeChange(if (settings.colorMode.isMonet) mode.toMonetMode() else mode)
                 },
             )
+        }
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                // 字体：西文与中文分开选，字体按需下载，不打包进包体。
+                val westernOptions = WesternFont.entries
+                OverlayDropdownPreference(
+                    title = stringResource(R.string.settings_font_western),
+                    items = listOf(
+                        stringResource(R.string.settings_font_default),
+                        stringResource(R.string.settings_font_sora),
+                        stringResource(R.string.settings_font_nunito),
+                    ),
+                    selectedIndex = westernOptions.indexOf(settings.westernFont).coerceAtLeast(0),
+                    onSelectedIndexChange = { index -> requestFontSelection(westernOptions[index], settings.cjkFont) },
+                    startAction = { ThemeIcon(Icons.Rounded.TextFields) },
+                )
+                val cjkOptions = CjkFont.entries
+                OverlayDropdownPreference(
+                    title = stringResource(R.string.settings_font_cjk),
+                    items = listOf(
+                        stringResource(R.string.settings_font_default),
+                        stringResource(R.string.settings_font_noto),
+                    ),
+                    selectedIndex = cjkOptions.indexOf(settings.cjkFont).coerceAtLeast(0),
+                    onSelectedIndexChange = { index -> requestFontSelection(settings.westernFont, cjkOptions[index]) },
+                    startAction = { ThemeIcon(Icons.Rounded.Translate) },
+                )
+            }
         }
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -274,6 +356,20 @@ fun ThemeSettingsScreen(
             }
         }
     }
+
+    FontDownloadDialog(
+        target = pendingFont,
+        isDownloading = fontDownloading,
+        progress = fontProgress,
+        failed = fontDownloadFailed,
+        onDownload = { startFontDownload() },
+        onDismiss = {
+            if (!fontDownloading) {
+                pendingFont = null
+                fontDownloadFailed = false
+            }
+        },
+    )
 }
 
 @Composable

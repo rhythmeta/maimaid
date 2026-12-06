@@ -1,4 +1,5 @@
-<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources,PluralsCandidate">
+<resources xmlns:tools="http://schemas.android.com/tools"
+	tools:ignore="UnusedResources,PluralsCandidate">
 	<string name="app_name">maimaid</string>
 	<string name="default_profile_name">Player</string>
 	<string name="nav_home">Home</string>
@@ -67,7 +68,7 @@
 	<string name="home_plate_subtitle">Version plate progress</string>
 	<string name="home_dan">Dan Certification</string>
 	<string name="home_dan_subtitle">View Dan exam songs for each version</string>
-	<string name="home_aliases">Community Alias Voting</string>
+	<string name="home_aliases">Community Alias</string>
 	<string name="home_aliases_subtitle">Review public aliases and vote up/down</string>
 	<string name="home_collections">Collections</string>
 	<string name="home_collections_subtitle">Organize charts into custom collections</string>
@@ -242,7 +243,8 @@
 	<string name="settings_enable_blur">Blur</string>
 	<string name="settings_enable_blur_summary">Blur top bars and surfaces when supported</string>
 	<string name="settings_enable_progressive_top_bar_blur">Progressive top bar blur</string>
-	<string name="settings_enable_progressive_top_bar_blur_summary">Fade the top bar blur towards its bottom edge</string>
+	<string name="settings_enable_progressive_top_bar_blur_summary">Fade the top bar blur towards its
+		bottom edge</string>
 	<string name="settings_floating_bottom_bar">Floating bottom bar</string>
 	<string name="settings_floating_bottom_bar_summary">Use a floating navigation bar</string>
 	<string name="settings_enable_glass">Bottom bar glass</string>
@@ -269,6 +271,21 @@
 	<string name="settings_send_logs">Send logs</string>
 	<string name="settings_send_logs_description">Collect app diagnostics and share them for
 		troubleshooting</string>
+	<string name="settings_font">Font</string>
+	<string name="settings_font_default">Default</string>
+	<string name="settings_font_sora">Sora</string>
+	<string name="settings_font_western">Latin font</string>
+	<string name="settings_font_cjk">CJK font</string>
+	<string name="settings_font_noto">Noto</string>
+	<string name="settings_font_nunito">Nunito</string>
+	<string name="font_download_title">Download font</string>
+	<string name="font_download_summary">This font is downloaded on demand (CJK fonts are large, Wi-Fi recommended).</string>
+	<string name="font_download_confirm">Download</string>
+	<string name="font_download_cancel">Cancel</string>
+	<string name="font_download_retry">Retry</string>
+	<string name="font_download_failed">Download failed. Check the network and try again.</string>
+	<string name="font_download_progress">Downloading… %1$d%%</string>
+	<string name="font_download_waiting">Preparing download…</string>
 	<string name="logs_share_title">Share maimaid logs</string>
 	<string name="logs_export_failed">Could not create the log file</string>
 	<string name="theme_system">System</string>
@@ -325,7 +342,8 @@
 	<string name="import_df_connected">Diving Fish connected</string>
 	<string name="import_df_connected_description">Connected securely with OAuth.</string>
 	<string name="import_df_oauth_section">Diving Fish OAuth</string>
-	<string name="import_df_oauth_description">Authorize maimaid to import scores directly into this profile. Better local scores are preserved.</string>
+	<string name="import_df_oauth_description">Authorize maimaid to import scores directly into this
+		profile. Better local scores are preserved.</string>
 	<string name="import_df_write_pending">Score sync access is pending Diving Fish approval. Import
 		remains available.</string>
 	<string name="import_df_connect_import">Connect and import</string>
@@ -333,7 +351,8 @@
 	<string name="import_df_quick_sync">Quick import</string>
 	<string name="import_df_disconnect">Disconnect Diving Fish</string>
 	<string name="import_lxns_summary_title">Connect LXNS</string>
-	<string name="import_lxns_summary_description">Authorize maimaid to import scores directly into this profile. Better local scores are preserved.</string>
+	<string name="import_lxns_summary_description">Authorize maimaid to import scores directly into
+		this profile. Better local scores are preserved.</string>
 	<string name="import_lxns_connected">LXNS connected</string>
 	<string name="import_lxns_connected_description">The refresh token is stored securely on this
 		device.</string>
@@ -360,7 +379,8 @@
 	<string name="import_status_token_expired">LXNS authorization expired. Connect the account again.</string>
 	<string name="import_status_failed">Import failed</string>
 	<string name="import_status_counts">Fetched %1$d · updated %2$d · unmatched or invalid %3$d</string>
-    <string name="import_status_game_login_busy">The maimai account is still logged in elsewhere. Wait about 15 minutes and try again.</string>
+	<string name="import_status_game_login_busy">The maimai account is still logged in elsewhere. Wait
+		about 15 minutes and try again.</string>
 	<string name="import_conflict_title">Choose how to handle score conflicts</string>
 	<string name="import_conflict_summary">%1$d local-only scores and %2$d different scores were
 		found.</string>
@@ -459,7 +479,8 @@
 	<string name="best50_export_dx_star_distribution">DX STAR DISTRIBUTION</string>
 	<string name="best50_export_unrecorded">Unrecorded</string>
 	<string name="best50_export_no_scores">No scores</string>
-	<string name="best50_export_empty_description">Adjust the song count or record scores to build your Best.</string>
+	<string name="best50_export_empty_description">Adjust the song count or record scores to build
+		your Best.</string>
 	<string name="best50_export_filter_title">Filtered scores</string>
 	<string name="best50_export_configuration_title">Calculation settings</string>
 	<string name="best50_export_constant_default">Default constants</string>
@@ -572,7 +593,8 @@
 	<string name="community_alias_empty_message">New candidates will appear here during their voting
 		period.</string>
 	<string name="community_alias_approved_empty_title">No approved aliases yet</string>
-	<string name="community_alias_approved_empty_message">Aliases appear here once they pass voting and are approved.</string>
+	<string name="community_alias_approved_empty_message">Aliases appear here once they pass voting
+		and are approved.</string>
 	<string name="community_alias_candidate_count">%1$d candidates</string>
 	<string name="community_alias_approved_count">%1$d approved</string>
 	<string name="community_alias_deadline">Ends</string>
@@ -745,120 +767,140 @@
 	<string name="cloud_logout_keep_local">Keep local data</string>
 	<string name="cloud_logout_clear_local">Clear local data</string>
 	<string name="cloud_local_data_cleared">Local data cleared</string>
-    <string name="cloud_snapshots_refresh">Refresh backups</string>
-    <string name="cloud_snapshot_hint">Create backups manually. The latest three are kept. Anyone with a download link can read it; do not share links.</string>
-    <string name="cloud_snapshots_empty">No cloud backups yet.</string>
-    <string name="cloud_snapshot_profiles">%1$d profiles</string>
-    <string name="cloud_restore_replace_hint">This replaces all personal data for this game on this device. A local rollback copy will be saved before restoring.</string>
-    <string name="cloud_snapshot_cancel">Cancel</string>
+	<string name="cloud_snapshots_refresh">Refresh backups</string>
+	<string name="cloud_snapshot_hint">Create backups manually. The latest three are kept. Anyone with
+		a download link can read it; do not share links.</string>
+	<string name="cloud_snapshots_empty">No cloud backups yet.</string>
+	<string name="cloud_snapshot_profiles">%1$d profiles</string>
+	<string name="cloud_restore_replace_hint">This replaces all personal data for this game on this
+		device. A local rollback copy will be saved before restoring.</string>
+	<string name="cloud_snapshot_cancel">Cancel</string>
 
-    <!-- In-app CI updates -->
-    <string name="update_check">Check for updates</string>
-    <string name="update_check_description">Check for the latest main CI build</string>
-    <string name="update_found">New CI build available</string>
-    <string name="update_branch_commit">Branch and commit</string>
-    <string name="update_author">Latest commit author</string>
-    <string name="update_time">Updated at</string>
-    <string name="update_changes">Changes since your current build</string>
-    <string name="update_changes_incomplete">Some earlier commits may not be shown.</string>
-    <string name="update_view_changes">View all changes on GitHub</string>
-    <string name="update_later">Later</string>
-    <string name="update_share">Share</string>
-    <string name="update_share_chooser">Share APK download link</string>
-    <string name="update_download">Download</string>
-    <string name="update_downloading">Downloading…</string>
-    <string name="update_download_percent">%1$d%%</string>
-    <string name="update_verifying">Verifying APK…</string>
-    <string name="update_ready">Download complete. Ready to install.</string>
-    <string name="update_install">Install</string>
-    <string name="update_permission">Allow maimaid to install unknown apps in system settings, then return to continue installing.</string>
-    <string name="update_allow_install">Allow installation</string>
-    <string name="update_checking">Checking for updates…</string>
-    <string name="update_latest">Already up to date</string>
-    <string name="update_latest_description">You are using the latest available CI build.</string>
-    <string name="update_retry">Retry</string>
-    <string name="update_check_again">Check again</string>
-    <string name="update_error_network">Could not check for updates. Check your connection and try again.</string>
-    <string name="update_error_manifest">The update information is invalid. Please try again later.</string>
-    <string name="update_error_device">No compatible APK is available for this device.</string>
-    <string name="update_error_storage">Not enough storage, or the download directory is unavailable.</string>
-    <string name="update_error_download">Download failed. Retry or check for a newer build.</string>
-    <string name="update_error_integrity">APK verification failed. Download it again.</string>
-    <string name="update_error_package">This APK cannot update the installed app.</string>
-    <string name="update_error_signature">The APK signature differs from this installation. In-place updating is unavailable.</string>
-    <string name="update_error_install">Could not open the installer. Please try again.</string>
-    <string name="settings_sgwcmaid">Import through SGWCMAID</string>
-    <string name="settings_sgwcmaid_description">Import scores into the China server profile</string>
-    <string name="settings_sdga">Import through SDGA</string>
-    <string name="settings_sdga_description">Import scores into the international-server profile</string>
-    <string name="import_sdga_summary_title">Import through SDGA</string>
-    <string name="import_sdga_summary_description">Enter a card IDm or access code, then start the import.</string>
-    <string name="import_sdga_egress_section">Current exit</string>
-    <string name="import_sdga_egress_kind_residential">Residential line</string>
-    <string name="import_sdga_egress_kind_hosting">Datacenter line</string>
-    <string name="import_sdga_egress_isp_unknown">Line unknown</string>
-    <string name="import_sdga_egress_loading">Checking the exit address…</string>
-    <string name="import_sdga_egress_failed">Could not read the exit address</string>
-    <string name="import_sdga_egress_unknown">Unknown region</string>
-    <string name="import_sdga_egress_refresh">Refresh</string>
-    <string name="import_sdga_egress_hint">The international server filters by region. Check this before retrying.</string>
-    <string name="import_sdga_region_section">Cabinet region</string>
-    <string name="import_sdga_country_title">Country or region</string>
-    <string name="import_sdga_region_auto">Automatic (all regions)</string>
-    <string name="import_sdga_place_title">Arcade</string>
-    <string name="import_sdga_place_auto">Automatic (all arcades)</string>
-    <string name="import_sdga_extra_pmm">PMm</string>
-    <string name="import_sdga_extra_uid">M1 UID (optional)</string>
-    <string name="import_sdga_extra_generic">PMm / M1 UID</string>
-    <string name="import_sdga_error_game_network">Could not reach the title server, directly or through the proxy.</string>
-    <string name="import_sdga_saved_section">Saved credential</string>
-    <string name="import_sdga_saved_player">Saved player</string>
-    <string name="import_sdga_quick_import">Quick import</string>
-    <string name="import_sdga_forget">Forget credential</string>
-    <string name="import_sdga_input_section">Card credential</string>
-    <string name="import_sdga_credential">IDm or access code</string>
-    <string name="import_sdga_nfc_read">Read card (NFC)</string>
-    <string name="import_sdga_nfc_cancel">Stop reading</string>
-    <string name="import_sdga_nfc_listening">Hold the card against the NFC area on the back of the phone…</string>
-    <string name="import_sdga_nfc_done">Card read</string>
-    <string name="import_sdga_nfc_failed">No usable card found. Try again.</string>
-    <string name="import_sdga_nfc_unsupported">This device has no NFC. Enter the card number manually.</string>
-    <string name="import_sdga_nfc_disabled">NFC is switched off.</string>
-    <string name="import_sdga_nfc_settings">Open NFC settings</string>
-    <string name="import_sdga_nfc_uid_only">M1 UID read: %1$s. Now enter the 20-digit access code.</string>
-    <string name="import_sdga_nfc_clear">Clear</string>
-    <string name="import_sdga_credential_hint">16-hex IDm or the 20-digit access code. Put PMm / M1 UID in the second field.</string>
-    <string name="import_sdga_import">Import music</string>
-    <string name="import_sdga_error_not_configured">This build has no international-server configuration.</string>
-    <string name="import_sdga_error_invalid_credential">Unrecognized credential. Enter a 16-digit IDm or a 20-digit access code.</string>
-    <string name="import_sdga_error_pmm_required">This IDm needs its 16-digit PMm as well.</string>
-    <string name="import_sdga_error_no_access_code">AiMeDB found no access code for this card. The IDm or PMm does not match, or the card is not registered with the international server.</string>
-    <string name="import_sdga_error_no_account_no_uid">AiMeDB has no account for this access code. Check the 20 digits; if the card has an M1 UID, append it (AccessCode + 8-hex UID).</string>
-    <string name="import_sdga_error_no_account">No account is linked to this card.</string>
-    <string name="import_sdga_error_locked">This card is locked or banned.</string>
-    <string name="import_sdga_error_no_response">AiMeDB accepted the connection but sent nothing. This exit may be rejected, or the node drops port 22345.</string>
-    <string name="import_sdga_error_network">Cannot reach AiMeDB. If a proxy is on, route aime.naominet.jp direct or use a node that allows TCP 22345.</string>
-    <string name="import_sdga_error_empty_response">The server returned an empty response. That usually means the current network exit is blocked by the region restriction.</string>
-    <string name="import_sdga_error_no_cabinet">No cabinet is available for the selected region.</string>
-    <string name="import_sdga_error_login_failed">Login failed (code %1$s). Try again later.</string>
-    <string name="detail_sdga">Import through SDGA</string>
-    <string name="import_sgwcmaid_summary_title">Import through SGWCMAID</string>
-    <string name="import_sgwcmaid_summary_description">Enter or scan an SGWCMAID code, then start the import.</string>
-    <string name="import_sgwcmaid_region_section">Cabinet region</string>
-    <string name="import_sgwcmaid_region_title">Region</string>
-    <string name="import_sgwcmaid_region_auto">Automatic (all regions)</string>
-    <string name="import_sgwcmaid_input_section">SGWCMAID code</string>
-    <string name="import_sgwcmaid_code">SGWCMAID code</string>
-    <string name="import_sgwcmaid_import">Import music</string>
-    <string name="import_sgwcmaid_bound_section">Bound player</string>
-    <string name="import_sgwcmaid_bound_player">SGWCMAID player</string>
-    <string name="import_sgwcmaid_quick_import">Quick import</string>
-    <string name="import_sgwcmaid_rival_notice">Scores are fetched through Rival, so FC/FS status is unavailable.</string>
-    <string name="import_sgwcmaid_unbind">Unbind</string>
-    <string name="import_sgwcmaid_binding_invalid">The linked player could not be found. Unbind, then scan a new SGWCMAID code.</string>
-    <string name="import_sgwcmaid_scan">Scan</string>
-    <string name="detail_sgwcmaid">Import through SGWCMAID</string>
-    <string name="scanner_sgwcmaid_card_title">SGWCMAID code</string>
+	<!-- In-app CI updates -->
+	<string name="update_check">Check for updates</string>
+	<string name="update_check_description">Check for the latest main CI build</string>
+	<string name="update_found">New CI build available</string>
+	<string name="update_branch_commit">Branch and commit</string>
+	<string name="update_author">Latest commit author</string>
+	<string name="update_time">Updated at</string>
+	<string name="update_changes">Changes since your current build</string>
+	<string name="update_changes_incomplete">Some earlier commits may not be shown.</string>
+	<string name="update_view_changes">View all changes on GitHub</string>
+	<string name="update_later">Later</string>
+	<string name="update_share">Share</string>
+	<string name="update_share_chooser">Share APK download link</string>
+	<string name="update_download">Download</string>
+	<string name="update_downloading">Downloading…</string>
+	<string name="update_download_percent">%1$d%%</string>
+	<string name="update_verifying">Verifying APK…</string>
+	<string name="update_ready">Download complete. Ready to install.</string>
+	<string name="update_install">Install</string>
+	<string name="update_permission">Allow maimaid to install unknown apps in system settings, then
+		return to continue installing.</string>
+	<string name="update_allow_install">Allow installation</string>
+	<string name="update_checking">Checking for updates…</string>
+	<string name="update_latest">Already up to date</string>
+	<string name="update_latest_description">You are using the latest available CI build.</string>
+	<string name="update_retry">Retry</string>
+	<string name="update_check_again">Check again</string>
+	<string name="update_error_network">Could not check for updates. Check your connection and try
+		again.</string>
+	<string name="update_error_manifest">The update information is invalid. Please try again later.</string>
+	<string name="update_error_device">No compatible APK is available for this device.</string>
+	<string name="update_error_storage">Not enough storage, or the download directory is unavailable.</string>
+	<string name="update_error_download">Download failed. Retry or check for a newer build.</string>
+	<string name="update_error_integrity">APK verification failed. Download it again.</string>
+	<string name="update_error_package">This APK cannot update the installed app.</string>
+	<string name="update_error_signature">The APK signature differs from this installation. In-place
+		updating is unavailable.</string>
+	<string name="update_error_install">Could not open the installer. Please try again.</string>
+	<string name="settings_sgwcmaid">Import through SGWCMAID</string>
+	<string name="settings_sgwcmaid_description">Import scores into the China server profile</string>
+	<string name="settings_sdga">Import through SDGA</string>
+	<string name="settings_sdga_description">Import scores into the international-server profile</string>
+	<string name="import_sdga_summary_title">Import through SDGA</string>
+	<string name="import_sdga_summary_description">Enter a card IDm or access code, then start the
+		import.</string>
+	<string name="import_sdga_egress_section">Current exit</string>
+	<string name="import_sdga_egress_kind_residential">Residential line</string>
+	<string name="import_sdga_egress_kind_hosting">Datacenter line</string>
+	<string name="import_sdga_egress_isp_unknown">Line unknown</string>
+	<string name="import_sdga_egress_loading">Checking the exit address…</string>
+	<string name="import_sdga_egress_failed">Could not read the exit address</string>
+	<string name="import_sdga_egress_unknown">Unknown region</string>
+	<string name="import_sdga_egress_refresh">Refresh</string>
+	<string name="import_sdga_egress_hint">The international server filters by region. Check this
+		before retrying.</string>
+	<string name="import_sdga_region_section">Cabinet region</string>
+	<string name="import_sdga_country_title">Country or region</string>
+	<string name="import_sdga_region_auto">Automatic (all regions)</string>
+	<string name="import_sdga_place_title">Arcade</string>
+	<string name="import_sdga_place_auto">Automatic (all arcades)</string>
+	<string name="import_sdga_extra_pmm">PMm</string>
+	<string name="import_sdga_extra_uid">M1 UID (optional)</string>
+	<string name="import_sdga_extra_generic">PMm / M1 UID</string>
+	<string name="import_sdga_error_game_network">Could not reach the title server, directly or
+		through the proxy.</string>
+	<string name="import_sdga_saved_section">Saved credential</string>
+	<string name="import_sdga_saved_player">Saved player</string>
+	<string name="import_sdga_quick_import">Quick import</string>
+	<string name="import_sdga_forget">Forget credential</string>
+	<string name="import_sdga_input_section">Card credential</string>
+	<string name="import_sdga_credential">IDm or access code</string>
+	<string name="import_sdga_nfc_read">Read card (NFC)</string>
+	<string name="import_sdga_nfc_cancel">Stop reading</string>
+	<string name="import_sdga_nfc_listening">Hold the card against the NFC area on the back of the
+		phone…</string>
+	<string name="import_sdga_nfc_done">Card read</string>
+	<string name="import_sdga_nfc_failed">No usable card found. Try again.</string>
+	<string name="import_sdga_nfc_unsupported">This device has no NFC. Enter the card number manually.</string>
+	<string name="import_sdga_nfc_disabled">NFC is switched off.</string>
+	<string name="import_sdga_nfc_settings">Open NFC settings</string>
+	<string name="import_sdga_nfc_uid_only">M1 UID read: %1$s. Now enter the 20-digit access code.</string>
+	<string name="import_sdga_nfc_clear">Clear</string>
+	<string name="import_sdga_credential_hint">16-hex IDm or the 20-digit access code. Put PMm / M1
+		UID in the second field.</string>
+	<string name="import_sdga_import">Import music</string>
+	<string name="import_sdga_error_not_configured">This build has no international-server
+		configuration.</string>
+	<string name="import_sdga_error_invalid_credential">Unrecognized credential. Enter a 16-digit IDm
+		or a 20-digit access code.</string>
+	<string name="import_sdga_error_pmm_required">This IDm needs its 16-digit PMm as well.</string>
+	<string name="import_sdga_error_no_access_code">AiMeDB found no access code for this card. The IDm
+		or PMm does not match, or the card is not registered with the international server.</string>
+	<string name="import_sdga_error_no_account_no_uid">AiMeDB has no account for this access code.
+		Check the 20 digits; if the card has an M1 UID, append it (AccessCode + 8-hex UID).</string>
+	<string name="import_sdga_error_no_account">No account is linked to this card.</string>
+	<string name="import_sdga_error_locked">This card is locked or banned.</string>
+	<string name="import_sdga_error_no_response">AiMeDB accepted the connection but sent nothing. This
+		exit may be rejected, or the node drops port 22345.</string>
+	<string name="import_sdga_error_network">Cannot reach AiMeDB. If a proxy is on, route
+		aime.naominet.jp direct or use a node that allows TCP 22345.</string>
+	<string name="import_sdga_error_empty_response">The server returned an empty response. That
+		usually means the current network exit is blocked by the region restriction.</string>
+	<string name="import_sdga_error_no_cabinet">No cabinet is available for the selected region.</string>
+	<string name="import_sdga_error_login_failed">Login failed (code %1$s). Try again later.</string>
+	<string name="detail_sdga">Import through SDGA</string>
+	<string name="import_sgwcmaid_summary_title">Import through SGWCMAID</string>
+	<string name="import_sgwcmaid_summary_description">Enter or scan an SGWCMAID code, then start the
+		import.</string>
+	<string name="import_sgwcmaid_region_section">Cabinet region</string>
+	<string name="import_sgwcmaid_region_title">Region</string>
+	<string name="import_sgwcmaid_region_auto">Automatic (all regions)</string>
+	<string name="import_sgwcmaid_input_section">SGWCMAID code</string>
+	<string name="import_sgwcmaid_code">SGWCMAID code</string>
+	<string name="import_sgwcmaid_import">Import music</string>
+	<string name="import_sgwcmaid_bound_section">Bound player</string>
+	<string name="import_sgwcmaid_bound_player">SGWCMAID player</string>
+	<string name="import_sgwcmaid_quick_import">Quick import</string>
+	<string name="import_sgwcmaid_rival_notice">Scores are fetched through Rival, so FC/FS status is
+		unavailable.</string>
+	<string name="import_sgwcmaid_unbind">Unbind</string>
+	<string name="import_sgwcmaid_binding_invalid">The linked player could not be found. Unbind, then
+		scan a new SGWCMAID code.</string>
+	<string name="import_sgwcmaid_scan">Scan</string>
+	<string name="detail_sgwcmaid">Import through SGWCMAID</string>
+	<string name="scanner_sgwcmaid_card_title">SGWCMAID code</string>
 	<string name="chart_preview_hud_combo">COMBO</string>
 	<string name="chart_preview_hud_break_no_ex">NO EX</string>
 	<string name="chart_preview_retry">Retry</string>
@@ -905,58 +947,69 @@
 	<string name="chart_rhythm_label">Chart rhythm</string>
 	<string name="chart_previous_measure">Previous measure</string>
 	<string name="chart_next_measure">Next measure</string>
-    <string name="astrodx_title">Import from AstroDX</string>
-    <string name="astrodx_settings_summary">Import AstroDX scores with Shizuku</string>
-    <string name="astrodx_requires_shizuku">Shizuku required</string>
-    <string name="astrodx_shizuku_description">After authorization, maimaid uses Shizuku to read the AstroDX save.</string>
-    <string name="astrodx_setup">Install and start Shizuku first. Then tap Import and allow maimaid in the permission prompt. Return to the AstroDX song list after playing so its cache is saved.</string>
-    <string name="astrodx_shizuku_guide">Shizuku setup guide</string>
-    <string name="astrodx_target_profile">Import into: %1$s</string>
-    <string name="astrodx_no_profile">Create or select a profile first.</string>
-    <string name="astrodx_import_description">Import saved AstroDX scores into this profile.</string>
-    <string name="astrodx_import_action">Import local AstroDX save</string>
-    <string name="astrodx_importing">Importing…</string>
-    <string name="astrodx_complete">Import complete</string>
-    <string name="astrodx_no_scores">No played scores in this cache.</string>
-    <string name="astrodx_result_counts">Read %1$d · Matched %2$d · Updated %3$d · Skipped %4$d</string>
-    <string name="astrodx_skipped_description">Unsupported difficulties, invalid scores, missing charts and ambiguous matches are skipped. Custom charts may not match the official catalog.</string>
-    <string name="astrodx_error_shizuku">Shizuku is unavailable. Install or update it, start its service, then try again.</string>
-    <string name="astrodx_error_denied">Permission denied. Allow maimaid in Shizuku authorized apps, then try again.</string>
-    <string name="astrodx_error_timeout">Authorization or service connection timed out. Check Shizuku and try again.</string>
-    <string name="astrodx_error_missing">AstroDX cache not found. Open AstroDX on this Android user and save a play first.</string>
-    <string name="astrodx_error_read">Cannot read the cache. Check Shizuku and the AstroDX file access.</string>
-    <string name="astrodx_error_size">Cache exceeds the supported size.</string>
-    <string name="astrodx_error_version">Unsupported AstroDX cache version. Supports v3 and v4.</string>
-    <string name="astrodx_error_profile">Active profile changed. Nothing was imported. Try again in the desired profile.</string>
-    <string name="astrodx_error_catalog">Download the song catalog in Settings first.</string>
-    <string name="astrodx_error_invalid">Could not read or decode the cache. Return to the AstroDX song list to save it, check Shizuku, then retry.</string>
-    <string name="astrodx_authorize_section">Authorize Shizuku access</string>
-    <string name="astrodx_authorize_description">Allow maimaid in the Shizuku prompt.</string>
-    <string name="astrodx_authorize_action">Authorize maimaid</string>
-    <string name="astrodx_authorizing">Waiting for Shizuku…</string>
-    <string name="astrodx_authorized">Shizuku authorized</string>
+	<string name="astrodx_title">Import from AstroDX</string>
+	<string name="astrodx_settings_summary">Import AstroDX scores with Shizuku</string>
+	<string name="astrodx_requires_shizuku">Shizuku required</string>
+	<string name="astrodx_shizuku_description">After authorization, maimaid uses Shizuku to read the
+		AstroDX save.</string>
+	<string name="astrodx_setup">Install and start Shizuku first. Then tap Import and allow maimaid in
+		the permission prompt. Return to the AstroDX song list after playing so its cache is saved.</string>
+	<string name="astrodx_shizuku_guide">Shizuku setup guide</string>
+	<string name="astrodx_target_profile">Import into: %1$s</string>
+	<string name="astrodx_no_profile">Create or select a profile first.</string>
+	<string name="astrodx_import_description">Import saved AstroDX scores into this profile.</string>
+	<string name="astrodx_import_action">Import local AstroDX save</string>
+	<string name="astrodx_importing">Importing…</string>
+	<string name="astrodx_complete">Import complete</string>
+	<string name="astrodx_no_scores">No played scores in this cache.</string>
+	<string name="astrodx_result_counts">Read %1$d · Matched %2$d · Updated %3$d · Skipped %4$d</string>
+	<string name="astrodx_skipped_description">Unsupported difficulties, invalid scores, missing
+		charts and ambiguous matches are skipped. Custom charts may not match the official catalog.</string>
+	<string name="astrodx_error_shizuku">Shizuku is unavailable. Install or update it, start its
+		service, then try again.</string>
+	<string name="astrodx_error_denied">Permission denied. Allow maimaid in Shizuku authorized apps,
+		then try again.</string>
+	<string name="astrodx_error_timeout">Authorization or service connection timed out. Check Shizuku
+		and try again.</string>
+	<string name="astrodx_error_missing">AstroDX cache not found. Open AstroDX on this Android user
+		and save a play first.</string>
+	<string name="astrodx_error_read">Cannot read the cache. Check Shizuku and the AstroDX file
+		access.</string>
+	<string name="astrodx_error_size">Cache exceeds the supported size.</string>
+	<string name="astrodx_error_version">Unsupported AstroDX cache version. Supports v3 and v4.</string>
+	<string name="astrodx_error_profile">Active profile changed. Nothing was imported. Try again in
+		the desired profile.</string>
+	<string name="astrodx_error_catalog">Download the song catalog in Settings first.</string>
+	<string name="astrodx_error_invalid">Could not read or decode the cache. Return to the AstroDX
+		song list to save it, check Shizuku, then retry.</string>
+	<string name="astrodx_authorize_section">Authorize Shizuku access</string>
+	<string name="astrodx_authorize_description">Allow maimaid in the Shizuku prompt.</string>
+	<string name="astrodx_authorize_action">Authorize maimaid</string>
+	<string name="astrodx_authorizing">Waiting for Shizuku…</string>
+	<string name="astrodx_authorized">Shizuku authorized</string>
 
-    <string name="astrodx_summary_title">Import from AstroDX</string>
+	<string name="astrodx_summary_title">Import from AstroDX</string>
 
-    <string name="astrodx_summary_description">Import local AstroDX scores into the active profile.</string>
+	<string name="astrodx_summary_description">Import local AstroDX scores into the active profile.</string>
 
-    <string name="astrodx_step_authorize">Step 1 · Authorize</string>
+	<string name="astrodx_step_authorize">Step 1 · Authorize</string>
 
-    <string name="astrodx_step_import">Step 2 · Import</string>
+	<string name="astrodx_step_import">Step 2 · Import</string>
 
-    <string name="astrodx_shizuku_what_is">What is Shizuku?</string>
+	<string name="astrodx_shizuku_what_is">What is Shizuku?</string>
 
-    <string name="otogame_summary_title">Import from Otogame</string>
+	<string name="otogame_summary_title">Import from Otogame</string>
 
-    <string name="otogame_summary_description">Import recent Otogame play history into the active profile.</string>
+	<string name="otogame_summary_description">Import recent Otogame play history into the active
+		profile.</string>
 
-    <string name="otogame_account_section">Otogame account</string>
+	<string name="otogame_account_section">Otogame account</string>
 
-    <string name="otogame_step_authorize">Step 1 · Authorize</string>
+	<string name="otogame_step_authorize">Step 1 · Authorize</string>
 
-    <string name="otogame_step_import">Step 2 · Import</string>
-    <string name="import_operating_profile">You are operating on</string>
-    <string name="astrodx_manual_import_action">Choose AstroDX cache manually</string>
+	<string name="otogame_step_import">Step 2 · Import</string>
+	<string name="import_operating_profile">You are operating on</string>
+	<string name="astrodx_manual_import_action">Choose AstroDX cache manually</string>
 	<string name="constant_table_image_chart_count">Charts</string>
 	<string name="constant_table_image_group_count">Constant groups</string>
 	<string name="constant_table_image_song_count">Songs</string>
@@ -969,10 +1022,12 @@
 	<string name="constant_table_image_unplayed">Unplayed</string>
 	<string name="constant_table_export_failed">Unable to create or save image</string>
 	<string name="constant_table_range_empty">No matching charts</string>
-	<string name="constant_table_range_empty_description">Adjust the constant range or filters and try again.</string>
+	<string name="constant_table_range_empty_description">Adjust the constant range or filters and try
+		again.</string>
 	<string name="constant_table_utage_only">Utage charts (regular excluded)</string>
 	<string name="constant_table_image_utage_title">Utage Constant Table</string>
 	<string name="constant_table_utage_badge">宴</string>
 	<string name="constant_table_utage_empty">No matching Utage charts</string>
-	<string name="constant_table_utage_empty_description">Adjust filters or switch servers and try again.</string>
+	<string name="constant_table_utage_empty_description">Adjust filters or switch servers and try
+		again.</string>
 </resources>
