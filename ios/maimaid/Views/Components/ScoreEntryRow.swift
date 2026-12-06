@@ -1,7 +1,7 @@
 import SwiftUI
 
-struct BestTableEntryRow: View {
-    let entry: RatingUtils.RatingEntry
+struct ScoreEntryRow: View {
+    let entry: ScoreEntryRowData
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -10,22 +10,21 @@ struct BestTableEntryRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(alignment: .center, spacing: 14) {
             HStack(spacing: 10) {
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(ThemeUtils.colorForDifficulty(entry.diff, entry.type, colorScheme))
-                    .frame(width: 4)
-                    .padding(.vertical, 8)
+                    .fill(ThemeUtils.colorForDifficulty(entry.difficulty, entry.type, colorScheme))
+                    .frame(width: 4, height: 40)
 
                 SongJacketView(
-                    imageName: entry.imageName ?? "",
+                    imageName: entry.imageName,
                     size: 56,
                     cornerRadius: 10,
                     useThumbnail: true
                 )
             }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 0) {
                 MarqueeText(
                     text: entry.songTitle,
                     font: .system(size: 15, weight: .bold),
@@ -34,33 +33,18 @@ struct BestTableEntryRow: View {
                 )
                 .frame(height: 20)
 
-                HStack(spacing: 6) {
-                    let rank = RatingUtils.calculateRank(achievement: entry.achievement)
-                    Text(rank)
-                        .font(.system(size: 13, weight: .black, design: .rounded))
-                        .foregroundStyle(RatingUtils.colorForRank(rank))
+                Text("\(entry.achievement, format: .number.precision(.fractionLength(4)))%")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(colorScheme == .light ? Color(hex: "#3C3C43").opacity(0.76) : Color.secondary)
+                    .padding(.top, 2)
 
-                    Text("\(entry.achievement, format: .number.precision(.fractionLength(4)))%")
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(.secondary)
-
-                    if entry.dxScore > 0 {
-                        HStack(spacing: 2) {
-                            Image(systemName: "star.fill")
-                                .font(.system(size: 8))
-                            Text("\(entry.dxScore)")
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        }
-                        .fixedSize()
-                        .foregroundStyle(.yellow)
-                    }
-                }
-
-                HStack(spacing: 4) {
+                FlowLayout(spacing: 4) {
                     ScoreTintBadge(
                         text: entry.type.uppercased(),
                         tint: entry.type.uppercased() == "DX" ? .orange : .blue
                     )
+
+                    ScoreRankBadge(rank: RatingUtils.calculateRank(achievement: entry.achievement))
 
                     if dxStars > 0 {
                         ScoreTintBadge(text: "\(dxStars) ★", tint: .yellow)
@@ -74,8 +58,8 @@ struct BestTableEntryRow: View {
                         ScoreTintBadge(text: ThemeUtils.normalizeFS(fs), tint: ThemeUtils.fsColor(fs))
                     }
                 }
+                .padding(.top, 6)
             }
-            .frame(minHeight: 56, alignment: .leading)
 
             Spacer()
 

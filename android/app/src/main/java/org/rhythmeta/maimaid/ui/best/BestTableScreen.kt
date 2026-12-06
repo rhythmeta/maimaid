@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,14 +21,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,27 +37,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.rhythmeta.maimaid.R
-import org.rhythmeta.maimaid.core.data.StaticAssetUrls
 import org.rhythmeta.maimaid.core.AppContainer
 import org.rhythmeta.maimaid.core.data.Best50State
 import org.rhythmeta.maimaid.core.data.Best50ConstantMode
@@ -70,26 +60,23 @@ import org.rhythmeta.maimaid.core.data.Best50StatsCalculator
 import org.rhythmeta.maimaid.core.data.Best50SummaryStats
 import org.rhythmeta.maimaid.core.data.CoverImageStore
 import org.rhythmeta.maimaid.core.data.RatingUtils
-import org.rhythmeta.maimaid.core.data.ScoreRules
 import org.rhythmeta.maimaid.core.database.GameVersionEntity
 import org.rhythmeta.maimaid.core.database.SongCategoryEntity
 import org.rhythmeta.maimaid.core.database.UserProfileEntity
-import org.rhythmeta.maimaid.ui.catalog.SongCardTransitionContent
 import org.rhythmeta.maimaid.ui.song.ScoreTintBadge
 import org.rhythmeta.maimaid.ui.components.BestTableSettingsSheet
+import org.rhythmeta.maimaid.ui.components.ScoreEntryCard
+import org.rhythmeta.maimaid.ui.components.ScoreEntryCardData
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
 import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.rememberProfileAvatarModel
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
-import org.rhythmeta.maimaid.ui.catalog.SongCoverNavigation
-import org.rhythmeta.maimaid.ui.catalog.rememberSongCoverNavigation
-import org.rhythmeta.maimaid.ui.components.fadingMarquee
 import org.rhythmeta.maimaid.ui.components.squircleShape
 import org.rhythmeta.maimaid.ui.util.ScoreStatusColors
 import org.rhythmeta.maimaid.ui.util.SongVisualUtils
+import org.rhythmeta.maimaid.ui.util.ratingBrush
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
@@ -677,226 +664,27 @@ private fun LazyListScope.bestEntryPage(
             key = { entry -> "$sectionKey-${entry.sheetKey}" },
             contentType = { "best-entry" },
         ) { entry ->
-            BestEntryCard(
-                entry = entry,
+            ScoreEntryCard(
+                entry = ScoreEntryCardData(
+                    sheetKey = entry.sheetKey,
+                    songIdentifier = entry.songIdentifier,
+                    title = entry.title,
+                    imageName = entry.imageName,
+                    achievement = entry.achievement,
+                    rating = entry.rating,
+                    level = entry.level,
+                    difficulty = entry.difficulty,
+                    type = entry.type,
+                    dxScore = entry.dxScore,
+                    maxDxScore = entry.maxDxScore,
+                    fc = entry.fc,
+                    fs = entry.fs,
+                ),
                 coverImageStore = coverImageStore,
                 onClick = { onOpenSong(entry.songIdentifier) },
             )
         }
     }
-}
-
-@Composable
-private fun BestEntryCard(
-    entry: RatingUtils.Entry,
-    coverImageStore: CoverImageStore,
-    onClick: () -> Unit,
-) {
-    val coverNavigation = rememberSongCoverNavigation(
-        songId = entry.songIdentifier,
-        onClick = onClick,
-        cornerRadius = 10.dp,
-        key = entry.sheetKey,
-        cardColor = MiuixTheme.colorScheme.surfaceContainer,
-        cardCornerRadius = 16.dp,
-    )
-    SongCardTransitionContent(coverNavigation) { showCover ->
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (showCover) coverNavigation.cardModifier else Modifier)
-                .clip(squircleShape(16.dp))
-                .then(if (showCover) Modifier.clickable(onClick = coverNavigation::open) else Modifier),
-            cornerRadius = 16.dp,
-            insideMargin = PaddingValues(start = 8.dp),
-            colors = CardDefaults.defaultColors(
-                color = if (showCover) MiuixTheme.colorScheme.surfaceContainer else Color.Transparent,
-            ),
-        ) {
-            BestEntryRow(
-                entry = entry,
-                coverImageStore = coverImageStore,
-                coverNavigation = coverNavigation,
-                showCover = showCover,
-            )
-        }
-    }
-}
-
-@Composable
-private fun BestEntryRow(
-    entry: RatingUtils.Entry,
-    coverImageStore: CoverImageStore,
-    coverNavigation: SongCoverNavigation,
-    showCover: Boolean,
-) {
-    val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
-    val difficultyColor = SongVisualUtils.difficultyColor(
-        difficulty = entry.difficulty,
-        type = entry.type,
-        darkTheme = darkTheme,
-        brightenDark = true,
-    )
-    val typeColor = SongVisualUtils.chartTypeColor(entry.type, darkTheme, difficultyColor)
-    val rank = RatingUtils.rank(entry.achievement)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(84.dp)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .height(52.dp)
-                .width(4.dp)
-                .squircleSurface(
-                    color = difficultyColor,
-                    cornerRadius = 2.dp,
-                    extension = SquircleExtension,
-                ),
-        )
-        Spacer(Modifier.width(10.dp))
-        if (showCover) {
-            BestJacket(entry.imageName, coverImageStore, coverNavigation)
-        } else {
-            Spacer(Modifier.size(56.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = entry.title,
-                style = MiuixTheme.textStyles.body1,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fadingMarquee(),
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = rank,
-                    style = MiuixTheme.textStyles.footnote1,
-                    fontWeight = FontWeight.Black,
-                    color = ScoreStatusColors.rank(rank) ?: MiuixTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = String.format(Locale.ROOT, "%.4f%%", entry.achievement),
-                    style = MiuixTheme.textStyles.footnote1.copy(fontFamily = FontFamily.Monospace),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-                if (entry.dxScore > 0) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Star,
-                            contentDescription = null,
-                            modifier = Modifier.size(10.dp),
-                            tint = DxScoreColor,
-                        )
-                        Text(
-                            text = entry.dxScore.toString(),
-                            style = MiuixTheme.textStyles.footnote2,
-                            fontWeight = FontWeight.Bold,
-                            color = DxScoreColor,
-                        )
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                BestBadge(entry.type.uppercase(), typeColor)
-                val dxStars = ScoreRules.dxStars(entry.dxScore, entry.maxDxScore)
-                if (dxStars > 0) {
-                    BestBadge("$dxStars ★", ScoreStatusColors.DxStar)
-                }
-                entry.fc?.takeIf(String::isNotBlank)?.let {
-                    BestBadge(ScoreRules.displayFc(it) ?: it.uppercase(), ScoreStatusColors.combo(it))
-                }
-                entry.fs?.takeIf(String::isNotBlank)?.let {
-                    val sync = ScoreRules.displayFs(it)?.let { display ->
-                        if (display == "S") "SYNC" else display
-                    } ?: it.uppercase()
-                    BestBadge(sync, ScoreStatusColors.sync(it))
-                }
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        Column(
-            modifier = Modifier.padding(end = 14.dp),
-            horizontalAlignment = Alignment.End,
-        ) {
-            Text(
-                text = entry.rating.toString(),
-                style = MiuixTheme.textStyles.title3.copy(
-                    fontWeight = FontWeight.Black,
-                    brush = ratingBrush(entry.rating * 50, darkTheme),
-                ),
-                color = Color.Unspecified,
-            )
-            Text(
-                text = stringResource(R.string.best50_base, entry.level),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun BestJacket(
-    imageName: String,
-    coverImageStore: CoverImageStore,
-    coverNavigation: SongCoverNavigation? = null,
-) {
-    val model = remember(imageName) {
-        coverImageStore.fileFor(imageName)
-            ?: StaticAssetUrls.coverUrl(imageName)
-    }
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .then(coverNavigation?.modifier ?: Modifier)
-            .squircleSurface(
-                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.05f),
-                cornerRadius = 10.dp,
-                extension = SquircleExtension,
-            ),
-    ) {
-        AsyncImage(
-            model = model,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-            onSuccess = { result -> coverNavigation?.onPainter(result.painter) },
-        )
-    }
-}
-
-@Composable
-private fun BestBadge(text: String, color: Color?) {
-    val resolved = color ?: MiuixTheme.colorScheme.onSurfaceVariantActions
-    Text(
-        text = text,
-        style = MiuixTheme.textStyles.footnote2.copy(fontSize = 9.sp),
-        fontWeight = FontWeight.Bold,
-        color = resolved,
-        modifier = Modifier
-            .squircleSurface(
-                color = resolved.copy(alpha = 0.13f),
-                cornerRadius = 4.dp,
-                extension = SquircleExtension,
-            )
-            .padding(horizontal = 5.dp, vertical = 2.dp),
-    )
 }
 
 private suspend fun exportBest50(
@@ -936,60 +724,6 @@ private suspend fun exportBest50(
     }
 }
 
-private fun ratingColor(rating: Int): Color = when {
-    rating >= 15_000 -> Color(0xFFFF6100)
-    rating >= 14_500 -> Color(0xFFE5E4E2)
-    rating >= 14_000 -> Color(0xFFFFD700)
-    rating >= 13_000 -> Color(0xFFC0C0C0)
-    rating >= 12_000 -> Color(0xFFCD7F32)
-    rating >= 10_000 -> Color(0xFFD084FF)
-    rating >= 7_000 -> Color(0xFFFF5E5E)
-    rating >= 4_000 -> Color(0xFFFFD400)
-    rating >= 2_000 -> Color(0xFF46D246)
-    rating >= 1_000 -> Color(0xFF56A6FF)
-    else -> Color(0xFF8E8E93)
-}
-
-private fun ratingBrush(rating: Int, darkTheme: Boolean): Brush {
-    fun Color.forTheme(): Color = if (darkTheme) {
-        this
-    } else {
-        Color(red * 0.72f, green * 0.72f, blue * 0.72f, alpha)
-    }
-
-    return when {
-    rating >= 15_000 -> Brush.linearGradient(
-        colors = listOf(
-            Color(0xFFFF5E5E),
-            Color(0xFFFFBA5E),
-            Color(0xFFFFF75E),
-            Color(0xFF5EFF5E),
-            Color(0xFF5EBAFF),
-            Color(0xFFBA5EFF),
-            Color(0xFFFF5EBA),
-        ).map { it.forTheme() },
-        start = Offset.Zero,
-        end = Offset.Infinite,
-    )
-    rating >= 14_500 -> Brush.linearGradient(
-        colors = listOf(
-            Color(0xFFD3D3D3),
-            Color.White,
-            Color(0xFFD3D3D3),
-        ).map { it.forTheme() },
-        start = Offset.Zero,
-        end = Offset.Infinite,
-    )
-    rating >= 14_000 -> Brush.verticalGradient(
-        colors = listOf(Color(0xFFFFD700), Color(0xFFFFA500)).map { it.forTheme() },
-    )
-    else -> Brush.linearGradient(
-        listOf(ratingColor(rating).forTheme(), ratingColor(rating).forTheme()),
-    )
-    }
-}
-
 private val BestAccent = Color(0xFFFF9500)
 private val OldShareColor = Color(0xFF4ECDC4)
 private val NewShareColor = Color(0xFFFF6B6B)
-private val DxScoreColor = Color(0xFFE9B820)

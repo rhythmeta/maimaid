@@ -32,13 +32,13 @@ object ScoreStatusColors {
         else -> null
     }
 
-    fun rank(value: String?): Color? = when (value?.trim()?.uppercase()) {
-        "SSS+", "SSS" -> RankSss
-        "SS+", "SS" -> RankSs
-        "S+", "S" -> RankS
-        "AAA" -> RankAaa
-        "AA" -> RankAa
-        "A" -> RankA
+    fun rank(value: String?, highContrastOnLight: Boolean = false): Color? = when (value?.trim()?.uppercase()) {
+        "SSS+", "SSS" -> if (highContrastOnLight) Color(0xFF8C5400) else RankSss
+        "SS+", "SS" -> if (highContrastOnLight) Color(0xFF975000) else RankSs
+        "S+", "S" -> if (highContrastOnLight) Color(0xFFA14600) else RankS
+        "AAA" -> if (highContrastOnLight) Color(0xFF7133AD) else RankAaa
+        "AA" -> if (highContrastOnLight) Color(0xFF205D9F) else RankAa
+        "A" -> if (highContrastOnLight) Color(0xFF196839) else RankA
         else -> null
     }
 }

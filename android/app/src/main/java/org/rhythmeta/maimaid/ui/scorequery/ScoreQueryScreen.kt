@@ -8,15 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -37,15 +33,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.request.ImageRequest
-import java.util.Locale
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.data.StaticAssetUrls
 import org.rhythmeta.maimaid.core.AppContainer
@@ -53,20 +46,19 @@ import org.rhythmeta.maimaid.core.data.ScoreQueryDisplayMode
 import org.rhythmeta.maimaid.core.data.ScoreQueryEntry
 import org.rhythmeta.maimaid.core.data.ScoreQueryStats
 import org.rhythmeta.maimaid.core.data.ScoreRules
-import org.rhythmeta.maimaid.ui.catalog.SongJacket
 import org.rhythmeta.maimaid.ui.catalog.SongCardTransitionContent
 import org.rhythmeta.maimaid.ui.catalog.CoverGridPage
 import org.rhythmeta.maimaid.ui.catalog.CatalogPhotoGridState
 import org.rhythmeta.maimaid.ui.catalog.rememberCatalogPhotoGridState
 import org.rhythmeta.maimaid.ui.catalog.rememberSongCoverNavigation
+import org.rhythmeta.maimaid.ui.components.ScoreEntryCard
+import org.rhythmeta.maimaid.ui.components.ScoreEntryCardData
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
 import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.ZoomableCoverGrid
 import org.rhythmeta.maimaid.ui.components.ZoomableCoverImage
-import org.rhythmeta.maimaid.ui.components.fadingMarquee
 import org.rhythmeta.maimaid.ui.components.squircleShape
-import org.rhythmeta.maimaid.ui.song.ScoreTintBadge
 import org.rhythmeta.maimaid.ui.util.ScoreStatusColors
 import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.Card
@@ -225,9 +217,23 @@ private fun ScoreQueryList(
                 item(key = "empty") { ScoreQueryEmpty() }
             } else {
                 listItems(entries, key = ScoreQueryEntry::sheetKey) { entry ->
-                    ScoreQueryListRow(
-                        entry = entry,
-                        container = container,
+                    ScoreEntryCard(
+                        entry = ScoreEntryCardData(
+                            sheetKey = entry.sheetKey,
+                            songIdentifier = entry.songIdentifier,
+                            title = entry.songTitle,
+                            imageName = entry.imageName,
+                            achievement = entry.achievement,
+                            rating = entry.rating,
+                            level = entry.level,
+                            difficulty = entry.difficulty,
+                            type = entry.type,
+                            dxScore = entry.dxScore,
+                            maxDxScore = entry.maxDxScore,
+                            fc = entry.fc,
+                            fs = entry.fs,
+                        ),
+                        coverImageStore = container.coverImageStore,
                         onClick = { onOpenSong(entry.songIdentifier) },
                     )
                 }
@@ -432,150 +438,6 @@ private fun ScoreQueryBadge(text: String, color: Color, columns: Int) {
             .padding(horizontal = 3.dp, vertical = 1.dp),
         maxLines = 1,
     )
-}
-
-@Composable
-private fun ScoreQueryListRow(
-    entry: ScoreQueryEntry,
-    container: AppContainer,
-    onClick: () -> Unit,
-) {
-    val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
-    val difficultyColor = SongVisualUtils.difficultyColor(
-        difficulty = entry.difficulty,
-        type = entry.type,
-        darkTheme = darkTheme,
-        brightenDark = true,
-    )
-    val interactionSource = remember { MutableInteractionSource() }
-    val coverNavigation = rememberSongCoverNavigation(
-        songId = entry.songIdentifier,
-        onClick = onClick,
-        cornerRadius = 9.dp,
-        key = entry.sheetKey,
-        cardColor = MiuixTheme.colorScheme.surfaceContainer,
-        cardCornerRadius = 12.dp,
-    )
-    SongCardTransitionContent(coverNavigation) { showCover ->
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 76.dp)
-                .then(if (showCover) coverNavigation.cardModifier else Modifier)
-                .squircleSurface(
-                    color = if (showCover) MiuixTheme.colorScheme.surfaceContainer else Color.Transparent,
-                    cornerRadius = 12.dp,
-                    extension = SquircleExtension,
-                )
-                .then(
-                    if (showCover) {
-                        Modifier.clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            role = Role.Button,
-                            onClick = coverNavigation::open,
-                        )
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-        Box(
-            Modifier
-                .height(44.dp)
-                .width(4.dp)
-                .squircleSurface(difficultyColor, 2.dp, extension = SquircleExtension),
-        )
-        Spacer(Modifier.width(10.dp))
-        if (showCover) {
-            SongJacket(
-                entry.imageName,
-                container.coverImageStore,
-                size = 52.dp,
-                cornerRadius = 9.dp,
-                navigation = coverNavigation,
-            )
-        } else {
-            Spacer(Modifier.size(52.dp))
-        }
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = entry.songTitle,
-                style = MiuixTheme.textStyles.body1,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fadingMarquee(),
-            )
-            Text(
-                text = String.format(Locale.ROOT, "%.4f%%", entry.achievement),
-                style = MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            ScoreQueryStatusBadges(entry)
-        }
-        Column(
-            modifier = Modifier.padding(end = 12.dp),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Text(
-                text = entry.rank,
-                style = MiuixTheme.textStyles.body1,
-                fontWeight = FontWeight.Black,
-                color = ScoreStatusColors.rank(entry.rank) ?: MiuixTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = entry.rating.toString(),
-                style = MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-        }
-        }
-    }
-}
-
-/**
- * DX star / FC / FS tint badges for the list-mode score card, rendered on their own row below the
- * achievement. Badge metrics follow the chunithmd score query list.
- */
-@Composable
-private fun ScoreQueryStatusBadges(entry: ScoreQueryEntry) {
-    val stars = ScoreRules.dxStars(entry.dxScore, entry.maxDxScore)
-    val combo = ScoreRules.displayFc(entry.fc)
-    val sync = ScoreRules.displayFs(entry.fs)?.let(::displaySyncStatus)
-    if (stars == 0 && combo == null && sync == null) return
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (stars > 0) {
-            ScoreTintBadge(
-                text = "$stars ★",
-                color = ScoreStatusColors.DxStar,
-                fontSize = 9.sp,
-            )
-        }
-        combo?.let {
-            ScoreTintBadge(
-                text = it,
-                color = ScoreStatusColors.combo(entry.fc) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                fontSize = 9.sp,
-            )
-        }
-        sync?.let {
-            ScoreTintBadge(
-                text = it,
-                color = ScoreStatusColors.sync(entry.fs) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                fontSize = 9.sp,
-            )
-        }
-    }
 }
 
 private fun displaySyncStatus(status: String): String = if (status == "S") "SYNC" else status

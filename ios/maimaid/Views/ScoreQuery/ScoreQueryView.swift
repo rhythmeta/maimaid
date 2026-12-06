@@ -113,13 +113,32 @@ struct ScoreQueryView: View {
                     }
                 )
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
+                List {
+                    Section {
                         statsHeader
-                            .padding(.horizontal, 16)
-                            .padding(.top, 8)
-                        listView
-                            .padding(.top, 8)
+                            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+
+                    Section {
+                        ForEach(filteredEntries) { entry in
+                            SongDetailLink(song: songMap[entry.songIdentifier], preferredType: entry.type) {
+                                ScoreEntryRow(entry: .init(
+                                    songTitle: entry.songTitle,
+                                    imageName: entry.imageName,
+                                    achievement: entry.achievement,
+                                    rating: entry.rating,
+                                    level: entry.level,
+                                    difficulty: entry.difficulty,
+                                    type: entry.type,
+                                    dxScore: entry.dxScore,
+                                    maxDxScore: entry.maxDxScore,
+                                    fc: entry.fc,
+                                    fs: entry.fs
+                                ))
+                            }
+                        }
                     }
                 }
             }
@@ -295,65 +314,6 @@ struct ScoreQueryView: View {
             .padding(.vertical, 1)
             .background(color, in: RoundedRectangle(cornerRadius: 3))
             .lineLimit(1)
-    }
-
-    private var listView: some View {
-        LazyVStack(spacing: 2) {
-            ForEach(filteredEntries) { entry in
-                SongDetailLink(song: songMap[entry.songIdentifier], preferredType: entry.type) {
-                    listRow(entry: entry)
-                }
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.bottom, 20)
-    }
-
-    private func listRow(entry: ScoreEntry) -> some View {
-        HStack(spacing: 10) {
-            // Difficulty accent
-            RoundedRectangle(cornerRadius: 2)
-                .fill(ThemeUtils.colorForDifficulty(entry.difficulty, entry.type, colorScheme))
-                .frame(width: 3)
-                .padding(.vertical, 6)
-
-            // Jacket
-            SongJacketView(imageName: entry.imageName, size: 42, cornerRadius: 8)
-
-            // Info
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.songTitle)
-                    .font(.system(size: 14, weight: .semibold))
-                    .lineLimit(1)
-                    .foregroundStyle(.primary)
-
-                Text("\(entry.achievement, format: .number.precision(.fractionLength(4)))%")
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.secondary)
-
-                SongDetailScoreBadges(
-                    dxScore: entry.dxScore, maxDxScore: entry.maxDxScore,
-                    fc: entry.fc, fs: entry.fs,
-                    font: .system(size: 11, weight: .bold)
-                )
-            }
-
-            Spacer()
-
-            // Rating + Rank
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(entry.rank)
-                    .font(.system(size: 13, weight: .black, design: .rounded))
-                    .foregroundStyle(RatingUtils.colorForRank(entry.rank))
-
-                Text("\(entry.rating)")
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 10)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
     }
 
     // MARK: - Data Loading

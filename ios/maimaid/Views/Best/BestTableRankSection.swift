@@ -28,7 +28,19 @@ struct BestTableRankSection: View {
                         song: song(entry.songIdentifier),
                         preferredType: entry.type
                     ) {
-                        BestTableEntryRow(entry: entry)
+                        ScoreEntryRow(entry: .init(
+                            songTitle: entry.songTitle,
+                            imageName: entry.imageName ?? "",
+                            achievement: entry.achievement,
+                            rating: entry.rating,
+                            level: entry.level,
+                            difficulty: entry.diff,
+                            type: entry.type,
+                            dxScore: entry.dxScore,
+                            maxDxScore: entry.maxDxScore,
+                            fc: entry.fc,
+                            fs: entry.fs
+                        ))
                     }
                 }
             }

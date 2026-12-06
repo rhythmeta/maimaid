@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 import SwiftData
 
 // MARK: - RatingUtils Main Type
@@ -210,27 +210,6 @@ enum RatingUtils {
     /// Convenience overload without fc (no AP bonus).
     static func calculateRating(internalLevel: Double, achievements: Double) -> Int {
         return calculateRating(internalLevel: internalLevel, achievement: achievements, fc: nil, afterCircle: false)
-    }
-
-    // MARK: - Rank Colors
-
-    nonisolated static func colorForRank(_ rank: String) -> Color {
-        switch rank {
-        case "SSS+", "SSS":
-            return Color(red: 1.0, green: 0.85, blue: 0.0) // Gold
-        case "SS+", "SS":
-            return Color(red: 1.0, green: 0.75, blue: 0.0)
-        case "S+", "S":
-            return Color(red: 1.0, green: 0.6, blue: 0.0) // Orange
-        case "AAA":
-            return Color(red: 0.8, green: 0.6, blue: 1.0) // Purple
-        case "AA":
-            return Color(red: 0.6, green: 0.8, blue: 1.0) // Light Blue
-        case "A":
-            return Color(red: 0.5, green: 0.9, blue: 0.5) // Green
-        default:
-            return .secondary
-        }
     }
 
     // MARK: - Song Category Determination
