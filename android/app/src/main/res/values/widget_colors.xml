@@ -3,4 +3,10 @@
     <color name="widget_primary">#1C1C1E</color>
     <color name="widget_secondary">#6E6E73</color>
     <color name="widget_surface">#F2F2F7</color>
+    <color name="widget_difficulty_basic">#36BF63</color>
+    <color name="widget_difficulty_advanced">#FCA13B</color>
+    <color name="widget_difficulty_expert">#F7536A</color>
+    <color name="widget_difficulty_remaster">#E3BDFC</color>
+    <color name="widget_difficulty_master">#A34EE4</color>
+    <color name="widget_difficulty_unknown">#FF2D55</color>
 </resources>

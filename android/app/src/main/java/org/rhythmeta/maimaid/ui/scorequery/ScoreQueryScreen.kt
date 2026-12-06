@@ -46,6 +46,8 @@ import org.rhythmeta.maimaid.core.data.ScoreQueryDisplayMode
 import org.rhythmeta.maimaid.core.data.ScoreQueryEntry
 import org.rhythmeta.maimaid.core.data.ScoreQueryStats
 import org.rhythmeta.maimaid.core.data.ScoreRules
+import org.rhythmeta.maimaid.core.database.GameVersionEntity
+import org.rhythmeta.maimaid.core.database.SongCategoryEntity
 import org.rhythmeta.maimaid.ui.catalog.SongCardTransitionContent
 import org.rhythmeta.maimaid.ui.catalog.CoverGridPage
 import org.rhythmeta.maimaid.ui.catalog.CatalogPhotoGridState
@@ -74,6 +76,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun ScoreQueryScreen(
     container: AppContainer,
     viewModel: ScoreQueryViewModel,
+    categories: List<SongCategoryEntity>,
+    versions: List<GameVersionEntity>,
     searchExpanded: Boolean,
     contentTopPadding: Dp,
     showFilterDialog: Boolean,
@@ -82,6 +86,13 @@ internal fun ScoreQueryScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
+    // 分类按 sortOrder 升序、版本按 sortOrder 降序（最新在前），和曲库筛选顺序一致。
+    val categoryOptions = remember(categories) {
+        categories.sortedBy(SongCategoryEntity::sortOrder).map(SongCategoryEntity::name)
+    }
+    val versionOptions = remember(versions) {
+        versions.sortedByDescending(GameVersionEntity::sortOrder).map(GameVersionEntity::name)
+    }
     val browsingGridState = rememberCatalogPhotoGridState(CoverGridPage.ScoreQuery)
     val searchGridState = rememberSaveable(saver = CatalogPhotoGridState.Saver) { CatalogPhotoGridState() }
     val browsingListState = rememberLazyListState()
@@ -128,6 +139,8 @@ internal fun ScoreQueryScreen(
     ScoreQueryFilterDialog(
         show = showFilterDialog,
         settings = state.filterSettings,
+        categories = categoryOptions,
+        versions = versionOptions,
         onSettingsChange = viewModel::setFilterSettings,
         onReset = viewModel::resetFilters,
         onDismiss = onDismissFilter,

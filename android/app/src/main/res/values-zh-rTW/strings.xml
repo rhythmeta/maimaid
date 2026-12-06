@@ -485,6 +485,10 @@
 	<string name="score_query_filter_rank">評級</string>
 	<string name="score_query_filter_fc">FC</string>
 	<string name="score_query_filter_fs">FS</string>
+	<string name="score_query_filter_level_range">定數區間</string>
+	<string name="score_query_filter_type">類型</string>
+	<string name="score_query_filter_category">分類</string>
+	<string name="score_query_filter_version">版本</string>
 	<string name="score_query_filter_reset">重設</string>
 	<string name="score_query_filter_done">完成</string>
 	<string name="score_query_filter_expand">展開成績篩選</string>

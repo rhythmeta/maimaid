@@ -305,6 +305,8 @@ internal fun DetailScreen(
             ScoreQueryScreen(
                 container = container,
                 viewModel = viewModel,
+                categories = state.songCategories,
+                versions = state.gameVersions,
                 searchExpanded = scoreQuerySearchExpanded,
                 contentTopPadding = songContentTopPadding,
                 showFilterDialog = showScoreQueryFilter,

@@ -29,9 +29,10 @@ struct BestTableDifficultyFilterSection: View {
                     }
                 }
             }
-            BestTableLevelRangeFilter(
+            LevelRangeFilter(
                 minimum: $filters.minLevel, maximum: $filters.maxLevel,
-                isActive: !filters.selectedDifficulties.isEmpty
+                isActive: !filters.selectedDifficulties.isEmpty,
+                isEnabled: !filters.selectedDifficulties.isEmpty
             )
         } header: {
             Text("filter.difficulty")

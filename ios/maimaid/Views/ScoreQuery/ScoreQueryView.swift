@@ -32,6 +32,19 @@ struct ScoreQueryView: View {
         activeProfiles.first.flatMap { GameServer(rawValue: $0.server) } ?? .jp
     }
 
+    /// 和曲库筛选同一套排序：分类按固定顺序，版本最新在前。
+    private var filterCategories: [String] {
+        Array(Set(songs.map(\.category).filter { !$0.isEmpty })).sorted {
+            ThemeUtils.categorySortOrder($0) < ThemeUtils.categorySortOrder($1)
+        }
+    }
+
+    private var filterVersions: [String] {
+        Array(Set(songs.compactMap(\.version))).sorted {
+            ThemeUtils.versionSortOrder($0) > ThemeUtils.versionSortOrder($1)
+        }
+    }
+
     // MARK: - Types
 
     enum DisplayMode: String, CaseIterable {
@@ -62,6 +75,8 @@ struct ScoreQueryView: View {
         let imageName: String
         let difficulty: String
         let type: String
+        let category: String
+        let version: String?
         let level: Double
         let achievement: Double
         let rank: String
@@ -193,7 +208,11 @@ struct ScoreQueryView: View {
         }
         .searchable(text: $searchText, prompt: "search.placeholder")
         .sheet(isPresented: $isShowingFilters) {
-            ScoreQueryFilterView(settings: $filterSettings)
+            ScoreQueryFilterView(
+                settings: $filterSettings,
+                categories: filterCategories,
+                versions: filterVersions
+            )
         }
         .onChange(of: searchText) { _, _ in
             debounceFilter()
@@ -358,6 +377,8 @@ struct ScoreQueryView: View {
                     imageName: song.imageName,
                     difficulty: sheet.difficulty,
                     type: sheet.type,
+                    category: song.category,
+                    version: song.version,
                     level: level,
                     achievement: score.rate,
                     rank: rank,
@@ -439,6 +460,12 @@ struct ScoreQueryView: View {
         let normalizedSearch = SearchTextNormalizer.normalized(searchText)
         let compactSearch = SearchTextNormalizer.compact(searchText)
         let diffFilter = filterSettings.selectedDifficulties
+        let versionFilter = filterSettings.selectedVersions
+        let categoryFilter = filterSettings.selectedCategories
+        let typeFilter = filterSettings.selectedTypes
+        let hasLevelRange = filterSettings.hasLevelRange
+        let minLevel = filterSettings.minLevel
+        let maxLevel = filterSettings.maxLevel
         let rankFilter = filterSettings.selectedRanks
         let fcFilter = filterSettings.selectedFC
         let fsFilter = filterSettings.selectedFS
@@ -474,8 +501,26 @@ struct ScoreQueryView: View {
                 if !matches { continue }
             }
 
-            // Difficulty filter
-            if !diffFilter.isEmpty && !diffFilter.contains(entry.difficulty.lowercased()) { continue }
+            // Difficulty + constant range. The range hangs off the difficulty selection:
+            // with no difficulty picked the range stays dormant, same as the catalog and Best table.
+            if !diffFilter.isEmpty {
+                if !diffFilter.contains(entry.difficulty.lowercased()) { continue }
+                if hasLevelRange && (entry.level < minLevel || entry.level > maxLevel) { continue }
+            }
+
+            // Chart type filter (DX / STD)
+            if !typeFilter.isEmpty {
+                let normalizedType = entry.type.lowercased() == "standard" ? "std" : entry.type.lowercased()
+                if !typeFilter.contains(normalizedType) { continue }
+            }
+
+            // Category filter
+            if !categoryFilter.isEmpty && !categoryFilter.contains(entry.category) { continue }
+
+            // Version filter; songs without a version never match an explicit selection.
+            if !versionFilter.isEmpty {
+                guard let version = entry.version, versionFilter.contains(version) else { continue }
+            }
 
             // Rank filter
             if !rankFilter.isEmpty && !rankFilter.contains(entry.rank) { continue }

@@ -1,6 +1,8 @@
 package org.rhythmeta.maimaid.core.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.rhythmeta.maimaid.core.database.ScoreEntity
 import org.rhythmeta.maimaid.core.database.SheetEntity
@@ -159,6 +161,116 @@ class ScoreQueryCalculatorTest {
         assertEquals(1, stats.fsdCount)
     }
 
+    @Test
+    fun `build carries song category and version into entries`() {
+        val chart = sheet("song", 13.0)
+        val response = ScoreQueryCalculator.build(
+            songs = listOf(song("song", "Song", category = "GAME＆VARIETY", version = "CiRCLE")),
+            sheets = listOf(chart),
+            scores = listOf(score(chart, 100.0)),
+            aliases = emptyList(),
+        )
+
+        val entry = response.entries.single()
+        assertEquals("GAME＆VARIETY", entry.category)
+        assertEquals("CiRCLE", entry.version)
+    }
+
+    @Test
+    fun `version filter matches selected versions and drops entries without a version`() {
+        val current = entry(sheetKey = "current", version = "CiRCLE")
+        val legacy = entry(sheetKey = "legacy", version = "maimai")
+        val unknown = entry(sheetKey = "unknown", version = null)
+        val entries = listOf(current, legacy, unknown)
+
+        assertEquals(
+            listOf("current"),
+            filter(entries, ScoreQueryFilterSettings(selectedVersions = setOf("CiRCLE")))
+                .map(ScoreQueryEntry::sheetKey),
+        )
+        assertEquals(
+            listOf("current", "legacy"),
+            filter(entries, ScoreQueryFilterSettings(selectedVersions = setOf("CiRCLE", "maimai")))
+                .map(ScoreQueryEntry::sheetKey)
+                .sorted(),
+        )
+        // 未选版本时不筛选，缺少版本信息的条目保留。
+        assertEquals(3, filter(entries, ScoreQueryFilterSettings()).size)
+    }
+
+    @Test
+    fun `category filter matches the song category exactly`() {
+        val pop = entry(sheetKey = "pop", category = "POPS＆ANIME")
+        val game = entry(sheetKey = "game", category = "GAME＆VARIETY")
+        val entries = listOf(pop, game)
+
+        assertEquals(
+            listOf("pop"),
+            filter(entries, ScoreQueryFilterSettings(selectedCategories = setOf("POPS＆ANIME")))
+                .map(ScoreQueryEntry::sheetKey),
+        )
+        assertEquals(2, filter(entries, ScoreQueryFilterSettings()).size)
+    }
+
+    @Test
+    fun `type filter normalizes standard to std`() {
+        val dx = entry(sheetKey = "dx", type = "dx")
+        val standard = entry(sheetKey = "standard", type = "standard")
+        val std = entry(sheetKey = "std", type = "STD")
+        val entries = listOf(dx, standard, std)
+
+        assertEquals(
+            listOf("standard", "std"),
+            filter(entries, ScoreQueryFilterSettings(selectedTypes = setOf("std")))
+                .map(ScoreQueryEntry::sheetKey),
+        )
+        assertEquals(
+            listOf("dx"),
+            filter(entries, ScoreQueryFilterSettings(selectedTypes = setOf("dx")))
+                .map(ScoreQueryEntry::sheetKey),
+        )
+        assertEquals(3, filter(entries, ScoreQueryFilterSettings()).size)
+    }
+
+    @Test
+    fun `level range filter hangs off the selected difficulty`() {
+        val low = entry(sheetKey = "low", level = 11.9)
+        val boundary = entry(sheetKey = "boundary", level = 12.0)
+        val mid = entry(sheetKey = "mid", level = 12.5)
+        val high = entry(sheetKey = "high", level = 14.6)
+        val entries = listOf(low, boundary, mid, high)
+
+        // 选了难度后区间才生效，区间两端包含在内。
+        assertEquals(
+            listOf("boundary", "mid"),
+            filter(
+                entries,
+                ScoreQueryFilterSettings(
+                    selectedDifficulties = setOf("master"),
+                    minLevel = 12.0,
+                    maxLevel = 13.0,
+                ),
+            ).map(ScoreQueryEntry::sheetKey),
+        )
+        // 没选难度时区间不参与筛选。
+        assertEquals(4, filter(entries, ScoreQueryFilterSettings(minLevel = 12.0, maxLevel = 13.0)).size)
+        // 选了难度但区间仍是全量时不额外过滤。
+        assertEquals(4, filter(entries, ScoreQueryFilterSettings(selectedDifficulties = setOf("master"))).size)
+    }
+
+    @Test
+    fun `filter settings count the new selections as active filters`() {
+        assertTrue(ScoreQueryFilterSettings().isEmpty)
+        assertTrue(ScoreQueryFilterSettings(minLevel = 1.0, maxLevel = 15.0).isEmpty)
+        // 区间没挂在难度上时不参与筛选，因此不算激活。
+        assertTrue(ScoreQueryFilterSettings(minLevel = 12.0).isEmpty)
+        assertFalse(ScoreQueryFilterSettings(selectedDifficulties = setOf("master"), minLevel = 12.0).isEmpty)
+        assertFalse(ScoreQueryFilterSettings(selectedDifficulties = setOf("expert"), maxLevel = 14.0).isEmpty)
+        assertFalse(ScoreQueryFilterSettings(selectedVersions = setOf("CiRCLE")).isEmpty)
+        assertFalse(ScoreQueryFilterSettings(selectedCategories = setOf("maimai")).isEmpty)
+        assertFalse(ScoreQueryFilterSettings(selectedTypes = setOf("dx")).isEmpty)
+    }
+
     private fun filter(
         response: ScoreQueryResponse,
         search: String = "",
@@ -171,13 +283,30 @@ class ScoreQueryCalculatorTest {
         ascending = ascending,
     )
 
-    private fun song(id: String, title: String, artist: String = "", category: String = "maimai") = SongEntity(
+    private fun filter(
+        entries: List<ScoreQueryEntry>,
+        settings: ScoreQueryFilterSettings,
+    ) = ScoreQueryCalculator.filterAndSort(
+        entries = entries,
+        searchText = "",
+        settings = settings,
+        sortMode = ScoreQuerySortMode.Rating,
+        ascending = false,
+    )
+
+    private fun song(
+        id: String,
+        title: String,
+        artist: String = "",
+        category: String = "maimai",
+        version: String? = null,
+    ) = SongEntity(
         songIdentifier = id,
         category = category,
         title = title,
         artist = artist,
         imageName = "$id.png",
-        version = null,
+        version = version,
         releaseDate = null,
         sortOrder = 0,
         bpm = null,
@@ -236,6 +365,10 @@ class ScoreQueryCalculatorTest {
         difficulty: String = "master",
         fc: String? = null,
         fs: String? = null,
+        level: Double = 13.0,
+        type: String = "dx",
+        category: String = "",
+        version: String? = null,
     ) = ScoreQueryEntry(
         sheetKey = sheetKey,
         songIdentifier = songId,
@@ -244,13 +377,15 @@ class ScoreQueryCalculatorTest {
         aliases = emptyList(),
         imageName = "",
         difficulty = difficulty,
-        type = "dx",
-        level = 13.0,
+        type = type,
+        level = level,
         achievement = achievement,
         rank = rank,
         rating = rating,
         fc = fc,
         fs = fs,
         dxScore = 0,
+        category = category,
+        version = version,
     )
 }

@@ -45,10 +45,12 @@ private val RainbowColors = listOf(
 )
 
 /**
+ * 段位牌渐变里的一组色标，供 Compose 画刷和小组件的位图文字共用。
+ *
  * @param dimOnLightSurface 深色文字/浅色卡片上要压暗一档才够对比；画在主题强调色上时传 false，
  *   让牌面原色直接显示。
  */
-internal fun ratingBrush(rating: Int, dimOnLightSurface: Boolean): Brush {
+internal fun ratingGradientColors(rating: Int, dimOnLightSurface: Boolean): List<Color> {
     fun Color.forTheme(): Color = if (!dimOnLightSurface) {
         this
     } else {
@@ -56,19 +58,18 @@ internal fun ratingBrush(rating: Int, dimOnLightSurface: Boolean): Brush {
     }
 
     return when {
-        rating >= 16_000 -> Brush.linearGradient(
-            colors = HoloColors.map { it.forTheme() },
-            start = Offset.Zero,
-            end = Offset.Infinite,
-        )
-        rating >= 15_000 -> Brush.linearGradient(
-            colors = RainbowColors.map { it.forTheme() },
-            start = Offset.Zero,
-            end = Offset.Infinite,
-        )
-        else -> {
-            val plate = ratingPlate(rating)
-            Brush.verticalGradient(listOf(plate.light.forTheme(), plate.mid.forTheme()))
-        }
+        rating >= 16_000 -> HoloColors
+        rating >= 15_000 -> RainbowColors
+        else -> ratingPlate(rating).let { listOf(it.light, it.mid) }
+    }.map { it.forTheme() }
+}
+
+internal fun ratingBrush(rating: Int, dimOnLightSurface: Boolean): Brush {
+    val colors = ratingGradientColors(rating, dimOnLightSurface)
+    // 虹牌用对角渐变，其余档位沿牌面做竖向渐变。
+    return if (rating >= 15_000) {
+        Brush.linearGradient(colors, start = Offset.Zero, end = Offset.Infinite)
+    } else {
+        Brush.verticalGradient(colors)
     }
 }

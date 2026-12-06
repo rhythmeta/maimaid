@@ -501,6 +501,10 @@
 	<string name="score_query_filter_rank">Rank</string>
 	<string name="score_query_filter_fc">FC</string>
 	<string name="score_query_filter_fs">FS</string>
+	<string name="score_query_filter_level_range">Constant Range</string>
+	<string name="score_query_filter_type">Type</string>
+	<string name="score_query_filter_category">Category</string>
+	<string name="score_query_filter_version">Version</string>
 	<string name="score_query_filter_reset">Reset</string>
 	<string name="score_query_filter_done">Done</string>
 	<string name="score_query_filter_expand">Expand score filters</string>

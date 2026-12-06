@@ -22,12 +22,29 @@ data class ScoreQueryFilterSettings(
     val selectedRanks: Set<String> = emptySet(),
     val selectedFc: Set<String> = emptySet(),
     val selectedFs: Set<String> = emptySet(),
+    val selectedVersions: Set<String> = emptySet(),
+    val selectedCategories: Set<String> = emptySet(),
+    val selectedTypes: Set<String> = emptySet(),
+    val minLevel: Double = 1.0,
+    val maxLevel: Double = 15.0,
 ) {
     val isEmpty: Boolean
         get() = selectedDifficulties.isEmpty() &&
             selectedRanks.isEmpty() &&
             selectedFc.isEmpty() &&
-            selectedFs.isEmpty()
+            selectedFs.isEmpty() &&
+            selectedVersions.isEmpty() &&
+            selectedCategories.isEmpty() &&
+            selectedTypes.isEmpty() &&
+            !isLevelRangeActive
+
+    /** 区间是否收窄；仅用于滑杆高亮。 */
+    val hasLevelRange: Boolean
+        get() = minLevel > 1.0 || maxLevel < 15.0
+
+    /** 区间是否真的参与筛选：必须选了难度，和曲库/Best 表的联动方式一致。 */
+    val isLevelRangeActive: Boolean
+        get() = selectedDifficulties.isNotEmpty() && hasLevelRange
 }
 
 data class ScoreQueryStats(
@@ -58,6 +75,8 @@ data class ScoreQueryEntry(
     val dxScore: Int,
     val maxDxScore: Int = 0,
     val playCount: Int? = null,
+    val category: String = "",
+    val version: String? = null,
 )
 
 data class ScoreQueryResponse(
@@ -110,6 +129,8 @@ object ScoreQueryCalculator {
                 dxScore = score.dxScore,
                 maxDxScore = ScoreRules.effectiveMaxDxScore(sheet.total),
                 playCount = score.playCount,
+                category = song.category,
+                version = song.version,
             )
         }
 
@@ -127,11 +148,19 @@ object ScoreQueryCalculator {
         ascending: Boolean,
     ): List<ScoreQueryEntry> {
         val filtered = search(entries, searchText).filter { entry ->
+            // 难度与定数区间联动：没选难度时区间不参与筛选（与曲库/Best 表一致）。
             (settings.selectedDifficulties.isEmpty() ||
-                entry.difficulty.lowercase(Locale.ROOT) in settings.selectedDifficulties) &&
+                (entry.difficulty.lowercase(Locale.ROOT) in settings.selectedDifficulties &&
+                    (!settings.hasLevelRange || entry.level in settings.minLevel..settings.maxLevel))) &&
                 (settings.selectedRanks.isEmpty() || entry.rank in settings.selectedRanks) &&
                 (settings.selectedFc.isEmpty() || ScoreRules.displayFc(entry.fc) in settings.selectedFc) &&
-                (settings.selectedFs.isEmpty() || ScoreRules.displayFs(entry.fs) in settings.selectedFs)
+                (settings.selectedFs.isEmpty() || ScoreRules.displayFs(entry.fs) in settings.selectedFs) &&
+                // 选中版本时，没有版本信息的条目不通过（和曲库筛选一致）。
+                (settings.selectedVersions.isEmpty() ||
+                    entry.version?.let { it in settings.selectedVersions } == true) &&
+                (settings.selectedCategories.isEmpty() || entry.category in settings.selectedCategories) &&
+                (settings.selectedTypes.isEmpty() ||
+                    entry.type.normalizedChartType() in settings.selectedTypes)
         }
         val primary = when (sortMode) {
             ScoreQuerySortMode.Rating -> compareBy(ScoreQueryEntry::rating)
@@ -193,4 +222,10 @@ object ScoreQueryCalculator {
     ).any { it.normalizedSearchText().contains(query) }
 
     private fun String.normalizedSearchText(): String = SearchTextNormalizer.normalize(this).trim()
+
+    /** 谱面类型规范化：`standard` 统一为 `std`，其余统一小写；宴会场已在 build 阶段排除。 */
+    private fun String.normalizedChartType(): String {
+        val type = trim().lowercase(Locale.ROOT)
+        return if (type == "standard") "std" else type
+    }
 }

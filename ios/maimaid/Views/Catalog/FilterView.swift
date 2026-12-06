@@ -1,7 +1,8 @@
 import SwiftUI
 
+/// 曲库 / 随机歌曲 / 定数表共用的筛选表单。视觉与 Best 50 设置一致：原生 Form + Section + FilterChip。
 struct FilterView: View {
-    @Environment(\.dismiss) var dismiss
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Binding var settings: FilterSettings
 
@@ -10,173 +11,123 @@ struct FilterView: View {
     var showsDifficultyAndType: Bool = true
     var persistsQuickFilters: Bool = true
     var resetSettings: FilterSettings?
-    let allDifficulties = ["Basic", "Advanced", "Expert", "Master", "Re: Master"]
-    let allTypes = ["dx", "std", "utage"]
 
-    var sortedVersions: [String] {
-        allVersions.sorted { ThemeUtils.versionSortOrder($0) < ThemeUtils.versionSortOrder($1) }
+    private let difficulties = [
+        (value: "basic", label: "Basic"),
+        (value: "advanced", label: "Advanced"),
+        (value: "expert", label: "Expert"),
+        (value: "master", label: "Master"),
+        (value: "remaster", label: "Re:Master")
+    ]
+    private let allTypes = ["dx", "std", "utage"]
+
+    /// 最新版本在前，和 Best 50 设置的版本菜单一致。
+    private var sortedVersions: [String] {
+        allVersions.sorted { ThemeUtils.versionSortOrder($0) > ThemeUtils.versionSortOrder($1) }
     }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 24) {
-                    filterSection(title: "filter.quick") {
-                        HStack {
-                            Label("filter.favorites", systemImage: settings.showFavoritesOnly ? "star.fill" : "star")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            Toggle("", isOn: $settings.showFavoritesOnly)
-                                .labelsHidden()
-                        }
+            Form {
+                Section("filter.quick") {
+                    Toggle("filter.favorites", isOn: $settings.showFavoritesOnly)
+                    Toggle("filter.hideDeleted", isOn: $settings.hideDeletedSongs)
+                    Toggle("filter.playableOnly", isOn: $settings.showOnlyPlayableSongs)
+                }
 
-                        HStack {
-                            Label(
-                                "filter.hideDeleted",
-                                systemImage: settings.hideDeletedSongs ? "eye.slash.fill" : "eye.slash"
-                            )
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            Toggle("", isOn: $settings.hideDeletedSongs)
-                                .labelsHidden()
-                        }
-
-                        HStack {
-                            Label(
-                                "filter.playableOnly",
-                                systemImage: settings.showOnlyPlayableSongs ? "play.circle.fill" : "play.circle"
-                            )
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            Toggle("", isOn: $settings.showOnlyPlayableSongs)
-                                .labelsHidden()
-                        }
-                    }
-
-                    if showsDifficultyAndType {
-                        // Difficulty & Range Section (Grouped)
-                        VStack(alignment: .leading, spacing: 8) {
-                            filterSection(title: "filter.difficulty") {
-                                VStack(alignment: .leading, spacing: 16) {
-                                    FlowLayout(spacing: 10) {
-                                        ForEach(allDifficulties, id: \.self) { diff in
-                                            FilterChip(
-                                                title: diff,
-                                                isSelected: settings.selectedDifficulties.contains(
-                                                    internalName(for: diff)
-                                                ),
-                                                color: ThemeUtils.colorForDifficulty(
-                                                    internalName(for: diff), nil, colorScheme)
-                                            ) {
-                                                toggleSet(&settings.selectedDifficulties, internalName(for: diff))
-                                            }
-                                        }
-                                    }
-
-                                    Divider()
-
-                                    HStack {
-                                        Text("filter.levelRange")
-                                            .font(.system(size: 11, weight: .bold))
-                                            .foregroundStyle(.secondary)
-                                        Spacer()
-                                        let minimumLevel = settings.minLevel.formatted(
-                                            .number.precision(.fractionLength(1))
-                                        )
-                                        let maximumLevel = settings.maxLevel.formatted(
-                                            .number.precision(.fractionLength(1))
-                                        )
-                                        Text("\(minimumLevel) - \(maximumLevel)")
-                                            .font(.system(.subheadline, design: .monospaced, weight: .bold))
-                                        .foregroundStyle(
-                                            settings.selectedDifficulties.isEmpty
-                                                ? AnyShapeStyle(.secondary) : AnyShapeStyle(.blue))
-                                    }
-
-                                    RangeSlider(
-                                        minValue: $settings.minLevel, maxValue: $settings.maxLevel, range: 1.0...15.0,
-                                        step: 0.1, isActive: !settings.selectedDifficulties.isEmpty
-                                    )
-                                        .padding(.horizontal, 8)
-                                }
-                            }
-
-                            Text("filter.levelRange.hint")
-                                .font(.system(size: 10))
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, 4)
-                        }
-                    }
-
-                    // Categories
-                    filterSection(title: "filter.category") {
+                if showsDifficultyAndType {
+                    Section {
                         FlowLayout(spacing: 10) {
-                            ForEach(allCategories, id: \.self) { category in
+                            ForEach(difficulties, id: \.value) { difficulty in
                                 FilterChip(
-                                    title: category,
-                                    isSelected: settings.selectedCategories.contains(category),
-                                    color: .blue
+                                    title: difficulty.label,
+                                    isSelected: settings.selectedDifficulties.contains(difficulty.value),
+                                    color: ThemeUtils.colorForDifficulty(difficulty.value, nil, colorScheme)
                                 ) {
-                                    toggleSet(&settings.selectedCategories, category)
+                                    toggleValue(difficulty.value, in: &settings.selectedDifficulties)
                                 }
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
 
-                    // Versions
-                    filterSection(title: "filter.version") {
-                        FlowLayout(spacing: 10) {
-                            ForEach(sortedVersions.reversed(), id: \.self) { version in
-                                FilterChip(
-                                    title: version,
-                                    isSelected: settings.selectedVersions.contains(version),
-                                    color: .blue
-                                ) {
-                                    toggleSet(&settings.selectedVersions, version)
-                                }
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        LevelRangeFilter(
+                            minimum: $settings.minLevel,
+                            maximum: $settings.maxLevel,
+                            isActive: !settings.selectedDifficulties.isEmpty,
+                            isEnabled: !settings.selectedDifficulties.isEmpty
+                        )
+                    } header: {
+                        Text("filter.difficulty")
+                    } footer: {
+                        Text("filter.levelRange.hint")
                     }
+                }
 
-                    if showsDifficultyAndType {
-                        // Types
-                        filterSection(title: "filter.type") {
-                            HStack(spacing: 10) {
-                                ForEach(allTypes, id: \.self) { type in
-                                    FilterChip(
-                                        title: type.uppercased(),
-                                        isSelected: settings.selectedTypes.contains(type),
-                                        color: type == "dx" ? .orange : .blue
-                                    ) {
-                                        toggleSet(&settings.selectedTypes, type)
-                                    }
-                                }
+                Section("filter.category") {
+                    FlowLayout(spacing: 10) {
+                        ForEach(allCategories, id: \.self) { category in
+                            FilterChip(
+                                title: category,
+                                isSelected: settings.selectedCategories.contains(category),
+                                color: .blue
+                            ) {
+                                toggleValue(category, in: &settings.selectedCategories)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
-                .padding(20)
+
+                Section("filter.version") {
+                    FlowLayout(spacing: 10) {
+                        ForEach(sortedVersions, id: \.self) { version in
+                            FilterChip(
+                                title: version,
+                                isSelected: settings.selectedVersions.contains(version),
+                                color: .blue
+                            ) {
+                                toggleValue(version, in: &settings.selectedVersions)
+                            }
+                        }
+                    }
+                }
+
+                if showsDifficultyAndType {
+                    Section("filter.type") {
+                        FlowLayout(spacing: 10) {
+                            ForEach(allTypes, id: \.self) { type in
+                                FilterChip(
+                                    title: type.uppercased(),
+                                    isSelected: settings.selectedTypes.contains(type),
+                                    color: type == "dx" ? .orange : .blue
+                                ) {
+                                    toggleValue(type, in: &settings.selectedTypes)
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            .background(Color(.systemGroupedBackground))
             .navigationTitle("filter.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("filter.done") { dismiss() }
-                        .fontWeight(.bold)
-                }
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("filter.reset") {
+                    Button {
                         withAnimation(.spring(response: 0.3)) {
                             settings = resetSettings ?? FilterSettings()
                         }
+                    } label: {
+                        Image(systemName: "arrow.counterclockwise")
                     }
+                    .accessibilityLabel(Text("filter.reset"))
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "checkmark")
+                            .fontWeight(.semibold)
+                    }
+                    .accessibilityLabel(Text("filter.done"))
                 }
             }
             .onChange(of: settings.hideDeletedSongs) { _, newValue in
@@ -186,41 +137,18 @@ struct FilterView: View {
                 if persistsQuickFilters { UserDefaults.app.showOnlyPlayableSongs = newValue }
             }
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
-    @ViewBuilder
-    private func filterSection<Content: View>(title: LocalizedStringKey, @ViewBuilder content: () -> Content)
-        -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.leading, 4)
-
-            content()
-                .padding(16)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-        }
-    }
-
-    private func toggleSet(_ set: inout Set<String>, _ value: String) {
-        if set.contains(value) {
-            set.remove(value)
+    private func toggleValue(_ value: String, in selection: inout Set<String>) {
+        if selection.contains(value) {
+            selection.remove(value)
         } else {
-            set.insert(value)
+            selection.insert(value)
         }
     }
-
-    private func internalName(for displayDiff: String) -> String {
-        switch displayDiff {
-        case "Re: Master": return "remaster"
-        default: return displayDiff.lowercased()
-        }
-    }
-
 }
-
-// MARK: - Components
 
 // MARK: - Components
 

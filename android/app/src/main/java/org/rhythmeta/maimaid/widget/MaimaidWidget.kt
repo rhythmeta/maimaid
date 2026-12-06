@@ -2,13 +2,20 @@ package org.rhythmeta.maimaid.widget
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import android.graphics.Typeface
 import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,7 +63,9 @@ import org.rhythmeta.maimaid.MaimaidApplication
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.data.Best50ConstantMode
 import org.rhythmeta.maimaid.core.network.ImageRequestHeaders
+import org.rhythmeta.maimaid.ui.util.ratingGradientColors
 import java.util.Locale
+import kotlin.math.ceil
 import androidx.core.graphics.scale
 
 class MaimaidWidget : GlanceAppWidget() {
@@ -447,47 +456,71 @@ private fun statLabelStyle() = TextStyle(
 )
 private fun difficultyStyle(difficulty: String) = TextStyle(color = difficultyColorProvider(difficulty), fontSize = 11.sp)
 
-@SuppressLint("RestrictedApi")
+/** 小组件的成绩卡片 Rating：和 App 内卡片一样按单曲 Rating ×50 取段位牌配色。 */
 @Composable
 private fun ScoreRatingText(rating: Int) {
-    Text(
-        rating.toString(),
-        style = TextStyle(
-            color = ColorProvider(R.color.widget_score_rating),
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-        ),
+    val context = LocalContext.current
+    Image(
+        provider = ratingTextProvider(context, rating * 50, fontSizeSp = 15f),
+        contentDescription = rating.toString(),
     )
 }
 
+/** 总 Rating：段位牌渐变，虹牌用对角方向。 */
 @Composable
 private fun RatingText(rating: Int, compact: Boolean = false) {
-    Text(
-        rating.toString(),
-        style = TextStyle(
-            color = ratingColorProvider(rating),
-            fontSize = if (compact) 13.sp else 28.sp,
-            fontWeight = FontWeight.Bold,
+    val context = LocalContext.current
+    Image(
+        provider = ratingTextProvider(
+            context = context,
+            rating = rating,
+            fontSizeSp = if (compact) 13f else 28f,
         ),
+        contentDescription = rating.toString(),
     )
 }
 
-@SuppressLint("RestrictedApi")
-private fun ratingColorProvider(rating: Int): ColorProvider = ColorProvider(
-    when {
-        rating >= 15_000 -> R.color.widget_rating_rainbow
-        rating >= 14_500 -> R.color.widget_rating_platinum
-        rating >= 14_000 -> R.color.widget_rating_gold
-        rating >= 13_000 -> R.color.widget_rating_silver
-        rating >= 12_000 -> R.color.widget_rating_bronze
-        rating >= 10_000 -> R.color.widget_rating_purple
-        rating >= 7_000 -> R.color.widget_rating_red
-        rating >= 4_000 -> R.color.widget_rating_yellow
-        rating >= 2_000 -> R.color.widget_rating_green
-        rating >= 1_000 -> R.color.widget_rating_blue
-        else -> R.color.widget_rating_gray
-    },
-)
+/**
+ * Glance 的 [TextStyle] 只接受纯色，段位牌渐变只能自己画成位图再交给 [Image]。
+ * 位图按 scaledDensity 渲染，所以系统字体缩放和 App 内的文字一致。
+ */
+private fun ratingTextProvider(
+    context: Context,
+    rating: Int,
+    fontSizeSp: Float,
+): ImageProvider {
+    val text = rating.toString()
+    val darkTheme = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+    val colors = ratingGradientColors(rating, dimOnLightSurface = !darkTheme).map { it.toArgb() }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = fontSizeSp * context.resources.displayMetrics.scaledDensity
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    val padding = 1
+    val textWidth = ceil(paint.measureText(text)).toInt().coerceAtLeast(1)
+    val fontMetrics = paint.fontMetrics
+    val textHeight = ceil(fontMetrics.descent - fontMetrics.ascent).toInt().coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(
+        textWidth + padding * 2,
+        textHeight + padding * 2,
+        Bitmap.Config.ARGB_8888,
+    )
+    // 虹牌用对角渐变，其余档位沿牌面做竖向渐变，和 App 内的 ratingBrush 一致。
+    paint.shader = if (rating >= 15_000) {
+        LinearGradient(
+            0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat(),
+            colors.toIntArray(), null, Shader.TileMode.CLAMP,
+        )
+    } else {
+        LinearGradient(
+            0f, 0f, 0f, bitmap.height.toFloat(),
+            colors.toIntArray(), null, Shader.TileMode.CLAMP,
+        )
+    }
+    Canvas(bitmap).drawText(text, padding.toFloat(), padding - fontMetrics.ascent, paint)
+    return ImageProvider(bitmap)
+}
 
 @SuppressLint("RestrictedApi")
 private fun difficultyColorProvider(difficulty: String): ColorProvider = ColorProvider(
