@@ -117,6 +117,8 @@
 "song.detail.action.favorite" = "お気に入りの曲";
 "song.detail.section.notes" = "ノーツ情報";
 "song.detail.section.rating" = "レーティング表";
+"song.detail.rating.range.nearby" = "周辺";
+"song.detail.rating.range.all" = "すべて";
 "song.detail.section.history" = "プレイ履歴";
 "song.detail.sort.time" = "時間";
 "song.detail.sort.rate" = "レート";

@@ -611,6 +611,8 @@
 	<string name="score_history_previous_page">上一頁</string>
 	<string name="score_history_next_page">下一頁</string>
 	<string name="score_rating_table">達成率 → 得分</string>
+	<string name="score_rating_range_nearby">附近</string>
+	<string name="score_rating_range_all">全部</string>
 	<string name="score_rating_achievement">達成率</string>
 	<string name="score_rating_score">得分</string>
 	<string name="score_rating_delta">差分</string>

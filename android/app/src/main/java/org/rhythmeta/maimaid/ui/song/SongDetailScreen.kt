@@ -32,14 +32,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -86,10 +87,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -99,7 +107,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -136,6 +146,7 @@ import org.rhythmeta.maimaid.ui.catalog.CatalogCoverTransition
 import org.rhythmeta.maimaid.ui.catalog.CatalogJacketCover
 import org.rhythmeta.maimaid.ui.common.openExternalApp
 import org.rhythmeta.maimaid.ui.components.ExpandableBottomSheet
+import org.rhythmeta.maimaid.ui.components.ScoreRankBadge
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
 import org.rhythmeta.maimaid.ui.components.appTextFieldColors
 import org.rhythmeta.maimaid.ui.components.dashedSquircleBorder
@@ -180,6 +191,7 @@ import top.yukonga.miuix.kmp.window.WindowListPopup
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import java.math.RoundingMode
+import java.text.NumberFormat
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -637,7 +649,6 @@ private fun SongHeader(
     val artistInteractionSource = remember { MutableInteractionSource() }
     val density = LocalDensity.current
     val viewportTop = with(density) { coverViewportTop.toPx() }
-    var artistLineStartPx by remember(song.songIdentifier) { mutableStateOf<Float?>(null) }
     val jacketShape = CatalogJacketCover.Shape
     DisposableEffect(coverTransition) {
         onDispose { coverTransition?.updateDetailCover(null, 0f) }
@@ -801,66 +812,43 @@ private fun SongHeader(
                     if (copyToClipboard(context, artist, artist)) onCopied()
                 },
             ),
-            onTextLayout = { result ->
-                artistLineStartPx = if (result.lineCount > 0) {
-                    result.getLineLeft(0).coerceAtLeast(0f)
-                } else {
-                    null
-                }
-            },
         )
         if (aliases.isNotEmpty()) {
-            BoxWithConstraints(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp),
+                    .padding(top = 8.dp)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                val aliasStartPadding = artistLineStartPx?.let { with(density) { it.toDp() } }
-                    ?.coerceIn(0.dp, maxWidth) ?: 0.dp
-                Row(
-                    modifier = Modifier
-                        .padding(start = aliasStartPadding)
-                        .requiredWidth(maxWidth - aliasStartPadding + 16.dp)
-                        .horizontalScroll(rememberScrollState())
-                        .padding(end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    aliases.forEach { alias ->
-                        Text(
-                            text = alias.text,
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier
-                                .clip(squircleShape(50.dp))
-                                .clickable {
-                                    if (copyToClipboard(
-                                            context,
-                                            aliasCopyLabel,
-                                            alias.text,
-                                        )
-                                    ) {
-                                        onCopied()
-                                    }
-                                }
-                                .squircleSurface(
-                                    color = surfaceColor,
-                                    cornerRadius = 50.dp,
-                                    extension = SquircleExtension,
-                                )
-                                .then(
-                                    if (alias.isCommunity) {
-                                        Modifier.dashedSquircleBorder(
-                                            width = 1.dp,
-                                            color = accentColor.copy(alpha = 0.55f),
-                                            cornerRadius = 50.dp,
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                        )
-                    }
+                aliases.forEach { alias ->
+                    Text(
+                        text = alias.text,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier
+                            .clip(squircleShape(50.dp))
+                            .clickable {
+                                if (copyToClipboard(context, aliasCopyLabel, alias.text)) onCopied()
+                            }
+                            .squircleSurface(
+                                color = surfaceColor,
+                                cornerRadius = 50.dp,
+                                extension = SquircleExtension,
+                            )
+                            .then(
+                                if (alias.isCommunity) {
+                                    Modifier.dashedSquircleBorder(
+                                        width = 1.dp,
+                                        color = accentColor.copy(alpha = 0.55f),
+                                        cornerRadius = 50.dp,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
                 }
             }
         }
@@ -1009,7 +997,6 @@ private fun MarqueeText(
     style: androidx.compose.ui.text.TextStyle,
     fontWeight: FontWeight? = null,
     color: Color = MiuixTheme.colorScheme.onSurface,
-    onTextLayout: ((androidx.compose.ui.text.TextLayoutResult) -> Unit)? = null,
 ) {
     Text(
         text = text,
@@ -1018,7 +1005,6 @@ private fun MarqueeText(
         color = color,
         maxLines = 1,
         overflow = TextOverflow.Clip,
-        onTextLayout = onTextLayout,
         modifier = Modifier
             .fillMaxWidth()
             .then(modifier)
@@ -1261,7 +1247,17 @@ private fun RegionAvailability(
 @Composable
 private fun RegionFlag(flag: String, label: String, available: Boolean, accentColor: Color) {
     val contentColor = if (available) accentColor else MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val appearance = if (available) Modifier else Modifier.drawWithCache {
+        val paint = Paint().apply {
+            colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+        }
+        val bounds = Rect(Offset.Zero, size)
+        onDrawWithContent {
+            drawContext.canvas.withSaveLayer(bounds, paint) { drawContent() }
+        }
+    }
     Column(
+        modifier = appearance,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -1555,6 +1551,7 @@ private fun SheetScoreCard(
     onAddToCollections: () -> Unit,
 ) {
     var expanded by rememberSaveable(chart.sheet.sheetKey) { mutableStateOf(false) }
+    var showAllRatingRows by rememberSaveable(chart.sheet.sheetKey) { mutableStateOf(false) }
     val isUtage = chart.sheet.type.contains("utage", ignoreCase = true)
     val metadata = chart.resolvedMetadata ?: ServerChartPolicy.metadata(chart.sheet, "jp")
     val additionVersion = remember(mainChartVersion, metadata.version) {
@@ -1647,34 +1644,50 @@ private fun SheetScoreCard(
         }
 
         AnimatedVisibility(visible = expanded) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Spacer(Modifier.height(12.dp))
-                ChartVersionDetails(
-                    additionVersion = additionVersion,
-                    gameVersions = gameVersions,
-                    accentColor = accent,
-                )
-                BestScoreRow(chart.score, chart.sheet)
-                ChartFitStatsSection(chart.chartFit, accent)
-                if (constantChanges.isNotEmpty()) {
-                    ConstantHistorySection(
-                        changes = constantChanges,
+            val hasNoteData = chart.sheet.hasNoteData()
+            val ratingLevel = metadata.ratingLevel?.takeIf { !isUtage && it > 0.0 }
+            val sectionSpacing = 12.dp
+            Column(
+                modifier = Modifier.padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(sectionSpacing),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChartVersionDetails(
+                        additionVersion = additionVersion,
                         gameVersions = gameVersions,
                         accentColor = accent,
                     )
+                    BestScoreRow(chart.score, chart.sheet)
                 }
-
-                NoteStatisticsSection(chart.sheet)
-
-                if (!isUtage) {
-                    metadata.ratingLevel
-                        ?.takeIf { it > 0.0 }
-                        ?.let { level ->
-                            RatingTableSection(level = level, currentRating = chart.currentRating)
+                ChartFitStatsSection(chart.chartFit, accent)
+                if (constantChanges.isNotEmpty() || hasNoteData || ratingLevel != null) {
+                    // Collapsible headers already add top padding, unlike the calculator header.
+                    val collapsibleSectionSpacing = sectionSpacing - DetailHeaderVerticalPadding
+                    Column(verticalArrangement = Arrangement.spacedBy(collapsibleSectionSpacing)) {
+                        if (constantChanges.isNotEmpty()) {
+                            ConstantHistorySection(
+                                changes = constantChanges,
+                                gameVersions = gameVersions,
+                                accentColor = accent,
+                            )
                         }
+                        if (hasNoteData) {
+                            NoteStatisticsSection(chart.sheet)
+                        }
+                        if (ratingLevel != null) {
+                            RatingTableSection(
+                                level = ratingLevel,
+                                currentAchievement = chart.score?.achievement,
+                                currentRating = chart.currentRating,
+                                accentColor = accentColor,
+                                showAllRows = showAllRatingRows,
+                                onShowAllRowsChange = { showAllRatingRows = it },
+                            )
+                        }
+                    }
                 }
 
-                if (chart.sheet.hasNoteData()) {
+                if (hasNoteData) {
                     FaultToleranceCalculator(
                         sheet = chart.sheet,
                         accentColor = accentColor,
@@ -1685,7 +1698,8 @@ private fun SheetScoreCard(
                     PlayHistorySection(
                         records = chart.history,
                         maxDxScore = (chart.sheet.total ?: 0) * 3,
-                        accentColor = accent,
+                        accentColor = accentColor,
+                        paginationAccentColor = accent,
                         onDeleteRecord = onDeleteRecord,
                     )
                 }
@@ -1910,7 +1924,9 @@ private data class NoteBreakdownItem(
     val count: Int,
     val weight: Double,
     val color: Color,
-)
+) {
+    val weightedCount: Double get() = count * weight
+}
 
 private fun SheetEntity.hasNoteData(): Boolean = listOf(tap, hold, slide, touch, breakCount)
     .any { (it ?: 0) > 0 }
@@ -1920,6 +1936,8 @@ private fun CollapsibleDetailSection(
     title: String,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    titleFillsWidth: Boolean = true,
+    headerValue: Int? = null,
     headerActions: @Composable RowScope.() -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -1939,16 +1957,25 @@ private fun CollapsibleDetailSection(
                     role = Role.Button,
                     onClick = { onExpandedChange(!expanded) },
                 )
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+                .padding(horizontal = 4.dp, vertical = DetailHeaderVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = title,
                 style = MiuixTheme.textStyles.body2,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
+                modifier = if (titleFillsWidth) Modifier.weight(1f) else Modifier.padding(end = 8.dp),
             )
             headerActions()
+            headerValue?.let { value ->
+                Text(
+                    text = value.toString(),
+                    style = MiuixTheme.textStyles.footnote2,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+            }
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = null,
@@ -1968,81 +1995,92 @@ private fun CollapsibleDetailSection(
 
 @Composable
 private fun NoteStatisticsSection(sheet: SheetEntity) {
-    if (!sheet.hasNoteData()) return
     var expanded by rememberSaveable(sheet.sheetKey) { mutableStateOf(false) }
     val notes = listOf(
-        NoteBreakdownItem("TAP", sheet.tap ?: 0, 1.0, Color(0xFFFF2D78)),
-        NoteBreakdownItem("HOLD", sheet.hold ?: 0, 2.0, Color(0xFFFF2D78)),
-        NoteBreakdownItem("SLIDE", sheet.slide ?: 0, 3.0, Color(0xFF4D80FF)),
-        NoteBreakdownItem("TOUCH", sheet.touch ?: 0, 1.0, Color(0xFF4D80FF)),
-        NoteBreakdownItem("BREAK", sheet.breakCount ?: 0, 5.0, Color(0xFFFF9500)),
+        NoteBreakdownItem("TAP", sheet.tap ?: 0, 1.0, DensityColors.tap),
+        NoteBreakdownItem("HOLD", sheet.hold ?: 0, 2.0, DensityColors.hold),
+        NoteBreakdownItem("SLIDE", sheet.slide ?: 0, 3.0, DensityColors.touch),
+        NoteBreakdownItem("TOUCH", sheet.touch ?: 0, 1.0, DensityColors.slide),
+        NoteBreakdownItem("BREAK", sheet.breakCount ?: 0, 5.0, DensityColors.breakNote),
     ).filter { it.count > 0 }
-    val totalWeight = notes.sumOf { it.count * it.weight }
+    val totalWeight = notes.sumOf(NoteBreakdownItem::weightedCount)
+    val totalNotes = sheet.total?.takeIf { it > 0 } ?: notes.sumOf(NoteBreakdownItem::count)
+    val countFormat = NumberFormat.getIntegerInstance()
+    val percentFormat = NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 }
+    val shares = notes.map { note -> note to percentFormat.format(note.weightedCount / totalWeight) }
+    val summary = shares.joinToString(". ") { (note, share) ->
+        "${note.label}: ${countFormat.format(note.count)}, $share"
+    }
 
     CollapsibleDetailSection(
         title = stringResource(R.string.song_notes_title),
         expanded = expanded,
         onExpandedChange = { expanded = it },
-    ) {
-        Column {
-            notes.forEachIndexed { index, note ->
-                val fraction = if (totalWeight > 0.0) {
-                    note.count * note.weight / totalWeight
-                } else {
-                    0.0
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            if (index % 2 == 0) {
-                                MiuixTheme.colorScheme.onSurface.copy(alpha = 0.02f)
-                            } else {
-                                Color.Transparent
-                            },
-                        )
-                        .padding(horizontal = 4.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = note.label,
-                        style = MiuixTheme.textStyles.footnote2,
-                        fontWeight = FontWeight.Bold,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.width(44.dp),
-                    )
-                    BoxWithConstraints(
+        titleFillsWidth = false,
+        headerValue = totalNotes,
+        headerActions = {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp)
+                    .height(8.dp)
+                    .clip(squircleShape(4.dp))
+                    .semantics { contentDescription = summary },
+            ) {
+                notes.forEach { note ->
+                    Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(6.dp)
-                            .clip(CircleShape)
-                            .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
+                            .weight(note.weightedCount.toFloat())
+                            .fillMaxHeight()
+                            .background(note.color),
+                    )
+                }
+            }
+        },
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+            val spacing = 10.dp
+            val totalSpacing = spacing * (shares.size - 1)
+            val columnWidth = ((maxWidth - totalSpacing) / shares.size).coerceAtLeast(0.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
+                verticalAlignment = Alignment.Top,
+            ) {
+                shares.forEach { (note, share) ->
+                    Column(
+                        modifier = Modifier
+                            .widthIn(min = columnWidth)
+                            .semantics(mergeDescendants = true) {},
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .width(
-                                    maxOf(4.dp, maxWidth * fraction.toFloat())
-                                        .coerceAtMost(maxWidth),
-                                )
-                                .background(note.color.copy(alpha = 0.5f)),
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.size(6.dp).clip(CircleShape).background(note.color))
+                            Text(
+                                text = note.label,
+                                style = MiuixTheme.textStyles.footnote2,
+                                fontWeight = FontWeight.Bold,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                            )
+                        }
+                        Text(
+                            text = countFormat.format(note.count),
+                            style = MiuixTheme.textStyles.footnote2,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = share,
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            maxLines = 1,
                         )
                     }
-                    Text(
-                        text = note.count.toString(),
-                        style = MiuixTheme.textStyles.footnote1,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.width(40.dp),
-                    )
-                    Text(
-                        text = "${(fraction * 100).toInt()}%",
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.width(34.dp),
-                    )
                 }
             }
         }
@@ -2059,47 +2097,40 @@ private fun BestScoreRow(score: ScoreEntity?, sheet: SheetEntity) {
         return
     }
     val maxDxScore = (sheet.total ?: 0) * 3
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.score_current_best),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onBackgroundVariant,
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "${formatAchievement(score.achievement)}%",
-                    style = MiuixTheme.textStyles.title2,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = score.rank,
-                    style = MiuixTheme.textStyles.title2,
-                    fontWeight = FontWeight.Bold,
-                    color = ScoreStatusColors.rank(score.rank)
-                        ?: MiuixTheme.colorScheme.onSurfaceContainerVariant,
+    val achievement = "${formatAchievement(score.achievement)}%"
+    val achievementStyle = MiuixTheme.textStyles.title2.copy(fontWeight = FontWeight.Bold)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.score_current_best),
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onBackgroundVariant,
+        )
+        Row(verticalAlignment = Alignment.Top) {
+            Column(modifier = Modifier.weight(1f).then(alignScoreDigitsTop(achievement, achievementStyle))) {
+                Text(text = achievement, style = achievementStyle)
+                ScoreStatusBadges(
+                    score.dxScore, maxDxScore, score.fc, score.fs,
+                    modifier = Modifier.padding(top = 3.dp),
+                    playCount = score.playCount,
+                    rank = score.rank,
                 )
             }
-            ScoreStatusBadges(
-                score.dxScore, maxDxScore, score.fc, score.fs,
-                modifier = Modifier.padding(top = 3.dp),
-                playCount = score.playCount,
-            )
-        }
-        if (score.dxScore > 0) {
-            SongDetailDxScore(dxScore = score.dxScore, maxDxScore = maxDxScore)
+            if (score.dxScore > 0) {
+                SongDetailDxScore(dxScore = score.dxScore, maxDxScore = maxDxScore)
+            }
         }
     }
 }
 
 @Composable
-private fun RatingTableSection(level: Double, currentRating: Int?) {
+private fun RatingTableSection(
+    level: Double,
+    currentAchievement: Double?,
+    currentRating: Int?,
+    accentColor: Color,
+    showAllRows: Boolean,
+    onShowAllRowsChange: (Boolean) -> Unit,
+) {
     var expanded by rememberSaveable(level) { mutableStateOf(false) }
     val rows = remember(level) {
         val values = RatingUtils.rankThresholds.asReversed().map { threshold ->
@@ -2118,19 +2149,42 @@ private fun RatingTableSection(level: Double, currentRating: Int?) {
             )
         }
     }
+    val currentIndex = currentAchievement
+        ?.takeIf { it > 0.0 && it.isFinite() }
+        ?.let { achievement -> rows.indexOfFirst { achievement >= it.achievement } }
+        ?.takeIf { it >= 0 }
+    val visibleIndices = if (currentIndex != null && !showAllRows) {
+        (currentIndex - 2).coerceAtLeast(0)..(currentIndex + 2).coerceAtMost(rows.lastIndex)
+    } else {
+        rows.indices
+    }
     CollapsibleDetailSection(
         title = stringResource(R.string.score_rating_table),
         expanded = expanded,
         onExpandedChange = { expanded = it },
+        headerValue = currentRating,
         headerActions = {
-            currentRating?.let { rating ->
-                Text(
-                    text = rating.toString(),
-                    style = MiuixTheme.textStyles.footnote2,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(end = 8.dp),
-                )
+            if (currentIndex != null) {
+                Row(modifier = Modifier.selectableGroup().padding(end = 8.dp)) {
+                    HistorySortOption(
+                        text = stringResource(R.string.score_rating_range_nearby),
+                        selected = !showAllRows,
+                        accentColor = accentColor,
+                        onClick = {
+                            onShowAllRowsChange(false)
+                            expanded = true
+                        },
+                    )
+                    HistorySortOption(
+                        text = stringResource(R.string.score_rating_range_all),
+                        selected = showAllRows,
+                        accentColor = accentColor,
+                        onClick = {
+                            onShowAllRowsChange(true)
+                            expanded = true
+                        },
+                    )
+                }
             }
         },
     ) {
@@ -2165,28 +2219,27 @@ private fun RatingTableSection(level: Double, currentRating: Int?) {
                     modifier = Modifier.width(44.dp),
                 )
             }
-            rows.forEachIndexed { index, row ->
+            visibleIndices.forEach { index ->
+                val row = rows[index]
+                val isCurrent = index == currentIndex
+                val background = when {
+                    isCurrent -> accentColor.copy(alpha = 0.16f)
+                    index % 2 == 0 -> MiuixTheme.colorScheme.onSurface.copy(alpha = 0.02f)
+                    else -> Color.Transparent
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            if (index % 2 == 0) {
-                                MiuixTheme.colorScheme.onSurface.copy(alpha = 0.02f)
-                            } else {
-                                Color.Transparent
-                            },
-                        )
+                        .background(background)
+                        .semantics(mergeDescendants = true) {
+                            if (isCurrent) selected = true
+                        }
                         .padding(horizontal = 4.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = row.rank,
-                        style = MiuixTheme.textStyles.footnote1,
-                        fontWeight = FontWeight.Bold,
-                        color = ScoreStatusColors.rank(row.rank)
-                            ?: MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.width(42.dp),
-                    )
+                    Box(modifier = Modifier.widthIn(min = 42.dp)) {
+                        ScoreRankBadge(row.rank)
+                    }
                     Text(
                         text = "${formatAchievement(row.achievement)}%",
                         style = MiuixTheme.textStyles.footnote1,
@@ -2235,7 +2288,7 @@ private fun FaultToleranceCalculator(
             targetAchievement = targetAchievement,
         )
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2257,8 +2310,9 @@ private fun FaultToleranceCalculator(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .horizontalScroll(rememberScrollState())
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             RatingUtils.rankThresholds.asReversed().forEach { target ->
                 val selected = target.threshold == targetAchievement
@@ -2275,14 +2329,16 @@ private fun FaultToleranceCalculator(
                             cornerRadius = 50.dp,
                             extension = SquircleExtension,
                         )
-                        .clickable { targetAchievement = target.threshold }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .selectable(selected = selected, role = Role.RadioButton) {
+                            targetAchievement = target.threshold
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ToleranceResult(
                 title = "GREAT",
@@ -2326,9 +2382,9 @@ private fun ToleranceResult(
                 cornerRadius = 12.dp,
                 extension = SquircleExtension,
             )
-            .padding(vertical = 10.dp),
+            .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
             text = title,
@@ -2338,13 +2394,8 @@ private fun ToleranceResult(
         )
         Text(
             text = value.toString(),
-            style = MiuixTheme.textStyles.title3,
+            style = MiuixTheme.textStyles.body1,
             fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = stringResource(R.string.score_tolerance_limit),
-            style = MiuixTheme.textStyles.footnote2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
     }
 }
@@ -2354,6 +2405,7 @@ private fun PlayHistorySection(
     records: List<PlayRecordEntity>,
     maxDxScore: Int,
     accentColor: Color,
+    paginationAccentColor: Color,
     onDeleteRecord: (PlayRecordEntity) -> Unit,
 ) {
     val sheetKey = records.first().sheetKey
@@ -2414,7 +2466,7 @@ private fun PlayHistorySection(
                 HistoryPagination(
                     page = validPage,
                     totalPages = totalPages,
-                    accentColor = accentColor,
+                    accentColor = paginationAccentColor,
                     onPageChange = { page = it },
                 )
             }
@@ -2570,27 +2622,16 @@ private fun HistoryRow(
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = record.rank,
-                    style = MiuixTheme.textStyles.footnote1,
-                    fontWeight = FontWeight.Bold,
-                    color = ScoreStatusColors.rank(record.rank)
-                        ?: MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-                Text(
-                    text = "${formatAchievement(record.achievement)}%",
-                    style = MiuixTheme.textStyles.body2,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            Text(
+                text = "${formatAchievement(record.achievement)}%",
+                style = MiuixTheme.textStyles.body2,
+                fontWeight = FontWeight.Bold,
+            )
             ScoreStatusBadges(
                 record.dxScore, maxDxScore, record.fc, record.fs,
                 modifier = Modifier.padding(top = 3.dp),
                 compact = true,
+                rank = record.rank,
             )
         }
         if (record.dxScore > 0) {
@@ -3140,5 +3181,6 @@ private fun formatSignedConstantChange(value: Double): String {
 private val AchievementInputPattern = Regex("^[0-9]{0,3}(?:\\.[0-9]{0,4})?$")
 private const val MaximumAchievement = 101.0
 private const val HistoryPageSize = 5
+private val DetailHeaderVerticalPadding = 4.dp
 private val ConstantIncreaseColor = Color(0xFFD65C5C)
 private val ConstantDecreaseColor = Color(0xFF36A65C)

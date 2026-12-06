@@ -172,7 +172,7 @@ private fun ScoreEntryRow(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 ScoreEntryBadge(entry.type.uppercase(), typeColor)
-                ScoreRankBadge(rank, darkTheme)
+                ScoreRankBadge(rank)
                 val dxStars = ScoreRules.dxStars(entry.dxScore, entry.maxDxScore)
                 if (dxStars > 0) {
                     ScoreEntryBadge("$dxStars ★", ScoreStatusColors.DxStar)
@@ -241,7 +241,8 @@ private fun ScoreEntryJacket(
 }
 
 @Composable
-private fun ScoreRankBadge(rank: String, darkTheme: Boolean) {
+internal fun ScoreRankBadge(rank: String) {
+    val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
     ScoreEntryBadge(
         text = rank,
         color = ScoreStatusColors.rank(rank) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary,

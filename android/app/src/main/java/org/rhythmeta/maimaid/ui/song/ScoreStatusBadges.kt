@@ -3,13 +3,17 @@ package org.rhythmeta.maimaid.ui.song
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.rhythmeta.maimaid.core.data.ScoreRules
 import org.rhythmeta.maimaid.ui.util.ScoreStatusColors
+import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -22,26 +26,45 @@ internal fun ScoreStatusBadges(
     showStars: Boolean = true,
     compact: Boolean = false,
     playCount: Int? = null,
+    rank: String? = null,
 ) {
+    val rankLabel = rank?.takeUnless(String::isBlank)
     val stars = if (showStars) ScoreRules.dxStars(dxScore, maxDxScore) else 0
     val combo = ScoreRules.displayFc(fc)
     val sync = ScoreRules.displayFs(fs)?.let { if (it == "S") "SYNC" else it }
-    if (stars == 0 && combo == null && sync == null && playCount == null) return
+    if (rankLabel == null && stars == 0 && combo == null && sync == null && playCount == null) return
+    val textHeight = with(LocalDensity.current) { 14.sp.toDp() }
+    val badgeModifier = Modifier.height(textHeight + if (compact) 2.dp else 4.dp)
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (stars > 0) ScoreTintBadge(text = "$stars ★", color = ScoreStatusColors.DxStar, compact = compact)
+        rankLabel?.let {
+            val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
+            val tint = ScoreStatusColors.rank(it) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary
+            ScoreTintBadge(
+                text = it,
+                color = tint,
+                compact = compact,
+                modifier = badgeModifier,
+                textColor = ScoreStatusColors.rank(it, highContrastOnLight = !darkTheme) ?: tint,
+            )
+        }
+        if (stars > 0) {
+            ScoreTintBadge("$stars ★", ScoreStatusColors.DxStar, compact, modifier = badgeModifier)
+        }
         combo?.let {
-            ScoreTintBadge(it, ScoreStatusColors.combo(fc) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary, compact)
+            val tint = ScoreStatusColors.combo(fc) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary
+            ScoreTintBadge(it, tint, compact, modifier = badgeModifier)
         }
         sync?.let {
-            ScoreTintBadge(it, ScoreStatusColors.sync(fs) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary, compact)
+            val tint = ScoreStatusColors.sync(fs) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary
+            ScoreTintBadge(it, tint, compact, modifier = badgeModifier)
         }
         // The cabinet play count is shown only where a source reported one, never as "PC: 0".
         playCount?.let {
-            ScoreTintBadge(text = "PC: $it", color = ScoreStatusColors.PlayCount, compact = compact)
+            ScoreTintBadge("PC: $it", ScoreStatusColors.PlayCount, compact, modifier = badgeModifier)
         }
     }
 }

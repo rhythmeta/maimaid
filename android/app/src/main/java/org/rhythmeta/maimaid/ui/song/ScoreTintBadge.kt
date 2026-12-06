@@ -1,6 +1,7 @@
 package org.rhythmeta.maimaid.ui.song
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,20 +19,23 @@ internal fun ScoreTintBadge(
     color: Color,
     compact: Boolean = false,
     fontSize: TextUnit? = null,
+    modifier: Modifier = Modifier,
+    textColor: Color = color,
 ) {
     Text(
         text = text,
         style = fontSize?.let { MiuixTheme.textStyles.footnote2.copy(fontSize = it) }
             ?: MiuixTheme.textStyles.footnote2,
         fontWeight = FontWeight.Bold,
-        color = color,
+        color = textColor,
         maxLines = 1,
-        modifier = Modifier
+        modifier = modifier
             .squircleSurface(
                 color.copy(alpha = 0.14f),
                 if (compact) 4.dp else 5.dp,
                 SquircleExtension,
             )
+            .wrapContentHeight()
             .padding(
                 horizontal = if (compact) 4.dp else 5.dp,
                 vertical = if (compact) 1.dp else 2.dp,

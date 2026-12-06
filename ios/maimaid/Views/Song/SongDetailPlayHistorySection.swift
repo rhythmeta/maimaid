@@ -10,6 +10,12 @@ struct SongDetailPlayHistorySection: View {
     let onDeleteRequested: (PlayRecord) -> Void
 
     private let itemsPerPage = 5
+    private let dateFormat = Date.VerbatimFormatStyle(
+        format: "\(year: .padded(4))/\(month: .twoDigits)/\(day: .twoDigits)",
+        locale: Locale(identifier: "en_US_POSIX"),
+        timeZone: .autoupdatingCurrent,
+        calendar: Calendar(identifier: .gregorian)
+    )
 
     private var sortedRecords: [PlayRecord] {
         records.sorted { lhs, rhs in
@@ -85,35 +91,26 @@ struct SongDetailPlayHistorySection: View {
                         let record = displayRecords[index]
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(
-                                    record.playDate.formatted(
-                                        .dateTime.year(.twoDigits).month(.defaultDigits).day(.defaultDigits))
-                                )
-                                    .font(.caption.bold())
+                                Text(record.playDate, format: dateFormat)
+                                    .font(.caption.monospacedDigit().bold())
                                     .foregroundStyle(.primary)
+                                    .fixedSize(horizontal: true, vertical: false)
                                 Text(record.playDate, style: .time)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
-                            .frame(width: 70, alignment: .leading)
+                            .frame(minWidth: 70, alignment: .leading)
 
                             VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 4) {
-                                    Text(record.rank)
-                                        .font(.caption.bold())
-                                        .fontDesign(.rounded)
-                                        .foregroundStyle(RatingUtils.colorForRank(record.rank))
-                                    Text("\(record.rate, format: .number.precision(.fractionLength(4)))%")
-                                        .font(.caption.monospaced().bold())
-                                        .foregroundStyle(.primary)
-                                }
-
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
+                                Text("\(record.rate, format: .number.precision(.fractionLength(4)))%")
+                                    .font(.caption.monospaced().bold())
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
 
                                 SongDetailScoreBadges(
                                     dxScore: record.dxScore, maxDxScore: maxDxScore,
-                                    fc: record.fc, fs: record.fs
+                                    fc: record.fc, fs: record.fs, rank: record.rank
                                 )
                             }
 

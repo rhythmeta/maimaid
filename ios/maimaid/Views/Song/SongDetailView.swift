@@ -1065,6 +1065,7 @@ struct SheetCardView: View {
     @State private var isExpanded = false
     @State private var isNotesExpanded = false
     @State private var isRatingExpanded = false
+    @State private var showAllRatingRows = false
     @State private var isHistoryExpanded = false
     @State private var historySortByDate = true
     @State private var historyPage = 1
@@ -1319,8 +1320,7 @@ struct SheetCardView: View {
                 SongDetailConstantHistorySection(changes: constantChanges)
             }
 
-            // Detailed Info Table (Notes)
-            detailedInfoTable
+            SongDetailNoteStatisticsSection(sheet: sheet, isExpanded: $isNotesExpanded)
 
             // Achievement -> Rating table
             if supportsRatingTable,
@@ -1376,33 +1376,29 @@ struct SheetCardView: View {
     private var bestScoreRow: some View {
         if let score = currentScore {
             let maxDxScore = (sheet.total ?? 0) * 3
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("song.detail.currentBest")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("song.detail.currentBest")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
 
-                    HStack(spacing: 8) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text("\(score.rate, format: .number.precision(.fractionLength(4)))%")
                             .font(.system(size: 19, weight: .bold, design: .rounded))
-                        Text(score.rank)
-                            .font(.system(size: 19, weight: .bold, design: .rounded))
-                            .foregroundStyle(RatingUtils.colorForRank(score.rank))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                        SongDetailScoreBadges(
+                            dxScore: score.dxScore, maxDxScore: maxDxScore,
+                            fc: score.fc, fs: score.fs, playCount: score.playCount, rank: score.rank
+                        )
                     }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    SongDetailScoreBadges(
-                        dxScore: score.dxScore, maxDxScore: maxDxScore,
-                        fc: score.fc, fs: score.fs, playCount: score.playCount
-                    )
-                }
+                    .layoutPriority(1)
 
-                .layoutPriority(1)
+                    Spacer(minLength: 0)
 
-                Spacer(minLength: 0)
-
-                if score.dxScore > 0 {
-                    SongDetailDXScore(dxScore: score.dxScore, maxDxScore: maxDxScore)
+                    if score.dxScore > 0 {
+                        SongDetailDXScore(dxScore: score.dxScore, maxDxScore: maxDxScore)
+                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -1412,40 +1408,6 @@ struct SheetCardView: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
-        }
-    }
-
-    private var detailedInfoTable: some View {
-        VStack(spacing: 0) {
-            if sheet.total != nil {
-                Button {
-                    MainActor.assumeIsolated {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                            isNotesExpanded.toggle()
-                        }
-                    }
-                } label: {
-                    HStack {
-                        Text("song.detail.section.notes")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.primary)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.secondary.opacity(0.4))
-                            .rotationEffect(.degrees(isNotesExpanded ? 90 : 0))
-                    }
-                    .foregroundStyle(.primary)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, isNotesExpanded ? 8 : 0)
-                }
-                .buttonStyle(.plain)
-
-                if isNotesExpanded {
-                    noteBreakdown
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-            }
         }
     }
 
@@ -1470,7 +1432,8 @@ struct SheetCardView: View {
     // MARK: - Rating Table
 
     private func ratingTable(level: Double) -> some View {
-        let currentRating: Int? = currentScore.flatMap { score -> Int? in
+        let score = currentScore
+        let currentRating: Int? = score.flatMap { score -> Int? in
             guard score.rate > 0 else { return nil }
             return RatingUtils.calculateRating(
                 internalLevel: level,
@@ -1481,8 +1444,11 @@ struct SheetCardView: View {
         }
         return SongDetailRatingTableSection(
             level: level,
+            currentAchievement: score?.rate,
             currentRating: currentRating,
-            isExpanded: $isRatingExpanded
+            tint: diffColor,
+            isExpanded: $isRatingExpanded,
+            showAllRows: $showAllRatingRows
         )
     }
 
@@ -1542,187 +1508,6 @@ struct SheetCardView: View {
         }
     }
 
-    @ViewBuilder
-    private var noteBreakdown: some View {
-        let totalWeight = calculateTotalWeight(sheet)
-        let items = [
-            NoteBreakdownItem(label: "TAP", count: sheet.tap, weight: 1.0, color: .pink),
-            NoteBreakdownItem(label: "HOLD", count: sheet.hold, weight: 2.0, color: .pink),
-            NoteBreakdownItem(label: "SLIDE", count: sheet.slide, weight: 3.0, color: .blue),
-            NoteBreakdownItem(label: "TOUCH", count: sheet.touch, weight: 1.0, color: .blue),
-            NoteBreakdownItem(label: "BREAK", count: sheet.breakCount, weight: 5.0, color: .orange)
-        ]
-
-        VStack(spacing: 0) {
-            ForEach(items.filter { ($0.count ?? 0) > 0 }.enumerated(), id: \.element.id) { index, item in
-                let count = item.count ?? 0
-                let weight = Double(count) * item.weight
-                let percent = totalWeight > 0 ? weight / totalWeight : 0
-
-                HStack(spacing: 8) {
-                    Text(item.label)
-                        .font(.system(size: 9, weight: .black))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 40, alignment: .leading)
-
-                    // Progress bar
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule()
-                                .fill(Color.primary.opacity(0.06))
-
-                            Capsule()
-                                .fill(item.color.opacity(0.5))
-                                .frame(width: max(4, geo.size.width * percent))
-                        }
-                    }
-                    .frame(height: 6)
-
-                    Text("\(count)")
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.primary)
-                        .frame(width: 40, alignment: .trailing)
-
-                    Text("\(Int(percent * 100))%")
-                        .font(.system(size: 9, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 30, alignment: .trailing)
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
-                .background(index % 2 == 0 ? Color.primary.opacity(0.02) : Color.clear)
-            }
-        }
-    }
-
-    private func calculateTotalWeight(_ sheet: Sheet) -> Double {
-        (Double(sheet.tap ?? 0) * 1.0) + (Double(sheet.hold ?? 0) * 2.0) +
-        (Double(sheet.slide ?? 0) * 3.0) + (Double(sheet.touch ?? 0) * 1.0) +
-        (Double(sheet.breakCount ?? 0) * 5.0)
-    }
-
-}
-
-private struct SongDetailRatingTableSection: View {
-    let level: Double
-    /// Rating earned by the current best score, shown next to the section title.
-    let currentRating: Int?
-    @Binding var isExpanded: Bool
-
-    private struct Row: Identifiable {
-        let id: Int
-        let rank: String
-        let achievement: Double
-        let rating: Int
-        let delta: Int
-    }
-
-    private var rows: [Row] {
-        let values = RatingUtils.rankThresholds
-            .filter { $0.rank != "AP+" }
-            .reversed()
-            .map { item in
-                (
-                    rank: item.rank,
-                    achievement: item.threshold,
-                    rating: RatingUtils.calculateRating(internalLevel: level, achievements: item.threshold)
-                )
-            }
-
-        return values.enumerated().map { index, item in
-            let nextRating = index < values.count - 1 ? values[index + 1].rating : 0
-            return Row(
-                id: index,
-                rank: item.rank,
-                achievement: item.achievement,
-                rating: item.rating,
-                delta: max(0, item.rating - nextRating)
-            )
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Button {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                    isExpanded.toggle()
-                }
-            } label: {
-                HStack {
-                    Text("song.detail.section.rating")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    if let currentRating {
-                        Text("\(currentRating)")
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                            .padding(.trailing, 8)
-                    }
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.secondary.opacity(0.4))
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, isExpanded ? 8 : 0)
-            }
-            .buttonStyle(.plain)
-
-            if isExpanded {
-                VStack(spacing: 0) {
-                    HStack {
-                        Text("song.detail.table.achievement")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text("song.detail.table.rating")
-                            .frame(width: 50, alignment: .trailing)
-                        Text("song.detail.table.delta")
-                            .frame(width: 40, alignment: .trailing)
-                    }
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 4)
-
-                    ForEach(rows) { row in
-                        HStack {
-                            HStack(spacing: 6) {
-                                Text(row.rank)
-                                    .font(.system(size: 11, weight: .black, design: .rounded))
-                                    .foregroundStyle(RatingUtils.colorForRank(row.rank))
-                                    .frame(width: 36, alignment: .leading)
-
-                                Text("\(row.achievement, format: .number.precision(.fractionLength(4)))%")
-                                    .font(.system(size: 11, design: .monospaced))
-                                    .foregroundStyle(.primary)
-                            }
-
-                            Spacer()
-
-                            Text("\(row.rating)")
-                                .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                .foregroundStyle(.primary)
-                                .frame(width: 50, alignment: .trailing)
-
-                            if row.delta > 0 {
-                                Text("↑\(row.delta)")
-                                    .font(.system(size: 9, weight: .medium, design: .monospaced))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 40, alignment: .trailing)
-                            } else {
-                                Text("")
-                                    .frame(width: 40)
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 5)
-                        .background(row.id % 2 == 0 ? Color.primary.opacity(0.02) : Color.clear)
-                    }
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-    }
 }
 
 // MARK: - Fault Tolerance Calculator
@@ -1740,7 +1525,7 @@ struct FaultToleranceCalculatorView: View {
     private let targetRanks = RatingUtils.rankThresholds.filter { $0.rank != "AP+" }
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 6) {
             // Header
             HStack {
                 Text("song.detail.calculator.title")
@@ -1754,9 +1539,10 @@ struct FaultToleranceCalculatorView: View {
             .padding(.horizontal, 20)
 
             // Target Picker (Rank Based)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 4) {
                     ForEach(targetRanks.reversed()) { target in
+                        let selected = targetAchievement == target.threshold
                         Button {
                             MainActor.assumeIsolated {
                                 targetAchievement = target.threshold
@@ -1764,28 +1550,31 @@ struct FaultToleranceCalculatorView: View {
                         } label: {
                             Text(target.rank)
                                 .font(.system(size: 10, weight: .bold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
                                 .background(
-                                    targetAchievement == target.threshold ? diffColor : Color.primary.opacity(0.05),
+                                    selected ? diffColor : Color.primary.opacity(0.05),
                                     in: Capsule()
                                 )
-                                .foregroundStyle(targetAchievement == target.threshold ? .white : .primary)
+                                .foregroundStyle(selected ? .white : .primary)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(.rect)
                         }
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
                 .padding(.horizontal, 20)
             }
+            .scrollIndicators(.hidden)
 
             // Results Grid
             let results = calculateTolerance()
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 toleranceInfoBox(title: "GREAT", value: results.great, color: .pink)
                 toleranceInfoBox(title: "GOOD", value: results.good, color: .green)
                 toleranceInfoBox(title: "MISS", value: results.miss, color: .gray)
             }
             .padding(.horizontal, 20)
-
         }
     }
 
@@ -1814,21 +1603,17 @@ struct FaultToleranceCalculatorView: View {
     }
 
     private func toleranceInfoBox(title: String, value: Int, color: Color) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 2) {
             Text(title)
                 .font(.system(size: 8, weight: .black))
                 .foregroundStyle(color.opacity(0.8))
 
-            Text("\(value)")
+            Text(value, format: .number)
                 .font(.system(size: 16, weight: .bold, design: .monospaced))
                 .foregroundStyle(.primary)
-
-            Text("song.detail.tolerance.limit")
-                .font(.system(size: 8))
-                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
+        .padding(.vertical, 6)
         .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)

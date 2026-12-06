@@ -118,6 +118,8 @@
 "song.detail.action.favorite" = "Favorite Song";
 "song.detail.section.notes" = "Notes";
 "song.detail.section.rating" = "Rating Table";
+"song.detail.rating.range.nearby" = "Nearby";
+"song.detail.rating.range.all" = "All";
 "song.detail.section.history" = "Play History";
 "song.detail.sort.time" = "Time";
 "song.detail.sort.rate" = "Rate";

@@ -11,12 +11,11 @@ struct SongDetailDXScore: View {
 
             if let progress = DXScoreStars.progress(score: dxScore, maximum: maxDxScore) {
                 let current = "\(progress.stars)★ +\(progress.pointsAboveMinimum)"
-                Group {
-                    if let remaining = progress.pointsToNextStar {
-                        Text("\(current) · \(progress.stars + 1)★ -\(remaining)")
-                    } else {
-                        Text(current)
-                    }
+                let nextStar = progress.pointsToNextStar.map { " · \(progress.stars + 1)★ -\($0)" } ?? ""
+                let pointsToMaximum = max(0, maxDxScore - dxScore)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("\(current)\(nextStar)")
+                    Text("MAX -\(pointsToMaximum)")
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)

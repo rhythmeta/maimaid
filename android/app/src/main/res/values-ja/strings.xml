@@ -612,6 +612,8 @@
 	<string name="score_history_previous_page">前のページ</string>
 	<string name="score_history_next_page">次のページ</string>
 	<string name="score_rating_table">レーティング表</string>
+	<string name="score_rating_range_nearby">周辺</string>
+	<string name="score_rating_range_all">すべて</string>
 	<string name="score_rating_achievement">達成率</string>
 	<string name="score_rating_score">レーティング</string>
 	<string name="score_rating_delta">デルタ</string>

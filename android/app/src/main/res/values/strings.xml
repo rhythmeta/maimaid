@@ -632,6 +632,8 @@
 	<string name="score_history_previous_page">Previous page</string>
 	<string name="score_history_next_page">Next page</string>
 	<string name="score_rating_table">Rating Table</string>
+	<string name="score_rating_range_nearby">Nearby</string>
+	<string name="score_rating_range_all">All</string>
 	<string name="score_rating_achievement">Achievement</string>
 	<string name="score_rating_score">Rating</string>
 	<string name="score_rating_delta">Delta</string>

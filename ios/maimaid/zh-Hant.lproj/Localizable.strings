@@ -117,6 +117,8 @@
 "song.detail.action.favorite" = "喜愛歌曲";
 "song.detail.section.notes" = "音符統計";
 "song.detail.section.rating" = "達成率 → 得分";
+"song.detail.rating.range.nearby" = "附近";
+"song.detail.rating.range.all" = "全部";
 "song.detail.section.history" = "歷史成績";
 "song.detail.sort.time" = "時間";
 "song.detail.sort.rate" = "達成率";
