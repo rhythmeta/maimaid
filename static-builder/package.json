@@ -13,7 +13,7 @@
     "yaml": "^2.8.1"
   },
   "devDependencies": {
-    "@types/node": "^22.15.0",
+    "@types/node": "^26.6.11",
     "tsx": "^4.20.0",
     "typescript": "^5.9.3",
     "wrangler": "4.145.0",
