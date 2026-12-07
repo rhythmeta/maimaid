@@ -58,12 +58,6 @@ class MainViewModel(
         initialValue = true,
     )
 
-    val catalogGridColumns = container.appPreferencesRepository.catalogGridColumns.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = 5,
-    )
-
     val catalogHideUnavailableSongs = container.appPreferencesRepository.catalogHideUnavailableSongs.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -287,12 +281,6 @@ class MainViewModel(
     fun setCatalogSortAscending(ascending: Boolean) {
         viewModelScope.launch {
             container.appPreferencesRepository.setCatalogSortAscending(ascending)
-        }
-    }
-
-    fun setCatalogGridColumns(columns: Int) {
-        viewModelScope.launch {
-            container.appPreferencesRepository.setCatalogGridColumns(columns)
         }
     }
 

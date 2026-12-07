@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.rhythmeta.maimaid.R
@@ -723,6 +722,5 @@ private suspend fun exportBest50(
     }
 }
 
-private val BestAccent = Color(0xFFFF9500)
 private val OldShareColor = Color(0xFF4ECDC4)
 private val NewShareColor = Color(0xFFFF6B6B)

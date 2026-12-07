@@ -27,14 +27,12 @@ data class ScoreQueryUiState(
     val searchText: String = "",
     val filterSettings: ScoreQueryFilterSettings = ScoreQueryFilterSettings(),
     val displayMode: ScoreQueryDisplayMode = ScoreQueryDisplayMode.Grid,
-    val gridColumns: Int = 5,
     val sortMode: ScoreQuerySortMode = ScoreQuerySortMode.Rating,
     val sortAscending: Boolean = false,
 )
 
 private data class ScoreQueryPreferences(
     val displayMode: ScoreQueryDisplayMode,
-    val gridColumns: Int,
     val sortMode: ScoreQuerySortMode,
     val sortAscending: Boolean,
 )
@@ -70,11 +68,10 @@ class ScoreQueryViewModel(
 
     private val preferences = combine(
         container.appPreferencesRepository.scoreQueryDisplayMode,
-        container.appPreferencesRepository.scoreQueryGridColumns,
         container.appPreferencesRepository.scoreQuerySortMode,
         container.appPreferencesRepository.scoreQuerySortAscending,
-    ) { displayMode, gridColumns, sortMode, sortAscending ->
-        ScoreQueryPreferences(displayMode, gridColumns, sortMode, sortAscending)
+    ) { displayMode, sortMode, sortAscending ->
+        ScoreQueryPreferences(displayMode, sortMode, sortAscending)
     }
 
     private val criteria = combine(
@@ -95,7 +92,6 @@ class ScoreQueryViewModel(
             ScoreQueryUiState(
                 filterSettings = criteria.filterSettings,
                 displayMode = criteria.preferences.displayMode,
-                gridColumns = criteria.preferences.gridColumns,
                 sortMode = criteria.preferences.sortMode,
                 sortAscending = criteria.preferences.sortAscending,
             )
@@ -114,7 +110,6 @@ class ScoreQueryViewModel(
                 searchText = criteria.query,
                 filterSettings = criteria.filterSettings,
                 displayMode = criteria.preferences.displayMode,
-                gridColumns = criteria.preferences.gridColumns,
                 sortMode = criteria.preferences.sortMode,
                 sortAscending = criteria.preferences.sortAscending,
             )
@@ -150,12 +145,6 @@ class ScoreQueryViewModel(
     fun setDisplayMode(displayMode: ScoreQueryDisplayMode) {
         viewModelScope.launch {
             container.appPreferencesRepository.setScoreQueryDisplayMode(displayMode)
-        }
-    }
-
-    fun setGridColumns(columns: Int) {
-        viewModelScope.launch {
-            container.appPreferencesRepository.setScoreQueryGridColumns(columns)
         }
     }
 

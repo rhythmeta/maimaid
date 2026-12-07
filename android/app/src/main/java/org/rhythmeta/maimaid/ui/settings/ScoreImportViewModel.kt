@@ -36,7 +36,6 @@ data class ScoreImportUiState(
     val profile: UserProfileEntity? = null,
     val best50Rating: Int = 0,
     val divingFishConnected: Boolean = false,
-    val divingFishCanWrite: Boolean = false,
     val userCode: String = "",
     val divingFishUsername: String? = null,
     val lxnsRefreshToken: String = "",
@@ -133,7 +132,6 @@ class ScoreImportViewModel(private val container: AppContainer) : ViewModel() {
         container.sgwcmaidKeychipStore.setSelectedProvinceId(id)
         mutableState.update { it.copy(selectedProvinceId = id) }
     }
-    fun showError(message: String) { mutableState.update { it.copy(result = ScoreImportResult.Failed, resultDetails = message) } }
     fun importSgwcmaid() = perform { profile ->
         val code = mutableState.value.sgwcmaidCode.trim()
         check(code.startsWith("SGWCMAID")) { "invalid_sgwcmaid" }

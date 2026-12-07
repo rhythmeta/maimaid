@@ -48,9 +48,6 @@ class PcmChartAudioEngine(context: Context) {
     private val mutablePreparing = MutableStateFlow(false)
     val preparing: StateFlow<Boolean> = mutablePreparing.asStateFlow()
 
-    private val mutableSeekCompletions = MutableStateFlow(0)
-    val seekCompletions: StateFlow<Int> = mutableSeekCompletions.asStateFlow()
-
     @Volatile
     var isReady: Boolean = false
         private set
@@ -255,8 +252,7 @@ class PcmChartAudioEngine(context: Context) {
     }
 
     /**
-     * Seeks to a chart position. The mix thread flushes the track, resets the event cursor and
-     * publishes [seekCompletions] once the new position is active.
+     * Seeks to a chart position. The mix thread flushes the track and resets the event cursor.
      */
     fun seekTo(chartTimeMs: Double, playAfterSeek: Boolean = false) {
         if (!isReady) return
@@ -633,7 +629,6 @@ class PcmChartAudioEngine(context: Context) {
                         "seek applied frame=${command.longValue} playheadBase=$playheadBase " +
                             "playing=$mixPlaying",
                     )
-                    mutableSeekCompletions.value = mutableSeekCompletions.value + 1
                 }
                 Type.SPEED -> syncPlaybackSpeed(track)
                 Type.SET_EVENTS -> command.events?.let(mixer::setEvents)
@@ -706,7 +701,6 @@ class PcmChartAudioEngine(context: Context) {
     private class Command(
         val type: Type,
         val longValue: Long = 0L,
-        val floatValue: Float = 0f,
         val events: List<ChartMixEvent>? = null,
         val generation: Long = 0L,
         val flag: Boolean = false,

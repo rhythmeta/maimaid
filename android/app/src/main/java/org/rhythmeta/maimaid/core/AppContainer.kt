@@ -8,9 +8,6 @@ import org.rhythmeta.maimaid.BuildConfig
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.data.AppPreferencesRepository
 import org.rhythmeta.maimaid.core.data.BackendSessionManager
-import org.rhythmeta.maimaid.core.data.BackendImportService
-import org.rhythmeta.maimaid.core.data.BackendSyncCoordinator
-import org.rhythmeta.maimaid.core.data.BackendSyncStateStore
 import org.rhythmeta.maimaid.core.data.BackendTokenStore
 import org.rhythmeta.maimaid.core.data.Best50Repository
 import org.rhythmeta.maimaid.core.data.CatalogRepository
@@ -150,17 +147,12 @@ class AppContainer(context: Context) {
         )
     }
 
-    val backendImportService = BackendImportService(
-        sessionManager = backendSessionManager,
-        json = json,
-    )
     val communityAliasService = CommunityAliasService(
         apiClient = backendApiClient,
         sessionManager = backendSessionManager,
         catalogDao = database.catalogDao(),
         json = json,
     )
-    val backendSyncStateStore = BackendSyncStateStore(applicationContext, json)
 
     val profileRepository = ProfileRepository(
         profileDao = database.profileDao(),
@@ -179,7 +171,6 @@ class AppContainer(context: Context) {
     val scoreRepository = ScoreRepository(
         database = database,
         profileRepository = profileRepository,
-        syncStateStore = backendSyncStateStore,
     )
     val songCollectionRepository = SongCollectionRepository(database.songCollectionDao())
     val collectionSharingService = CollectionSharingService()
@@ -237,23 +228,11 @@ class AppContainer(context: Context) {
         scoreRepository = scoreRepository,
     )
 
-    val backendSyncCoordinator = BackendSyncCoordinator(
-        database = database,
-        profileRepository = profileRepository,
-        sessionManager = backendSessionManager,
-        apiClient = backendApiClient,
-        syncStateStore = backendSyncStateStore,
-        profileAvatarStore = profileAvatarStore,
-        profileCredentialStore = profileCredentialStore,
-        json = json,
-    )
-
     val scoreSyncService = ScoreSyncService(
         database = database,
         preferences = appPreferencesRepository,
         credentials = profileCredentialStore,
-        backendSyncCoordinator = backendSyncCoordinator,
-        backendImportService = backendImportService,
+        backendSessionManager = backendSessionManager,
         thirdPartyImportService = thirdPartyImportService,
         json = json,
     )

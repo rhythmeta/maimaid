@@ -18,16 +18,12 @@ data class ConstantTableUiState(
     val response: ConstantTableResponse = ConstantTableResponse(),
     val selectedMinLevel: Double = 14.0,
     val selectedMaxLevel: Double = 15.0,
-    val availableMinLevel: Double = 1.0,
-    val availableMaxLevel: Double = 15.0,
     val includeScores: Boolean = false,
     val utageOnly: Boolean = false,
     val filterSettings: CatalogFilterSettings = CatalogFilterSettings(),
     val sections: List<ConstantTableSection> = emptyList(),
     val isRangePending: Boolean = false,
-) {
-    val chartCount: Int get() = sections.sumOf { it.entries.size }
-}
+)
 
 class ConstantTableViewModel(
     container: AppContainer,

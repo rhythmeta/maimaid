@@ -10,6 +10,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.rhythmeta.maimaid.core.database.MaimaidDatabase
 import org.rhythmeta.maimaid.core.database.ScoreEntity
 import org.rhythmeta.maimaid.core.database.SheetEntity
@@ -19,8 +22,7 @@ class ScoreSyncService(
     private val database: MaimaidDatabase,
     private val preferences: AppPreferencesRepository,
     private val credentials: ProfileCredentialStore,
-    private val backendSyncCoordinator: BackendSyncCoordinator,
-    private val backendImportService: BackendImportService,
+    private val backendSessionManager: BackendSessionManager,
     private val thirdPartyImportService: ThirdPartyImportService,
     private val json: Json,
 ) {
@@ -41,16 +43,7 @@ class ScoreSyncService(
             launch {
                 if (sheet.isUtage()) return@launch
                 runCatching {
-                    backendImportService.syncDivingFishScore(
-                        profileId = profile.id,
-                        title = title,
-                        chartType = if (sheet.isDx()) "dx" else "standard",
-                        levelIndex = ThirdPartyScoreSyncPolicy.difficultyIndex(sheet.difficulty),
-                        achievements = score.achievement,
-                        dxScore = score.dxScore,
-                        fc = score.fc,
-                        fs = score.fs,
-                    )
+                    uploadToDivingFish(profile.id, title, sheet, score)
                 }
             }
             launch {
@@ -65,6 +58,37 @@ class ScoreSyncService(
                 }
             }
         }
+    }
+
+    private suspend fun uploadToDivingFish(
+        profileId: String,
+        title: String,
+        sheet: SheetEntity,
+        score: ScoreEntity,
+    ) {
+        backendSessionManager.authorizedRequest(
+            path = "v1/imports:syncDivingFishScores",
+            method = "POST",
+            body = buildJsonObject {
+                put("profileId", profileId)
+                put(
+                    "records",
+                    buildJsonArray {
+                        add(
+                            buildJsonObject {
+                                put("title", title)
+                                put("chartType", if (sheet.isDx()) "dx" else "standard")
+                                put("levelIndex", ThirdPartyScoreSyncPolicy.difficultyIndex(sheet.difficulty))
+                                put("achievements", score.achievement)
+                                put("dxScore", score.dxScore)
+                                put("fc", score.fc)
+                                put("fs", score.fs)
+                            },
+                        )
+                    },
+                )
+            },
+        )
     }
 
     private suspend fun uploadToLxns(

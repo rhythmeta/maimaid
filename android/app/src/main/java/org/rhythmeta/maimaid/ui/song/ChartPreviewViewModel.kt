@@ -23,7 +23,6 @@ import org.rhythmeta.maimaid.core.chart.ChartAudioState
 import org.rhythmeta.maimaid.core.chart.ChartTrackCache
 import org.rhythmeta.maimaid.core.chart.Mp3CoverArt
 import org.rhythmeta.maimaid.core.chart.SimaiParser
-import org.rhythmeta.maimaid.core.chart.audio.ChartPcmStream
 import org.rhythmeta.maimaid.core.chart.audio.ChartStreamingTrack
 import org.rhythmeta.maimaid.core.chart.audio.PcmChartAudioEngine
 import org.rhythmeta.maimaid.core.data.ChartAssetIndex
@@ -290,15 +289,6 @@ class ChartPreviewViewModel(
 
     /** True when this song has a shared audio track (DX/STD use the same one). */
     val hasAudioAsset: Boolean get() = songAudioAsset != null
-
-    fun pauseAudio() = pcmEngine.pause()
-
-    fun playAudio() = pcmEngine.play()
-
-    /** Seek: [chartTimeMs] is a chart position; the engine applies the offset mapping. */
-    fun seekChartAudio(chartTimeMs: Double, playAfterSeek: Boolean) {
-        pcmEngine.seekTo(chartTimeMs, playAfterSeek)
-    }
 
     /**
      * Cover art embedded in the selected track. Community MP3s often carry a much sharper image

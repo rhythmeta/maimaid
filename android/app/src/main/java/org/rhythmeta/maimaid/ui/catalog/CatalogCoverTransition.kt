@@ -29,7 +29,7 @@ internal val LocalCatalogCoverTransition = staticCompositionLocalOf<CatalogCover
 
 internal class CatalogCoverTransition(
     val songId: String,
-    source: Rect,
+    private val source: Rect,
     val coverPainter: Painter,
     private val deviceCornerRadius: Dp,
     private val isReturning: () -> Boolean,
@@ -38,7 +38,6 @@ internal class CatalogCoverTransition(
     var isPresented by mutableStateOf(true)
         private set
     var genericSource by mutableStateOf<SongCoverSource?>(null)
-    private var source by mutableStateOf(source)
     private var navigation by mutableStateOf<NavTransitionScope?>(null)
     private var detailRoot: LayoutCoordinates? = null
     private var detailCover: LayoutCoordinates? = null
@@ -59,21 +58,6 @@ internal class CatalogCoverTransition(
     val hidesSource: Boolean
         get() = isPresented && navigation?.let { catalogContainerProgress(it.relativeDepth) > 0f } == true
 
-    /**
-     * During a return, hand the card's own content back during the final 18% of the
-     * shared-cover path. The moving cover remains the sole image until that handoff.
-     */
-    val sourceContentAlpha: Float
-        get() {
-            if (!isPresented) return 1f
-            val scope = navigation ?: return 1f
-            val progress = catalogContainerProgress(scope.relativeDepth)
-            return if (isReturning()) {
-                catalogListContentAlpha(progress)
-            } else {
-                if (progress > 0f) 0f else 1f
-            }
-        }
     val detailCoverAlpha: Float
         get() {
             val progress = navigation?.let { catalogContainerProgress(it.relativeDepth) } ?: return 1f
@@ -97,10 +81,6 @@ internal class CatalogCoverTransition(
         get() = genericSource?.cardBounds != null
 
     fun genericBodyBounds(): Rect? = genericSource?.bodyBounds?.translate(-navigationOrigin())
-
-    fun updateSource(boundsInRoot: Rect) {
-        source = boundsInRoot.translate(-navigationOrigin())
-    }
 
     fun updateDetailRoot(coordinates: LayoutCoordinates) {
         detailRoot = coordinates

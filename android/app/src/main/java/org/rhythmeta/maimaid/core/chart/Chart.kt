@@ -1,9 +1,5 @@
 package org.rhythmeta.maimaid.core.chart
 
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
-
 /** Slide path symbol, matching simai's path notation. */
 enum class SlidePathType(val notation: String) {
     LINE("-"),
@@ -336,18 +332,6 @@ data class Chart(
     val leadInMs: Double get() = 60_000.0 * 4.0 / bpm
 }
 
-/** Convenience predicates mirroring the reference engine's type guards. */
-val ChartNote.isTap: Boolean get() = this is TapNote
-val ChartNote.isHoldStart: Boolean get() = this is HoldStartNote
-val ChartNote.isHoldEnd: Boolean get() = this is HoldEndNote
-val ChartNote.isSlide: Boolean get() = this is SlideNote
-val ChartNote.isTouch: Boolean get() = this is TouchNote
-val ChartNote.isTouchHoldStart: Boolean get() = this is TouchHoldStartNote
-
-/** Button position on the judgment ring for a 1-based index (already mirrored). */
-fun ringPoint(centerX: Double, centerY: Double, radius: Double, angle: Double): ChartPoint =
-    ChartPoint(centerX + cos(angle) * radius, centerY + sin(angle) * radius)
-
 /** Note position in one frame: canvas coordinates, approach scale and visibility. */
 data class NoteRenderPosition(
     val x: Double,
@@ -359,6 +343,3 @@ data class NoteRenderPosition(
         val INVISIBLE = NoteRenderPosition(0.0, 0.0, 0.0, false)
     }
 }
-
-/** Full turn in radians, kept for readability of angle math. */
-const val TWO_PI: Double = PI * 2

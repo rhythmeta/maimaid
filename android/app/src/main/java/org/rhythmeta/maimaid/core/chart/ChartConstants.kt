@@ -63,7 +63,6 @@ object ChartConstants {
     const val HI_SPEED_CONVERSION_FACTOR = (2.0 / 3.0) * 0.9
     const val NOTE_LIGHTEN_RATIO = 0.18
     const val DDR_DARKEN_RATIO = 0.25
-    const val RAINBOW_SPEED_DEG_PER_SEC = 60.0
 
     /** ARGB colors lifted from the reference palette. */
     object Colors {
@@ -87,10 +86,6 @@ object ChartConstants {
         const val TOUCH_CYAN = 0xFF00FFFF.toInt()
         const val TOUCH_BLUE = 0xFF0080FF.toInt()
         const val TOUCH_SIMULTANEOUS_YELLOW = 0xFFFFFF00.toInt()
-        const val TOUCH_HOLD_RED = 0xFFF74601.toInt()
-        const val TOUCH_HOLD_YELLOW = 0xFFF6ED00.toInt()
-        const val TOUCH_HOLD_GREEN = 0xFF12A86A.toInt()
-        const val TOUCH_HOLD_BLUE = 0xFF0097F6.toInt()
 
         const val EX_OVERLAY_BREAK = 0xCCFFC878.toInt()
         const val EX_OVERLAY_SIMULTANEOUS = 0xCCFFF596.toInt()
@@ -106,8 +101,5 @@ object ChartConstants {
         const val DDR_CYAN = 0xFF00DDFF.toInt()
 
         const val HUD_MUTED = 0xFF94A3B8.toInt()
-        const val FPS_GOOD = 0xFF22C55E.toInt()
-        const val FPS_OK = 0xFFEAB308.toInt()
-        const val FPS_BAD = 0xFFEF4444.toInt()
     }
 }

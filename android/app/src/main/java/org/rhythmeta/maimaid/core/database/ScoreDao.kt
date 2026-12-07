@@ -29,9 +29,6 @@ interface ScoreDao {
     """)
     fun observeBest50Rows(profileId: String): Flow<List<Best50Row>>
 
-    @Query("SELECT COUNT(*) FROM scores WHERE profileId = :profileId")
-    fun observeScoreCount(profileId: String): Flow<Int>
-
     @Query("SELECT * FROM scores WHERE profileId = :profileId")
     fun observeScores(profileId: String): Flow<List<ScoreEntity>>
 

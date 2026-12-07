@@ -28,6 +28,7 @@ class AppPreferencesRepository(
     private val dataStore: DataStore<Preferences> = context.appPreferencesDataStore,
 ) {
 
+    // Legacy keys remain valid so older backups can still be restored.
     private val backupSettingKinds = mapOf(
         "color_mode" to "int",
         "key_color" to "int",
@@ -238,21 +239,6 @@ class AppPreferencesRepository(
         }
     }
 
-    /** Audio offset for chart preview in milliseconds. Positive values delay the music. */
-    val chartAudioOffsetMs: Flow<Int> = dataStore.data.map { preferences ->
-        preferences[ChartAudioOffsetMsKey] ?: 0
-    }
-
-    suspend fun setChartAudioOffsetMs(value: Int) {
-        dataStore.edit { preferences ->
-            preferences[ChartAudioOffsetMsKey] = value.coerceIn(-500, 500)
-        }
-    }
-
-    val catalogGridColumns: Flow<Int> = dataStore.data.map { preferences ->
-        normalizeGridColumns(preferences[CatalogGridColumnsKey])
-    }
-
     val catalogHideUnavailableSongs: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[CatalogHideUnavailableSongsKey] ?: false
     }
@@ -265,10 +251,6 @@ class AppPreferencesRepository(
         preferences[ScoreQueryDisplayModeKey]
             ?.let { stored -> ScoreQueryDisplayMode.entries.firstOrNull { it.name == stored } }
             ?: ScoreQueryDisplayMode.Grid
-    }
-
-    val scoreQueryGridColumns: Flow<Int> = dataStore.data.map { preferences ->
-        normalizeGridColumns(preferences[ScoreQueryGridColumnsKey])
     }
 
     val scoreQuerySortMode: Flow<ScoreQuerySortMode> = dataStore.data.map { preferences ->
@@ -356,12 +338,6 @@ class AppPreferencesRepository(
         }
     }
 
-    suspend fun setCatalogGridColumns(columns: Int) {
-        dataStore.edit { preferences ->
-            preferences[CatalogGridColumnsKey] = normalizeGridColumns(columns)
-        }
-    }
-
     suspend fun setCatalogHideUnavailableSongs(hide: Boolean) {
         dataStore.edit { preferences ->
             preferences[CatalogHideUnavailableSongsKey] = hide
@@ -379,14 +355,6 @@ class AppPreferencesRepository(
             preferences[ScoreQueryDisplayModeKey] = displayMode.name
         }
     }
-
-    suspend fun setScoreQueryGridColumns(columns: Int) {
-        dataStore.edit { preferences ->
-            preferences[ScoreQueryGridColumnsKey] = normalizeGridColumns(columns)
-        }
-    }
-
-    private fun normalizeGridColumns(columns: Int?): Int = if (columns == 3) 3 else 5
 
     suspend fun setScoreQuerySortMode(sortMode: ScoreQuerySortMode) {
         dataStore.edit { preferences ->
@@ -444,20 +412,15 @@ class AppPreferencesRepository(
         val AppFontKey = stringPreferencesKey("app_font")
         val WesternFontKey = stringPreferencesKey("western_font")
         val CjkFontKey = stringPreferencesKey("cjk_font")
-        val ThemeModeKey = stringPreferencesKey("theme_mode")
-        val ThemeColorSourceKey = stringPreferencesKey("theme_color_source")
-        val ThemeCustomColorArgbKey = intPreferencesKey("theme_custom_color_argb")
         val ShowScannerBoundingBoxesKey = booleanPreferencesKey("show_scanner_bounding_boxes")
         val ThirdPartyScoreSyncEnabledKey = booleanPreferencesKey("third_party_score_sync_enabled")
         val CatalogSortOptionKey = stringPreferencesKey("catalog_sort_option")
         val CatalogSortAscendingKey = booleanPreferencesKey("catalog_sort_ascending")
-        val CatalogGridColumnsKey = intPreferencesKey("catalog_grid_columns")
         val ChartAudioOffsetMsKey = intPreferencesKey("chart_audio_offset_ms")
         val ChartPreviewSettingsKey = stringPreferencesKey("chart_preview_settings")
         val CatalogHideUnavailableSongsKey = booleanPreferencesKey("catalog_hide_unavailable_songs")
         val CatalogShowPlayableSongsOnlyKey = booleanPreferencesKey("catalog_show_playable_songs_only")
         val ScoreQueryDisplayModeKey = stringPreferencesKey("score_query_display_mode")
-        val ScoreQueryGridColumnsKey = intPreferencesKey("score_query_grid_columns")
         val ScoreQuerySortModeKey = stringPreferencesKey("score_query_sort_mode")
         val ScoreQuerySortAscendingKey = booleanPreferencesKey("score_query_sort_ascending")
         val ScoreQueryFilterSettingsKey = stringPreferencesKey("score_query_filter_settings")

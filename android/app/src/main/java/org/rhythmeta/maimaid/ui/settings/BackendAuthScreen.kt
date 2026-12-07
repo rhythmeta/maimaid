@@ -68,13 +68,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
-private enum class CloudOperation {
-    Backup,
-    Restore,
-    Resolve,
-    Logout,
-}
-
 @Composable
 fun BackendAuthScreen(container: AppContainer, contentTopPadding: androidx.compose.ui.unit.Dp) {
     val context = LocalContext.current

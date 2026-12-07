@@ -106,10 +106,6 @@ class SdgaImportViewModel(private val container: AppContainer) : ViewModel() {
         mutableState.update { it.copy(credentialExtra = value, result = null, details = null) }
     }
 
-    fun clearCredentialExtra() {
-        mutableState.update { it.copy(credentialExtra = "") }
-    }
-
     fun selectCountry(country: String?) {
         service.selectCountry(country)
         mutableState.update {
@@ -199,10 +195,6 @@ class SdgaImportViewModel(private val container: AppContainer) : ViewModel() {
                 it.copy(egressLoading = false, egress = info, egressFailed = info == null)
             }
         }
-    }
-
-    fun dismissResult() {
-        mutableState.update { it.copy(result = null, details = null) }
     }
 
     fun cancel() {
