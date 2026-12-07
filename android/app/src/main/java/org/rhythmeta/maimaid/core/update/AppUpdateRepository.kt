@@ -27,6 +27,7 @@ class AppUpdateRepository(
     private val installedSha: String,
     private val supportedAbis: List<String>,
     private val sdk: Int,
+    private val installedIsDebug: Boolean = false,
 ) {
     private val mutableState = MutableStateFlow(AppUpdateState())
     val state = mutableState.asStateFlow()
@@ -48,7 +49,11 @@ class AppUpdateRepository(
             mutableState.value = AppUpdateState(phase = AppUpdatePhase.Checking)
             val manifest = remote.fetchManifest()
             AppUpdatePolicy.validate(manifest, updateUrl, packageName)
-            if (!AppUpdatePolicy.isNewer(manifest, installedCode, installedSha)) {
+            // A debug build of the published version only differs by its signing key, which cannot
+            // be replaced in place. Show it when asked, but never as an unsolicited launch prompt.
+            val debugSameVersion = installedIsDebug && manifest.versionCode == installedCode
+            if (!AppUpdatePolicy.isNewer(manifest, installedCode, installedSha, installedIsDebug) ||
+                (automatic && debugSameVersion)) {
                 mutableState.value = AppUpdateState(phase = AppUpdatePhase.Latest)
                 return false
             }
@@ -142,7 +147,7 @@ class AppUpdateRepository(
             // Never trust restored paths or metadata without revalidation.
             AppUpdatePolicy.validate(update.manifest, updateUrl, packageName)
             require(update.downloadId > 0 && update.artifact in update.manifest.artifacts)
-            if (!AppUpdatePolicy.isNewer(update.manifest, installedCode, installedSha)) {
+            if (!AppUpdatePolicy.isNewer(update.manifest, installedCode, installedSha, installedIsDebug)) {
                 downloader.remove(update)
                 store.save(null)
                 return

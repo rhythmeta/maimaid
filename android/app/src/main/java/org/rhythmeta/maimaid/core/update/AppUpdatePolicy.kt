@@ -25,8 +25,22 @@ object AppUpdatePolicy {
         if (!valid) throw AppUpdateException(AppUpdateFailure.InvalidManifest)
     }
 
-    fun isNewer(manifest: AppUpdateManifest, installedCode: Long, installedSha: String): Boolean =
-        manifest.versionCode > installedCode && manifest.sha != installedSha
+    /**
+     * A debug build is never the published CI artifact, even when it comes from the same commit,
+     * so it stays on the update channel at the published version as well. Builds newer than the
+     * published one are still left alone so the check never offers a downgrade.
+     */
+    fun isNewer(
+        manifest: AppUpdateManifest,
+        installedCode: Long,
+        installedSha: String,
+        installedIsDebug: Boolean = false,
+    ): Boolean =
+        if (installedIsDebug) {
+            manifest.versionCode >= installedCode
+        } else {
+            manifest.versionCode > installedCode && manifest.sha != installedSha
+        }
 
     fun selectArtifact(manifest: AppUpdateManifest, abis: List<String>, sdk: Int): AppUpdateArtifact {
         if (manifest.minSdk > sdk) throw AppUpdateException(AppUpdateFailure.UnsupportedDevice)

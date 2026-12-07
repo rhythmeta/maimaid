@@ -88,6 +88,7 @@ class AppContainer(context: Context) {
         installedSha = BuildConfig.GIT_SHA,
         supportedAbis = android.os.Build.SUPPORTED_ABIS.toList(),
         sdk = android.os.Build.VERSION.SDK_INT,
+        installedIsDebug = BuildConfig.DEBUG,
     )
     val remoteModelStore = RemoteModelStore(
         context = applicationContext,
