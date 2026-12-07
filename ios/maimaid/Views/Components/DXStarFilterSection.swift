@@ -10,7 +10,7 @@ struct DXStarFilterSection: View {
                     FilterChip(
                         title: "\(stars)★",
                         isSelected: selection.contains(stars),
-                        color: .yellow
+                        color: Color(hex: ThemeUtils.dxStarBadgeHex(stars, highContrastOnLight: true))
                     ) {
                         toggle(stars)
                     }

@@ -678,7 +678,7 @@ internal fun BestTableSettingsSheet(
                             values = BestTableDxStarOptions,
                             selectedValues = filterSettings.selectedDxStars,
                             displayValue = { "${it}★" },
-                            colorForValue = { ScoreStatusColors.DxStar },
+                            colorForValue = { ScoreStatusColors.dxStar(it, highContrastOnLight = true) },
                             onToggle = { stars ->
                                 onFilterSettingsChange(
                                     filterSettings.copy(

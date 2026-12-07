@@ -242,7 +242,7 @@ internal fun ScoreQueryFilterDialog(
                         values = DxStarOptions,
                         selectedValues = settings.selectedDxStars,
                         displayValue = { "${it}★" },
-                        colorForValue = { ScoreStatusColors.DxStar },
+                        colorForValue = { ScoreStatusColors.dxStar(it, highContrastOnLight = true) },
                         onToggle = { stars ->
                             onSettingsChange(settings.copy(selectedDxStars = settings.selectedDxStars.toggled(stars)))
                         },

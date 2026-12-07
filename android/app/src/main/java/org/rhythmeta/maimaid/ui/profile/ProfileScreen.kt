@@ -131,7 +131,7 @@ fun ProfileScreen(
                     presetAvatarRepository = container.presetAvatarRepository,
                     onActivate = {
                         if (!profile.isActive) {
-                            scope.launch { container.profileRepository.activate(profile) }
+                            scope.launch { container.profileRepository.activate(profile.id) }
                         }
                     },
                     onEdit = { editorTarget = ProfileEditorTarget.Edit(profile) },

@@ -619,13 +619,10 @@ private fun BestSummaryStatsRow(
             contentAlignment = Alignment.CenterEnd,
         ) {
             if (stats?.hasDxData == true) {
+                val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
                 ScoreTintBadge(
                     text = "${stats.dxStars} ★",
-                    color = if (stats.dxStars > 0) {
-                        ScoreStatusColors.DxStar
-                    } else {
-                        MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    },
+                    color = ScoreStatusColors.dxStar(stats.dxStars, highContrastOnLight = !darkTheme),
                     compact = true,
                 )
             }

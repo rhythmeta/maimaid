@@ -135,7 +135,8 @@ class MainViewModel(
         catalogState.copy(
             activeProfile = activeProfile,
             isActiveProfileReady = true,
-            best50Rating = best50.total,
+            best50Rating = best50.total.takeIf { best50.profileId == activeProfile.id },
+            scores = catalogState.scores.takeIf { it.firstOrNull()?.profileId == activeProfile.id }.orEmpty(),
         )
     }.stateIn(
         scope = viewModelScope,

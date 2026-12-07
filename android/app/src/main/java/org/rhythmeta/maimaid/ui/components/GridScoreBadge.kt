@@ -10,13 +10,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -105,12 +103,10 @@ fun GridScoreBadge(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         for (label in labels) {
-            Text(
+            ScoreBadgeLabel(
                 text = label.text,
                 style = textStyle,
-                fontWeight = FontWeight.Bold,
                 color = label.color,
-                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }

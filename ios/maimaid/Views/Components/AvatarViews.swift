@@ -9,43 +9,53 @@ struct AvatarImageView: View {
     var placeholderSystemName: String = "person.fill"
     var placeholderTint: Color = .secondary
     var placeholderBackground: Color = Color.secondary.opacity(0.1)
+    @State private var localImage: UIImage?
+    @State private var resolvedSource: LocalSource?
 
-    var body: some View {
-        avatarContent
-            .frame(width: size, height: size)
-            .clipShape(.circle)
+    private struct LocalSource: Equatable {
+        let data: Data?
+        let presetID: Int?
+
+        var needsLoading: Bool { data != nil || presetID != nil }
     }
 
-    @ViewBuilder
-    private var avatarContent: some View {
-        if let imageData, let uiImage = UIImage(data: imageData) {
-            Image(uiImage: uiImage)
-                .resizable().scaledToFill()
-        } else if let cachedIconImage {
-            Image(uiImage: cachedIconImage)
-                .resizable().scaledToFill()
-        } else if !remoteURLs.isEmpty {
-            RemoteImage(urls: remoteURLs) {
-                placeholderView(showsProgress: true)
-            } failure: {
+    var body: some View {
+        let presetID = avatarURL.flatMap { StaticAssetURL.presetAvatarID(from: $0) }
+        let source = LocalSource(data: imageData, presetID: presetID)
+        let urls = remoteURLs
+
+        Group {
+            if let localImage, resolvedSource == source {
+                Image(uiImage: localImage).resizable().scaledToFill()
+            } else if source.needsLoading && resolvedSource != source {
+                placeholderView(showsProgress: false)
+            } else if !urls.isEmpty {
+                RemoteImage(urls: urls) {
+                    placeholderView(showsProgress: true)
+                } failure: {
+                    placeholderView(showsProgress: false)
+                }
+            } else {
                 placeholderView(showsProgress: false)
             }
-        } else {
-            placeholderView(showsProgress: false)
+        }
+        .frame(width: size, height: size)
+        .clipShape(.circle)
+        .task(id: source) {
+            guard source.needsLoading else { return }
+            let image = await ImageDownloader.shared.preparedAvatar(imageData: source.data, presetID: source.presetID)
+            guard !Task.isCancelled else { return }
+            localImage = image
+            resolvedSource = source
         }
     }
 
     private var remoteURLs: [URL] {
-        guard cachedIconImage == nil, let avatarURL else { return [] }
+        guard let avatarURL else { return [] }
         if let iconID = StaticAssetURL.presetAvatarID(from: avatarURL) {
             return StaticAssetURL.presetAvatarURLs(for: iconID)
         }
         return URL(string: avatarURL).map { [$0] } ?? []
-    }
-
-    private var cachedIconImage: UIImage? {
-        guard let iconID = StaticAssetURL.presetAvatarID(from: avatarURL) else { return nil }
-        return ImageDownloader.shared.loadImage(iconId: iconID)
     }
 
     @ViewBuilder

@@ -8,7 +8,6 @@ object ScoreStatusColors {
     val AllPerfect = Color(0xFFFF9900)
     val FullSync = Color(0xFF4D80FF)
     val FullSyncDx = Color(0xFFFFD700)
-    val DxStar = Color(0xFFFFB300)
 
     /** Cabinet chart play count badge, teal like the iOS score badges. */
     val PlayCount = Color(0xFF30B0C7)
@@ -19,6 +18,13 @@ object ScoreStatusColors {
     private val RankAaa = Color(0xFFCC99FF)
     private val RankAa = Color(0xFF99CCFF)
     private val RankA = Color(0xFF80E680)
+
+    fun dxStar(stars: Int, highContrastOnLight: Boolean): Color = when (stars) {
+        in 1..2 -> if (highContrastOnLight) Color(0xFF196839) else FullCombo
+        in 3..4 -> if (highContrastOnLight) Color(0xFFA14600) else AllPerfect
+        5 -> if (highContrastOnLight) Color(0xFF715900) else FullSyncDx
+        else -> if (highContrastOnLight) Color(0xFF61646B) else Color(0xFFB0B3BA)
+    }
 
     fun combo(value: String?): Color? = when (ScoreRules.canonicalFc(value)) {
         "fc", "fcp" -> FullCombo

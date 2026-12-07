@@ -4,12 +4,21 @@ struct HomeDashboardView<Content: View>: View {
     @Binding var profileEditMode: UserProfileEditView.Mode?
     @Binding var showingOnboarding: Bool
     @Binding var didShowOnboarding: Bool
+    @Binding var isSwitchingProfile: Bool
+    let profiles: [UserProfile]
+    let activeProfile: UserProfile?
+    let rating: Int
     @ViewBuilder let content: Content
 
     var body: some View {
-        ScrollView {
+        HomeProfileSwitcher(
+            isSwitchingProfile: $isSwitchingProfile,
+            profiles: profiles,
+            activeProfile: activeProfile,
+            rating: rating,
+            onEdit: editProfile
+        ) {
             content
-                .padding(16)
         }
         .background(Color(.systemGroupedBackground))
         .navigationTitle("home.title")
@@ -27,5 +36,9 @@ struct HomeDashboardView<Content: View>: View {
             .presentationDragIndicator(.hidden)
             .interactiveDismissDisabled(true)
         }
+    }
+
+    private func editProfile() {
+        profileEditMode = activeProfile.map { .edit($0.id) } ?? .create
     }
 }

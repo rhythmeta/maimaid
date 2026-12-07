@@ -21,7 +21,7 @@ struct SongDetailScoreBadges: View {
                 ScoreRankBadge(rank: rank, font: font, textHeight: textHeight)
             }
             if stars > 0 {
-                ScoreTintBadge(text: "\(stars) ★", tint: .orange, font: font, textHeight: textHeight)
+                DXStarBadge(stars: stars, font: font, textHeight: textHeight)
             }
             if let fc, !fc.isEmpty {
                 ScoreTintBadge(

@@ -42,6 +42,8 @@
 	<string name="widget_personal_best">Personal Best</string>
 	<string name="home_profile_unbound">Unbound User</string>
 	<string name="home_profile_edit_hint">Tap to edit</string>
+	<string name="home_profile_switch">Switch profile</string>
+	<string name="home_profile_switch_failed">Couldn’t switch profiles. Tap a profile to try again.</string>
 	<string name="home_best_table_title">View Best %1$d Table</string>
 	<string name="home_best_table_subtitle">DX Rating based on B%1$d + B%2$d</string>
 	<string name="home_random">Random Song</string>

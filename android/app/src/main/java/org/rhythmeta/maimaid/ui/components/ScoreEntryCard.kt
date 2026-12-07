@@ -189,7 +189,7 @@ private fun ScoreEntryRow(
                 ScoreEntryBadge(entry.type.uppercase(), typeColor)
                 val dxStars = ScoreRules.dxStars(entry.dxScore, entry.maxDxScore)
                 if (dxStars > 0) {
-                    ScoreEntryBadge("$dxStars ★", ScoreStatusColors.DxStar)
+                    ScoreEntryBadge("$dxStars ★", ScoreStatusColors.dxStar(dxStars, highContrastOnLight = !darkTheme))
                 }
                 entry.fc?.takeIf(String::isNotBlank)?.let {
                     ScoreEntryBadge(ScoreRules.displayFc(it) ?: it.uppercase(), ScoreStatusColors.combo(it))
@@ -284,12 +284,10 @@ private fun ScoreEntryBadge(text: String, color: Color?, textColor: Color? = nul
             .padding(horizontal = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        ScoreBadgeLabel(
             text = text,
             style = MiuixTheme.textStyles.footnote2.copy(fontSize = 9.sp),
-            fontWeight = FontWeight.Bold,
             color = textColor ?: resolved,
-            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }

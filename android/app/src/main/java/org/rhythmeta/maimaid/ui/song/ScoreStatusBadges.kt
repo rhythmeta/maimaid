@@ -33,6 +33,7 @@ internal fun ScoreStatusBadges(
     val combo = ScoreRules.displayFc(fc)
     val sync = ScoreRules.displayFs(fs)?.let { if (it == "S") "SYNC" else it }
     if (rankLabel == null && stars == 0 && combo == null && sync == null && playCount == null) return
+    val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
     val textHeight = with(LocalDensity.current) { 14.sp.toDp() }
     val badgeModifier = Modifier.height(textHeight + if (compact) 2.dp else 4.dp)
     Row(
@@ -41,7 +42,6 @@ internal fun ScoreStatusBadges(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         rankLabel?.let {
-            val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
             val tint = ScoreStatusColors.rank(it) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary
             ScoreTintBadge(
                 text = it,
@@ -52,7 +52,12 @@ internal fun ScoreStatusBadges(
             )
         }
         if (stars > 0) {
-            ScoreTintBadge("$stars ★", ScoreStatusColors.DxStar, compact, modifier = badgeModifier)
+            ScoreTintBadge(
+                text = "$stars ★",
+                color = ScoreStatusColors.dxStar(stars, highContrastOnLight = !darkTheme),
+                compact = compact,
+                modifier = badgeModifier,
+            )
         }
         combo?.let {
             val tint = ScoreStatusColors.combo(fc) ?: MiuixTheme.colorScheme.onSurfaceVariantSummary

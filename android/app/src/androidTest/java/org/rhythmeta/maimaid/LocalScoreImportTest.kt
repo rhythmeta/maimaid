@@ -44,7 +44,7 @@ class LocalScoreImportTest {
             repeat(2) { service.apply(lxns, ScoreImportProvider.Lxns, "one") }
             assertEquals(1, dao.playRecords("one").size)
             assertTrue(dao.playRecords("two").isEmpty())
-            database.profileDao().activate(second)
+            database.profileDao().activate(second.id)
             try {
                 service.apply(df, ScoreImportProvider.DivingFish, "one")
                 fail("A switched profile must reject the pending import")

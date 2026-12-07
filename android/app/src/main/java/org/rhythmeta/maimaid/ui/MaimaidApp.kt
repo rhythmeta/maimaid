@@ -230,6 +230,7 @@ fun MaimaidApp(
     val enableBlur = LocalEnableBlur.current
     val enableTopBarProgressiveBlur = LocalEnableTopBarProgressiveBlur.current
     val collections by container.songCollectionRepository.collections.collectAsStateWithLifecycle(emptyList())
+    val profiles by container.profileRepository.profiles.collectAsStateWithLifecycle(emptyList())
     val initialCatalogState by viewModel.initialCatalogState.collectAsStateWithLifecycle()
     val showScannerBoundingBoxes by viewModel.showScannerBoundingBoxes.collectAsStateWithLifecycle()
     var pendingSgwcmaidCode by remember { mutableStateOf<String?>(null) }
@@ -578,11 +579,13 @@ fun MaimaidApp(
     val homePage: @Composable (Dp, LazyGridState) -> Unit = { contentTopPadding, gridState ->
         HomeScreen(
             state = uiState,
+            profiles = profiles,
             presetAvatarRepository = container.presetAvatarRepository,
             contentTopPadding = contentTopPadding,
             gridState = gridState,
             onOpenDetail = openDetail,
             onEditProfile = { showHomeProfileEditor = true },
+            onActivateProfile = container.profileRepository::activate,
         )
     }
     val rootPage: @Composable (RootDestination, Dp) -> Unit = { page, contentTopPadding ->

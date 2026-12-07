@@ -24,7 +24,6 @@ struct BestTableSummaryCard: View {
 
     private let newAccent = Color(hex: "#FF6B6B")
     private let oldAccent = Color(hex: "#4ECDC4")
-    private let starAccent = Color(hex: "#FFB300")
 
     private var totalStats: Best50SummaryStats? {
         Best50StatsCalculator.calculate(data.b15 + data.b35)
@@ -181,11 +180,7 @@ struct BestTableSummaryCard: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             Group {
                 if let stats, stats.hasDxData {
-                    ScoreTintBadge(
-                        text: "\(stats.dxStars) ★",
-                        tint: stats.dxStars > 0 ? starAccent : .secondary,
-                        font: .caption2.bold()
-                    )
+                    DXStarBadge(stars: stats.dxStars, font: .caption2.bold())
                 }
             }
             .frame(width: 40, alignment: .trailing)

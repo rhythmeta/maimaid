@@ -77,11 +77,10 @@ class ProfileRepository(
         return profile
     }
 
-    suspend fun activate(profile: UserProfileEntity) {
-        activeProfileMutex.withLock {
-            profileDao.activate(profile)
-        }
-        onProfileChanged()
+    suspend fun activate(profileId: String): Boolean {
+        val activated = activeProfileMutex.withLock { profileDao.activate(profileId) > 0 }
+        if (activated) onProfileChanged()
+        return activated
     }
 
     suspend fun delete(profile: UserProfileEntity): Boolean {

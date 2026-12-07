@@ -19,6 +19,7 @@ data class Best50State(
     val b15: List<RatingUtils.Entry> = emptyList(),
     val latestVersion: String? = null,
     val isEmpty: Boolean = true,
+    val profileId: String? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -57,7 +58,7 @@ class Best50Repository(
                         constantMode = constantMode,
                         chartFit = chartFit,
                         filters = filters,
-                    )
+                    ).copy(profileId = profile.id)
                 }
             }
         }.flowOn(Dispatchers.Default)

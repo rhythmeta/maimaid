@@ -5,11 +5,10 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import org.rhythmeta.maimaid.ui.components.ScoreBadgeLabel
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -22,13 +21,11 @@ internal fun ScoreTintBadge(
     modifier: Modifier = Modifier,
     textColor: Color = color,
 ) {
-    Text(
+    ScoreBadgeLabel(
         text = text,
         style = fontSize?.let { MiuixTheme.textStyles.footnote2.copy(fontSize = it) }
             ?: MiuixTheme.textStyles.footnote2,
-        fontWeight = FontWeight.Bold,
         color = textColor,
-        maxLines = 1,
         modifier = modifier
             .squircleSurface(
                 color.copy(alpha = 0.14f),

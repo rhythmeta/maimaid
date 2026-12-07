@@ -208,6 +208,15 @@ extension UserDefaults {
 }
 
 struct ThemeUtils {
+    nonisolated static func dxStarBadgeHex(_ stars: Int, highContrastOnLight: Bool) -> String {
+        switch stars {
+        case 1...2: highContrastOnLight ? "196839" : "33bf33"
+        case 3...4: highContrastOnLight ? "a14600" : "ff9900"
+        case 5: highContrastOnLight ? "715900" : "ffd700"
+        default: highContrastOnLight ? "61646b" : "b0b3ba"
+        }
+    }
+
     static func colorForDifficulty(
         _ difficulty: String,
         _ type: String?,

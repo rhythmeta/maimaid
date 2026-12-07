@@ -58,7 +58,7 @@ struct ScoreEntryRow: View {
                     )
 
                     if dxStars > 0 {
-                        ScoreTintBadge(text: "\(dxStars) ★", tint: .yellow)
+                        DXStarBadge(stars: dxStars)
                     }
 
                     if let fc = entry.fc, !fc.isEmpty {

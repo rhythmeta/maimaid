@@ -58,9 +58,9 @@ extension B50ExportCanvas {
         if hasDx {
             let stars = DXScoreStars.count(score: entry.dxScore, maximum: entry.maxDxScore)
             if stars > 0 {
+                let tint = B50ExportPalette.color(ThemeUtils.dxStarBadgeHex(stars, highContrastOnLight: !palette.dark))
                 badgeLeft += badge("\(stars) ★", x: badgeLeft, baseline: top + 90,
-                                   foreground: B50ExportPalette.color("b49a5c"),
-                                   background: alpha(B50ExportPalette.color("bda569"), 0.11)) + 7
+                                   foreground: tint, background: alpha(tint, 0.11)) + 7
             }
         }
         let dxText: String

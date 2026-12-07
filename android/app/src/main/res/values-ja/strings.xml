@@ -41,6 +41,8 @@
 	<string name="widget_personal_best">自己ベスト</string>
 	<string name="home_profile_unbound">未連携ユーザー</string>
 	<string name="home_profile_edit_hint">タップして編集</string>
+	<string name="home_profile_switch">プロフィールを切り替え</string>
+	<string name="home_profile_switch_failed">プロフィールを切り替えられませんでした。プロフィールをタップして再試行してください。</string>
 	<string name="home_best_table_title">ベスト %1$d テーブルを表示</string>
 	<string name="home_best_table_subtitle">B%1$d + B%2$d に基づく DX Rating</string>
 	<string name="home_random">ランダムソング</string>

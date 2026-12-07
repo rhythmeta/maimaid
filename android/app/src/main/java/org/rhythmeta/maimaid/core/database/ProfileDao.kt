@@ -3,7 +3,6 @@ package org.rhythmeta.maimaid.core.database
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Query
-import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -24,9 +23,6 @@ interface ProfileDao {
     @Query("SELECT * FROM user_profiles ORDER BY createdAt")
     suspend fun profiles(): List<UserProfileEntity>
 
-    @Query("UPDATE user_profiles SET isActive = 0")
-    suspend fun clearActiveProfile()
-
     @Upsert
     suspend fun upsert(profile: UserProfileEntity)
 
@@ -36,9 +32,12 @@ interface ProfileDao {
     @Query("DELETE FROM user_profiles")
     suspend fun deleteAll()
 
-    @Transaction
-    suspend fun activate(profile: UserProfileEntity) {
-        clearActiveProfile()
-        upsert(profile.copy(isActive = true))
-    }
+    @Query(
+        """
+        UPDATE user_profiles SET isActive = (id = :profileId)
+        WHERE (isActive = 1 OR id = :profileId)
+          AND EXISTS (SELECT 1 FROM user_profiles WHERE id = :profileId)
+        """,
+    )
+    suspend fun activate(profileId: String): Int
 }

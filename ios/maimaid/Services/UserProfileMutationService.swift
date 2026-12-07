@@ -67,11 +67,20 @@ enum UserProfileMutationService {
             return
         }
 
+        let previousActiveIDs = Set(profiles.filter(\.isActive).map(\.id))
         for profile in profiles {
             profile.isActive = profile.id == profileId
         }
-        ensureSyncConfig(context: context)
-        try context.save()
+        let insertedConfig = ensureSyncConfig(context: context)
+        do {
+            try context.save()
+        } catch {
+            for profile in profiles {
+                profile.isActive = previousActiveIDs.contains(profile.id)
+            }
+            if let insertedConfig { context.delete(insertedConfig) }
+            throw error
+        }
         ScoreService.shared.notifyActiveProfileChanged()
     }
 
@@ -124,10 +133,12 @@ enum UserProfileMutationService {
         }
     }
 
-    private static func ensureSyncConfig(context: ModelContext) {
-        if (try? context.fetch(FetchDescriptor<SyncConfig>()).first) == nil {
-            context.insert(SyncConfig())
-        }
+    @discardableResult
+    private static func ensureSyncConfig(context: ModelContext) -> SyncConfig? {
+        guard (try? context.fetch(FetchDescriptor<SyncConfig>()).first) == nil else { return nil }
+        let config = SyncConfig()
+        context.insert(config)
+        return config
     }
 }
 

@@ -14,15 +14,15 @@ struct HomeView: View {
     @Query private var configs: [SyncConfig]
     @Query(Self.prefetchedSongsDescriptor) private var songs: [Song]
     @Query(sort: \MaimaiIcon.id) private var icons: [MaimaiIcon]
-    @Query(filter: #Predicate<UserProfile> { $0.isActive == true }) private var activeProfiles: [UserProfile]
+    @Query(sort: \UserProfile.createdAt) private var profiles: [UserProfile]
     @Query private var allScores: [Score]
     @AppStorage(UserDefaultsKeys.didPerformInitialSync) private var didPerformInitialSync = false
     @AppStorage(AppStorageKeys.didShowOnboarding) private var didShowOnboarding = false
 
     @State private var profileEditMode: UserProfileEditView.Mode?
+    @State private var isSwitchingProfile = false
     @State private var showingOnboarding = false
-    @State private var computedB50Total: Int = 0
-    @State private var standardB50Total: Int = 0
+    @State private var standardB50Rating: HomeProfileRating?
 
     // Cache invalidation: track fingerprints to avoid redundant recalculation
     @State private var cachedScoreFingerprint = ""
@@ -31,7 +31,7 @@ struct HomeView: View {
     @State private var b50UpdateTask: Task<Void, Never>?
 
     private var config: SyncConfig? { configs.first }
-    private var activeProfile: UserProfile? { activeProfiles.first }
+    private var activeProfile: UserProfile? { profiles.first(where: \.isActive) }
 
     private var currentB35Count: Int {
         activeProfile?.b35Count ?? config?.b35Count ?? 35
@@ -46,7 +46,12 @@ struct HomeView: View {
     }
 
     private var displayRating: Int {
-        max(standardB50Total, activeProfile?.playerRating ?? 0)
+        guard let activeProfile else { return 0 }
+        return HomeProfileRating.display(
+            profileID: activeProfile.id,
+            reported: activeProfile.playerRating,
+            calculated: standardB50Rating
+        )
     }
 
     /// Generates a lightweight fingerprint to detect changes relevant to B50 calculation.
@@ -114,21 +119,27 @@ struct HomeView: View {
                     HomeDashboardView(
                         profileEditMode: $profileEditMode,
                         showingOnboarding: $showingOnboarding,
-                        didShowOnboarding: $didShowOnboarding
+                        didShowOnboarding: $didShowOnboarding,
+                        isSwitchingProfile: $isSwitchingProfile,
+                        profiles: profiles,
+                        activeProfile: activeProfile,
+                        rating: displayRating
                     ) {
                         VStack(spacing: 16) {
-                            // Profile Section
-                            profileHeader
-
-                            // Main "Best Table" Button
                             bestTableButton
-
-                            // Function Grid
                             functionGrid
                         }
                     }
                 }
             )
+            .onChange(of: isSwitchingProfile) { _, isSwitching in
+                if isSwitching {
+                    b50UpdateTask?.cancel()
+                } else {
+                    refreshScoreFingerprintCache()
+                    scheduleB50Update()
+                }
+            }
         }
     }
 
@@ -151,6 +162,7 @@ struct HomeView: View {
     }
 
     private func refreshScoreFingerprintCache() {
+        guard !isSwitchingProfile else { return }
         cachedScoreFingerprint = makeScoreFingerprint(profileId: activeProfile?.id)
     }
 
@@ -177,18 +189,20 @@ struct HomeView: View {
 
     private func scheduleB50Update() {
         b50UpdateTask?.cancel()
+        guard !isSwitchingProfile else { return }
         b50UpdateTask = Task { @MainActor in
             await updateB50IfNeeded()
         }
     }
 
     private func updateB50IfNeeded() async {
+        guard !isSwitchingProfile else { return }
         let fingerprint = b50Fingerprint(scoreFingerprint: cachedScoreFingerprint)
         guard !hasComputedB50 || fingerprint != lastB50Fingerprint else { return }
 
         // Small delay to avoid competing with navigation animations.
         try? await Task.sleep(for: .milliseconds(100))
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, !isSwitchingProfile else { return }
 
         // Re-check after sleep in case state changed while this task was suspended.
         let currentFingerprint = b50Fingerprint(scoreFingerprint: cachedScoreFingerprint)
@@ -201,43 +215,20 @@ struct HomeView: View {
 
         guard !Task.isCancelled else { return }
 
-        let b35Limit = currentB35Count
-        let b15Limit = currentB15Count
         let serverVersion = activeServerLatestVersion
 
-        let totals = await Task.detached(priority: .userInitiated) {
-            if b35Limit == 35 && b15Limit == 15 {
-                let shared = await RatingUtils.calculateB50(
-                    input: input,
-                    b35Count: 35,
-                    b15Count: 15,
-                    latestVersion: serverVersion
-                )
-                return (custom: shared.total, standard: shared.total)
-            }
-
-            async let custom = RatingUtils.calculateB50(
-                input: input,
-                b35Count: b35Limit,
-                b15Count: b15Limit,
-                latestVersion: serverVersion
-            )
-            async let standard = RatingUtils.calculateB50(
+        let total = await Task.detached(priority: .userInitiated) {
+            await RatingUtils.calculateB50(
                 input: input,
                 b35Count: 35,
                 b15Count: 15,
                 latestVersion: serverVersion
-            )
-
-            let customResult = await custom
-            let standardResult = await standard
-            return (custom: customResult.total, standard: standardResult.total)
+            ).total
         }.value
 
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, b50Fingerprint(scoreFingerprint: cachedScoreFingerprint) == fingerprint else { return }
 
-        computedB50Total = totals.custom
-        standardB50Total = totals.standard
+        standardB50Rating = profileId.map { HomeProfileRating(profileID: $0, total: total) }
         lastB50Fingerprint = fingerprint
         hasComputedB50 = true
     }
@@ -362,18 +353,8 @@ struct HomeView: View {
                 )
             }
             .buttonStyle(.plain)
-
-
         }
     }
-    // MARK: - Rating Badge
-
-    private var profileHeader: some View {
-        ProfileCardView(profile: activeProfile, rating: displayRating) {
-            profileEditMode = activeProfile.map { .edit($0.id) } ?? .create
-        }
-    }
-
     private func functionCard(icon: String, title: LocalizedStringKey, subtitle: LocalizedStringKey, gradient: [Color])
         -> some View {
         VStack(alignment: .leading, spacing: 12) {

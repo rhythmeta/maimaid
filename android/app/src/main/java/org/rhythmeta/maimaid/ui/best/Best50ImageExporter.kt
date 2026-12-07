@@ -16,6 +16,7 @@ import android.graphics.Typeface
 import android.os.Build
 import android.util.Log
 import androidx.annotation.ColorInt
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -37,6 +38,7 @@ import org.rhythmeta.maimaid.core.data.Best50StatsCalculator
 import org.rhythmeta.maimaid.core.data.CoverImageStore
 import org.rhythmeta.maimaid.core.data.RatingUtils
 import org.rhythmeta.maimaid.core.data.ScoreRules
+import org.rhythmeta.maimaid.ui.util.ScoreStatusColors
 
 /** Native Canvas implementation of the approved Best Studio export design. */
 internal object Best50ImageExporter {
@@ -642,15 +644,17 @@ internal object Best50ImageExporter {
             }
             if (entry.dxScore > 0 && entry.maxDxScore > 0) {
                 val stars = ScoreRules.dxStars(entry.dxScore, entry.maxDxScore)
-                if (stars > 0)
+                if (stars > 0) {
+                    val tint = ScoreStatusColors.dxStar(stars, highContrastOnLight = !darkTheme).toArgb()
                     badgeLeft += badge(
                         canvas,
                         "$stars ★",
                         badgeLeft,
                         top + 90f,
-                        color("#b49a5c"),
-                        withAlpha(color("#bda569"), .11f)
+                        tint,
+                        withAlpha(tint, .11f)
                     ) + 7f
+                }
             }
             val dxText =
                 if (entry.dxScore > 0 && entry.maxDxScore > 0) "${entry.dxScore} / ${entry.maxDxScore}"

@@ -11,6 +11,12 @@ class ImageDownloader {
         cache.countLimit = 128
         return cache
     }()
+    private let avatarCache: NSCache<AnyObject, UIImage> = {
+        let cache = NSCache<AnyObject, UIImage>()
+        cache.countLimit = 32
+        cache.totalCostLimit = 24 * 1024 * 1024
+        return cache
+    }()
     private var inFlightImageRequests: [URL: Task<UIImage, Error>] = [:]
 
     private lazy var coversDirectory: URL = {
@@ -168,6 +174,30 @@ class ImageDownloader {
     func loadImage(iconId: Int) -> UIImage? {
         let url = getIconUrl(for: iconId)
         return UIImage(contentsOfFile: url.path)
+    }
+
+    func preparedAvatar(imageData: Data?, presetID: Int?) async -> UIImage? {
+        if let imageData, let photo = await preparedAvatar(key: imageData as NSData, data: imageData, file: nil) {
+            return photo
+        }
+        guard let presetID, !Task.isCancelled else { return nil }
+        let file = getIconUrl(for: presetID)
+        return await preparedAvatar(key: file as NSURL, data: nil, file: file)
+    }
+
+    private func preparedAvatar(key: AnyObject, data: Data?, file: URL?) async -> UIImage? {
+        if let cached = avatarCache.object(forKey: key) { return cached }
+        guard let image = await Self.decodeAvatar(data: data, file: file), !Task.isCancelled else { return nil }
+        let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
+        avatarCache.setObject(image, forKey: key, cost: cost)
+        return image
+    }
+
+    @concurrent
+    private static func decodeAvatar(data: Data?, file: URL?) async -> UIImage? {
+        let bytes = data ?? file.flatMap { try? Data(contentsOf: $0) }
+        guard let bytes, let image = UIImage(data: bytes) else { return nil }
+        return await image.byPreparingForDisplay() ?? image
     }
 
     private func ensureDirectoryExists(at directory: URL) {

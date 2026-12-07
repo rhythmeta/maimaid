@@ -42,6 +42,8 @@
 	<string name="widget_personal_best">个人最佳</string>
 	<string name="home_profile_unbound">未绑定用户</string>
 	<string name="home_profile_edit_hint">点击编辑</string>
+	<string name="home_profile_switch">切换档案</string>
+	<string name="home_profile_switch_failed">切换档案失败，请轻点档案重试。</string>
 	<string name="home_best_table_title">查看 Best %1$d 成绩表</string>
 	<string name="home_best_table_subtitle">基于 B%1$d + B%2$d 计算的 DX Rating</string>
 	<string name="home_random">随机歌曲</string>
