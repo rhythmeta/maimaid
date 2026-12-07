@@ -19,14 +19,16 @@ struct HomeProfileSwitcherOverlay: View {
     let onFlightAppear: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let placement = HomeProfileSwitcherPlacement(anchor: cardFrame, viewport: viewport)
         let opacity = Double(min(1, max(0, reveal)))
+        let dimOpacity = colorScheme == .dark ? 0.60 : 0.30
 
         ZStack(alignment: .topLeading) {
             Button(action: onClose) {
-                Rectangle().fill(.black.opacity(0.22 * opacity))
+                Rectangle().fill(.black.opacity(dimOpacity * opacity))
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -36,6 +38,7 @@ struct HomeProfileSwitcherOverlay: View {
             HomeProfileSwitcherOptions(
                 profiles: options,
                 placement: placement,
+                sourceFrame: cardFrame,
                 reveal: reveal,
                 isClosing: isClosing,
                 switchedID: selection?.id,
@@ -47,10 +50,10 @@ struct HomeProfileSwitcherOverlay: View {
                 profile: source,
                 rating: sourceRating,
                 action: onClose,
-                accessory: isClosing && selection == nil ? .switchProfile : .current
+                accessory: isClosing && selection == nil ? .switchProfile : .current,
+                shadowOpacity: 0.02 + 0.14 * opacity
             )
             .frame(width: cardFrame.width)
-            .shadow(color: .black.opacity(0.14 * opacity), radius: 12, y: 5)
             .offset(x: cardFrame.minX, y: cardFrame.minY)
             .accessibilityHint(Text(.HomeProfileSwitch.homeProfileSwitchDismiss))
 

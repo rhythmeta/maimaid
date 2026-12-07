@@ -104,7 +104,7 @@ struct HomeProfileSwitcher<Content: View>: View {
         guard !isClosing else { return }
         let animation: Animation = reduceMotion || opensAbove
             ? .easeOut(duration: 0.2)
-            : .spring(duration: 0.36, bounce: 0.24)
+            : .spring(duration: 0.36, bounce: 0.16)
         withAnimation(animation) { reveal = 1 }
     }
 

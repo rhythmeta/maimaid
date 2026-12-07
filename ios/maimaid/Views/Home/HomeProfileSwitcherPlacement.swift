@@ -1,6 +1,7 @@
 import CoreGraphics
 
 struct HomeProfileSwitcherPlacement {
+    private static let shadowGutter: CGFloat = 16
     let options: CGRect
     let opensAbove: Bool
 
@@ -29,5 +30,9 @@ struct HomeProfileSwitcherPlacement {
             width: options.width,
             height: height
         )
+    }
+
+    func shadowFrame(for list: CGRect) -> CGRect {
+        list.insetBy(dx: -Self.shadowGutter, dy: -Self.shadowGutter)
     }
 }

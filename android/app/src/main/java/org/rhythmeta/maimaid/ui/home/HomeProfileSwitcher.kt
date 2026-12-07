@@ -34,9 +34,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -79,6 +81,7 @@ private val SwitcherGlide = tween<Float>(300, easing = FastOutSlowInEasing)
 private val SwitcherFlight = tween<Float>(200, easing = FastOutSlowInEasing)
 private val SwitcherRatingReveal = tween<Float>(140, easing = FastOutSlowInEasing)
 private val SwitcherOvershoot = 12.dp
+private val SwitcherShadowGutter = 16.dp
 private val ProfileSwitcherCardShape = squircleShape(20.dp)
 
 @Composable
@@ -129,7 +132,7 @@ internal fun HomeProfileSwitcher(
         }
 
         val title = stringResource(R.string.home_profile_switch)
-        val scrim = MiuixTheme.colorScheme.windowDimming.copy(alpha = 0.22f)
+        val scrim = MiuixTheme.colorScheme.windowDimming
         BoxWithConstraints(Modifier.fillMaxSize().semantics { paneTitle = title }) {
             Box(
                 Modifier
@@ -154,6 +157,15 @@ internal fun HomeProfileSwitcher(
             val opensAbove = spaceBelow < 64.dp && spaceAbove > spaceBelow
             val optionsHeight = minOf(384.dp, if (opensAbove) spaceAbove else spaceBelow)
             val optionsTop = if (opensAbove) optionsAbove - optionsHeight else optionsBelow
+            val optionsBottom = optionsTop + optionsHeight
+            val leftGutter = minOf(left, SwitcherShadowGutter)
+            val rightGutter = minOf(maxWidth - left - width, SwitcherShadowGutter)
+            // Include the source card in the viewport so rows can travel through its bounds.
+            val listTop = (if (opensAbove) optionsTop else sourceTop) - SwitcherShadowGutter
+            val listBottom = (if (opensAbove) sourceTop + headerHeight else optionsBottom) + SwitcherShadowGutter
+            val topPadding = optionsTop - listTop
+            val bottomPadding = listBottom - optionsBottom + if (opensAbove) 0.dp else SwitcherOvershoot
+            val sourceCenter = sourceTop + headerHeight / 2
 
             LaunchedEffect(dismissRequested, opensAbove) {
                 if (dismissRequested) {
@@ -172,28 +184,48 @@ internal fun HomeProfileSwitcher(
 
             Column(
                 Modifier
-                    .absoluteOffset(x = left, y = optionsTop)
-                    .width(width)
-                    .height(optionsHeight),
+                    .absoluteOffset(x = left - leftGutter, y = listTop)
+                    .width(width + leftGutter + rightGutter)
+                    .height((listBottom - listTop).coerceAtLeast(0.dp)),
                 verticalArrangement = if (opensAbove) Arrangement.Bottom else Arrangement.Top,
             ) {
-                if (showError) {
-                    Text(
-                        text = stringResource(R.string.home_profile_switch_failed),
-                        color = MiuixTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier
-                            .squircleSurface(MiuixTheme.colorScheme.errorContainer, 12.dp, extension = SquircleExtension)
-                            .padding(8.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
                 LazyColumn(
-                    modifier = Modifier.clipToBounds(),
+                    modifier = Modifier.drawWithContent {
+                        val progress = reveal.value.coerceIn(0f, 1f)
+                        val topClip = if (opensAbove) 0f else (topPadding - SwitcherShadowGutter).toPx() * progress
+                        val bottomClip = if (opensAbove) {
+                            (bottomPadding - SwitcherShadowGutter).toPx() * progress
+                        } else {
+                            0f
+                        }
+                        clipRect(top = topClip, bottom = size.height - bottomClip) { this@drawWithContent.drawContent() }
+                    },
                     state = listState,
                     userScrollEnabled = !dismissRequested,
-                    contentPadding = PaddingValues(bottom = if (opensAbove) 0.dp else SwitcherOvershoot),
+                    contentPadding = PaddingValues.Absolute(
+                        left = leftGutter,
+                        top = topPadding,
+                        right = rightGutter,
+                        bottom = bottomPadding,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (showError) {
+                        item(key = "profile-switch-error") {
+                            Text(
+                                text = stringResource(R.string.home_profile_switch_failed),
+                                color = MiuixTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier
+                                    .squircleSurface(
+                                        MiuixTheme.colorScheme.errorContainer,
+                                        12.dp,
+                                        extension = SquircleExtension,
+                                    )
+                                    .padding(8.dp)
+                                    .semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
+                    }
                     itemsIndexed(options, key = { _, profile -> profile.id }) { index, profile ->
                         var bounds by remember { mutableStateOf(Rect.Zero) }
                         val isTapped = profile.id == pendingProfileId && selection == null
@@ -206,18 +238,26 @@ internal fun HomeProfileSwitcher(
                             showRatingDot = isTapped,
                             ratingExpansion = if (isTapped) ratingReveal.value else 1f,
                             modifier = Modifier
+                                .zIndex(if (opensAbove) index.toFloat() else -index.toFloat())
                                 .onGloballyPositioned { bounds = it.boundsInRoot() }
                                 .graphicsLayer {
                                     val layout = listState.layoutInfo
-                                    val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
+                                    val item = layout.visibleItemsInfo.firstOrNull { it.key == profile.id }
+                                    val progress = reveal.value
                                     if (item != null) {
-                                        val distance = if (opensAbove) {
-                                            layout.viewportEndOffset - item.offset
+                                        val listSourceCenter = if (opensAbove) {
+                                            layout.viewportSize.height - (listBottom - sourceCenter).toPx()
                                         } else {
-                                            layout.viewportStartOffset - item.offset - item.size
+                                            (sourceCenter - listTop).toPx()
                                         }
-                                        translationY = springTranslation(distance.toFloat(), reveal.value, SwitcherOvershoot.toPx())
+                                        val itemCenter = item.offset - layout.viewportStartOffset + item.size / 2f
+                                        translationY = springTranslation(listSourceCenter - itemCenter, progress, SwitcherOvershoot.toPx())
                                     }
+                                    val scale = 0.96f + 0.04f * progress.coerceIn(0f, 1f)
+                                    scaleX = scale
+                                    scaleY = scale
+                                    shape = ProfileSwitcherCardShape
+                                    shadowElevation = 6.dp.toPx()
                                     alpha = if (item == null || profile.id == selection?.profile?.id) 0f else 1f
                                 },
                             onClick = {
@@ -253,7 +293,7 @@ internal fun HomeProfileSwitcher(
                 }
             }
 
-            // Draw the source card in front so the list emerges from behind it.
+            // Keep the original card above the overlapping rows.
             val closingWithoutSwitch = dismissRequested && selection == null
             HomeProfileCard(
                 profile = anchor.profile,

@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeProfileSwitcherOptions: View {
     let profiles: [UserProfile]
     let placement: HomeProfileSwitcherPlacement
+    let sourceFrame: CGRect
     let reveal: CGFloat
     let isClosing: Bool
     let switchedID: UUID?
@@ -13,7 +14,9 @@ struct HomeProfileSwitcherOptions: View {
 
     var body: some View {
         let frame = placement.optionsFrame(contentHeight: contentHeight)
-        let travel = min(104, frame.height) * (placement.opensAbove ? 1 : -1)
+        let shadowFrame = placement.shadowFrame(for: frame)
+        // The drawing area includes the source card while rows overlap it during the animation.
+        let drawingFrame = reduceMotion ? shadowFrame : shadowFrame.union(sourceFrame)
 
         ScrollView {
             LazyVStack(spacing: 8) {
@@ -28,7 +31,14 @@ struct HomeProfileSwitcherOptions: View {
                 }
 
                 ForEach(profiles) { profile in
-                    HomeProfileSwitcherChoice(profile: profile, onSelect: onSelect)
+                    HomeProfileSwitcherChoice(
+                        profile: profile,
+                        viewportOrigin: frame.origin,
+                        sourceCenter: sourceFrame.midY - frame.minY,
+                        reveal: reveal,
+                        reduceMotion: reduceMotion,
+                        onSelect: onSelect
+                    )
                         .opacity(switchedID == profile.id ? 0 : 1)
                         .accessibilityHidden(switchedID == profile.id)
                 }
@@ -40,13 +50,22 @@ struct HomeProfileSwitcherOptions: View {
         .defaultScrollAnchor(placement.opensAbove ? .bottom : .top, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.hidden)
+        .scrollClipDisabled()
         .frame(width: frame.width, height: frame.height)
-        .offset(y: reduceMotion ? 0 : travel * (1 - reveal))
-        .opacity(Double(min(1, max(0, reveal))))
-        .frame(width: frame.width, height: frame.height)
-        .clipped()
         .contentShape(.rect)
-        .offset(x: frame.minX, y: frame.minY)
+        .coordinateSpace(.named("homeProfileSwitcherOptions"))
+        .padding(EdgeInsets(
+            top: frame.minY - drawingFrame.minY,
+            leading: frame.minX - drawingFrame.minX,
+            bottom: drawingFrame.maxY - frame.maxY,
+            trailing: drawingFrame.maxX - frame.maxX
+        ))
+        .clipShape(HomeProfileSwitcherOptionsClip(
+            reveal: reveal,
+            expandedBounds: shadowFrame.offsetBy(dx: -drawingFrame.minX, dy: -drawingFrame.minY)
+        ))
+        .opacity(Double(min(1, max(0, reveal))))
+        .offset(x: drawingFrame.minX, y: drawingFrame.minY)
         .allowsHitTesting(!isClosing)
         .accessibilityHidden(isClosing)
     }

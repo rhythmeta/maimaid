@@ -6,6 +6,7 @@ struct ProfileCardContents: View {
     @AnimatableIgnored var rating: Int?
     @AnimatableIgnored var accessory: ProfileCardView.Accessory
     var expansion: CGFloat
+    var shadowOpacity: Double
 
     var body: some View {
         let avatarSize = 40 + 20 * expansion
@@ -84,7 +85,7 @@ struct ProfileCardContents: View {
         .background {
             RoundedRectangle(cornerRadius: 28)
                 .fill(Color(.secondarySystemGroupedBackground))
-                .shadow(color: .black.opacity(0.02), radius: 8, x: 0, y: 4)
+                .shadow(color: .black.opacity(shadowOpacity), radius: 8, x: 0, y: 4)
         }
         .overlay {
             RoundedRectangle(cornerRadius: 28).strokeBorder(.primary.opacity(0.05), lineWidth: 1)

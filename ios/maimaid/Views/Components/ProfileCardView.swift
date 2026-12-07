@@ -16,6 +16,7 @@ struct ProfileCardView: View {
     var switchAction: (() -> Void)?
     var longPressAction: (() -> Void)?
     var expansion: CGFloat = 1
+    var shadowOpacity = 0.02
 
     var body: some View {
         let visibleAccessory = switchAction != nil ? Accessory.switchButtonSpace : accessory
@@ -24,7 +25,11 @@ struct ProfileCardView: View {
             if let action {
                 Button(action: action) {
                     ProfileCardContents(
-                        profile: profile, rating: rating, accessory: visibleAccessory, expansion: expansion
+                        profile: profile,
+                        rating: rating,
+                        accessory: visibleAccessory,
+                        expansion: expansion,
+                        shadowOpacity: shadowOpacity
                     )
                 }
                 .buttonStyle(.plain)
@@ -33,7 +38,8 @@ struct ProfileCardView: View {
                     profile: profile,
                     rating: rating,
                     accessory: accessory == .disclosure ? .none : accessory,
-                    expansion: expansion
+                    expansion: expansion,
+                    shadowOpacity: shadowOpacity
                 )
             }
         }
