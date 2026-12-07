@@ -15,13 +15,13 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -33,7 +33,7 @@ jobs:
       # exactly, plus a prefix in restore-keys that picks up the newest surviving archive. The
       # save steps reuse that key, so each cache is written at most once per run.
       - name: Restore static image cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             static-worker/public/covers
@@ -43,7 +43,7 @@ jobs:
             static-images-${{ runner.os }}-${{ github.repository }}-
 
       - name: Restore chart asset cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             static-worker/public/chart-assets
@@ -89,7 +89,7 @@ jobs:
 
       - name: Save static image cache
         if: steps.images-restored.outputs.digest != steps.images-built.outputs.digest
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             static-worker/public/covers
@@ -98,7 +98,7 @@ jobs:
 
       - name: Save chart asset cache
         if: steps.mirror-chart-assets.outputs.changed == 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             static-worker/public/chart-assets
