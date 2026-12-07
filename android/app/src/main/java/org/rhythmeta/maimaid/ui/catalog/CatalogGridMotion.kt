@@ -18,12 +18,15 @@ internal class CatalogGridMotion(private val state: CatalogPhotoGridState, priva
         state.transforming = false
     }
 
-    fun settle(anchor: PhotoGridAnchor?, target: Float = settledZoom(state.zoom)) {
+    fun settle(anchor: PhotoGridAnchor?, target: Float = settledZoom(state.zoom), saveColumns: Boolean = false) {
         interrupt()
         if (anchor == null) return
         val targetZoom = target.coerceIn(1f, 2f)
         val initialZoom = state.zoom
-        if (initialZoom == targetZoom && !state.outsideScrollBounds) return
+        if (initialZoom == targetZoom && !state.outsideScrollBounds) {
+            if (saveColumns) state.columnSelections.trySend(catalogGridColumns(targetZoom))
+            return
+        }
         val initialCorrection = state.scrollOffset - state.anchoredScroll(initialZoom, anchor)
         val finalCorrection = state.settlingCorrection(targetZoom, anchor)
         val current = generation
@@ -39,6 +42,7 @@ internal class CatalogGridMotion(private val state: CatalogPhotoGridState, priva
                 }
                 state.transform(targetZoom, anchor, scrollCorrection = finalCorrection)
                 state.scrollBy(0f)
+                if (saveColumns) state.columnSelections.trySend(catalogGridColumns(targetZoom))
             } finally {
                 if (current == generation) state.transforming = false
             }

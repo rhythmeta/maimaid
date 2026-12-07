@@ -79,7 +79,7 @@ extension CloudSnapshotStore {
     }
     if FileManager.default.fileExists(atPath: environment.foreignURL.path) {
       result.settings += try RHYSnapshot(serializedBytes: Data(contentsOf: environment.foreignURL))
-        .settings
+        .settings.filter { !isPortableAndroidSetting($0) }
     }
   }
   struct ScoreSource {

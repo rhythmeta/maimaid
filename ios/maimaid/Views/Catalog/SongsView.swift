@@ -506,6 +506,10 @@ struct SongsView: View {
         .onReceive(NotificationCenter.default.publisher(for: .maimaiSongAliasesDidChange)) { _ in
             updateDisplayedSongs(refreshSnapshots: true)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .maimaiPersonalSettingsDidRestore)) { _ in
+            filterSettings.hideDeletedSongs = UserDefaults.app.hideDeletedSongs
+            filterSettings.showOnlyPlayableSongs = UserDefaults.app.showOnlyPlayableSongs
+        }
         .onChange(of: searchText) { _, _ in updateDisplayedSongs(debounce: .milliseconds(200)) }
         .onChange(of: filterSettings) { _, _ in updateDisplayedSongs() }
         .onChange(of: sortOption) { _, _ in updateDisplayedSongs() }

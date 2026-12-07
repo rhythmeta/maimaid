@@ -58,6 +58,18 @@ class MainViewModel(
         initialValue = true,
     )
 
+    val collectionsSortOption = container.appPreferencesRepository.collectionsSortOption.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = CatalogSortOption.DefaultOrder,
+    )
+
+    val collectionsSortAscending = container.appPreferencesRepository.collectionsSortAscending.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = true,
+    )
+
     val catalogHideUnavailableSongs = container.appPreferencesRepository.catalogHideUnavailableSongs.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -270,6 +282,14 @@ class MainViewModel(
         viewModelScope.launch {
             container.appPreferencesRepository.setThirdPartyScoreSyncEnabled(enabled)
         }
+    }
+
+    fun setCollectionsSortOption(option: CatalogSortOption) {
+        viewModelScope.launch { container.appPreferencesRepository.setCollectionsSortOption(option) }
+    }
+
+    fun setCollectionsSortAscending(ascending: Boolean) {
+        viewModelScope.launch { container.appPreferencesRepository.setCollectionsSortAscending(ascending) }
     }
 
     fun setCatalogSortOption(sortOption: CatalogSortOption) {

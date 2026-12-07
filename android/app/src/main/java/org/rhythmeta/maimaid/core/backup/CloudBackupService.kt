@@ -160,7 +160,11 @@ class CloudBackupService(
             output
         }
         snapshot.addAllSettings(preferences.exportBackupSettings())
-        if (foreignSettings.exists()) snapshot.addAllSettings(Proto.Snapshot.parseFrom(foreignSettings.readBytes()).settingsList)
+        if (foreignSettings.exists()) {
+            val stored = Proto.Snapshot.parseFrom(foreignSettings.readBytes())
+            // The local preferences now contain the current values of the shared settings.
+            snapshot.addAllSettings(stored.settingsList.filterNot(IosBackupSettings::isPortable))
+        }
         return snapshot.build().also(BackupCodec::validate)
     }
 
@@ -206,7 +210,9 @@ class CloudBackupService(
                 }
             }
             preferences.restoreBackupSettings(snapshot.settingsList)
-            val foreign = Proto.Snapshot.newBuilder().addAllSettings(snapshot.settingsList.filterNot { it.key.startsWith("android.maimaid.") }).build()
+            val foreign = Proto.Snapshot.newBuilder().addAllSettings(snapshot.settingsList.filterNot {
+                it.key.startsWith(IosBackupSettings.androidPrefix) || IosBackupSettings.isPortable(it)
+            }).build()
             withContext(Dispatchers.IO) { foreignSettings.outputStream().use { it.write(foreign.toByteArray()); it.fd.sync() } }
         } catch (error: Exception) { newAvatars.forEach(avatars::deleteStored); throw error }
     }

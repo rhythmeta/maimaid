@@ -3,11 +3,12 @@ package org.rhythmeta.maimaid.ui.catalog
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.geometry.Offset
+import kotlinx.coroutines.channels.Channel
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
 class CatalogPhotoGridState internal constructor(index: Int = 0, offset: Int = 0, zoom: Float = 1f) {
-    private var hasInitialColumns = false
+    internal val columnSelections = Channel<Int>(Channel.CONFLATED)
     internal var zoom by mutableFloatStateOf(zoom.coerceIn(1f, 2f))
     internal var transforming by mutableStateOf(false)
     internal var scrollOffset by mutableFloatStateOf(0f)
@@ -57,11 +58,11 @@ class CatalogPhotoGridState internal constructor(index: Int = 0, offset: Int = 0
     }
 
     internal fun restoreColumns(columns: Int) {
-        if (!hasInitialColumns && !transforming) {
+        val restoredZoom = if (columns == 3) 2f else 1f
+        if (zoom != restoredZoom) {
             requestedPosition = firstVisibleItemIndex to firstVisibleItemScrollOffset
-            zoom = if (columns == 3) 2f else 1f
+            zoom = restoredZoom
         }
-        hasInitialColumns = true
     }
 
     internal fun prepareLayout(
@@ -126,7 +127,6 @@ class CatalogPhotoGridState internal constructor(index: Int = 0, offset: Int = 0
 
     internal fun transform(value: Float, anchor: PhotoGridAnchor, scrollCorrection: Float = 0f) {
         val old = geometry ?: return
-        hasInitialColumns = true
         zoom = value.coerceIn(1f, 2f)
         val grid = CatalogGridGeometry(old.width, old.gap, old.count, zoom)
         rowKeyOffset += anchor.index / old.columns - anchor.index / grid.columns
@@ -139,9 +139,7 @@ class CatalogPhotoGridState internal constructor(index: Int = 0, offset: Int = 0
         internal val Saver = listSaver<CatalogPhotoGridState, Number>(
             save = { listOf(it.firstVisibleItemIndex, it.firstVisibleItemScrollOffset, it.zoom) },
             restore = {
-                CatalogPhotoGridState(it[0].toInt(), it[1].toInt(), it[2].toFloat()).apply {
-                    hasInitialColumns = true
-                }
+                CatalogPhotoGridState(it[0].toInt(), it[1].toInt(), it[2].toFloat())
             },
         )
     }

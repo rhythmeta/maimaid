@@ -23,19 +23,21 @@ extension CloudSnapshotStore {
         let value = try PropertyListSerialization.propertyList(from: item.bytesValue, format: nil)
           as? [String: Any], let value = value["value"]
       else { throw CloudBackupError.invalid("Invalid personal setting.") }
-      if key == ConstantTablePreferences.settingsKey {
-        guard let data = value as? Data,
-          (try? JSONDecoder().decode(ConstantTableSettings.self, from: data)) != nil
-        else { throw CloudBackupError.invalid("Invalid constant-table setting.") }
-      }
-      if key == ScoreQueryPreferences.filtersKey {
-        guard let data = value as? Data,
-          (try? JSONDecoder().decode(ScoreQueryFilterSettings.self, from: data)) != nil
-        else { throw CloudBackupError.invalid("Invalid score-query filter setting.") }
-      }
       settings[key] = value
     }
+    try validateFilterSetting(ConstantTableSettings.self, key: ConstantTablePreferences.settingsKey, in: settings)
+    try validateFilterSetting(ScoreQueryFilterSettings.self, key: ScoreQueryPreferences.filtersKey, in: settings)
+    try validateFilterSetting(BestTableFilterSettings.self, key: BestTablePreferences.filtersKey, in: settings)
+    importAndroidSettings(snapshot.settings, into: &settings)
     return settings
+  }
+  private static func validateFilterSetting<T: Decodable>(
+    _ type: T.Type, key: String, in settings: [String: Any]
+  ) throws {
+    guard let value = settings[key] else { return }
+    guard let data = value as? Data, (try? JSONDecoder().decode(type, from: data)) != nil else {
+      throw CloudBackupError.invalid("Invalid personal filter setting.")
+    }
   }
   static func replaceProfiles(
     _ snapshot: RHYSnapshot, context: ModelContext, sheets: [String: Sheet]

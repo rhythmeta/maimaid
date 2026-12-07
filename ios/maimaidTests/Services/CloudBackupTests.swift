@@ -72,11 +72,11 @@ struct CloudSnapshotStoreTests {
     #expect(restored.collections.isEmpty)
     #expect(
       restored.settings.contains {
-        $0.key == "android.maimaid.catalog_sort_ascending" && $0.boolValue
+        $0.key == "ios.maimaid.songs.sortAscending" && $0.kind == "bytes"
       })
     #expect(try context.fetchCount(FetchDescriptor<Song>()) == 1)
     #expect(try context.fetchCount(FetchDescriptor<Sheet>()) == 1)
-    #expect(defaults.object(forKey: "songs.sortAscending") == nil)
+    #expect(defaults.bool(forKey: "songs.sortAscending"))
     #expect(FileManager.default.fileExists(atPath: environment.journalURL.path) == false)
     // Simulate process death after a partial replacement: the durable journal must win.
     try Data([1]).write(to: environment.journalURL)
@@ -90,6 +90,118 @@ struct CloudSnapshotStoreTests {
     #expect(defaults.bool(forKey: "songs.sortAscending") == false)
     #expect(FileManager.default.fileExists(atPath: environment.journalURL.path) == false)
   }
+  @Test func importsAndroidViewSettingsAndExportsTheCurrentValues() throws {
+    let name = UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: name))
+    let directory = URL.temporaryDirectory.appending(path: name)
+    defer {
+      defaults.removePersistentDomain(forName: name)
+      try? FileManager.default.removeItem(at: directory)
+    }
+    let environment = CloudSnapshotStore.Environment(directory: directory, defaults: defaults, notifyChanges: false)
+    let container = try makeContainer()
+    let context = container.mainContext
+    context.insert(UserProfile(name: "Before", server: "jp", isActive: true))
+    let bestPreferences = BestTablePreferences(defaults: defaults)
+    let constantPreferences = ConstantTablePreferences(defaults: defaults)
+    var snapshot = try CloudSnapshotStore.export(context: context, environment: environment)
+    snapshot.settings = androidViewSettings()
+    let decoded = try CloudBackupCodec.decode(CloudBackupCodec.encode(snapshot))
+    try CloudSnapshotStore.restore(decoded, context: context, environment: environment)
+    try expectAndroidViewSettings(in: defaults, best: bestPreferences, constantTable: constantPreferences)
+
+    defaults.removeObject(forKey: AppStorageKeys.songsSortOption)
+    let exported = try CloudSnapshotStore.export(context: context, environment: environment)
+    let foreignKeys = exported.settings.filter { $0.key.hasPrefix("android.maimaid.") }.map(\.key)
+    #expect(foreignKeys == ["android.maimaid.enable_blur"])
+    #expect(exported.settings.contains { $0.key == "ios.maimaid.best50.filters" })
+    #expect(exported.settings.contains { $0.key == "ios.maimaid.best50.theoretical" })
+    try CloudSnapshotStore.restore(exported, context: context, environment: environment)
+    #expect(defaults.object(forKey: AppStorageKeys.songsSortOption) == nil)
+  }
+
+  private func androidViewSettings() -> [RHYSetting] {
+    let scoreFilter = """
+      {"selectedDifficulties":["master"],"selectedVersions":["BUDDiES"],"selectedCategories":["POPS＆アニメ"],
+      "selectedTypes":["dx"],"minLevel":13.5,"maxLevel":14.2,"selectedRanks":["SSS+"],
+      "selectedDxStars":[0,5],"selectedFc":["AP+"],"selectedFs":["FDX+"]}
+      """
+    let bestFilter = """
+      {"selectedDifficulties":["expert"],"selectedCategories":["maimai"],"selectedTypes":["std"],
+      "minLevel":11.5,"maxLevel":12.5,"selectedRanks":["SS"],
+      "selectedDxStars":[3],"selectedFc":["FC+"],"selectedFs":["FS+"]}
+      """
+    let strings = [
+      "catalog_sort_option": "VersionAndDate", "collections_sort_option": "Difficulty",
+      "score_query_display_mode": "List", "score_query_sort_mode": "Achievement",
+      "score_query_filter_settings": scoreFilter,
+      "best50_constant_mode": "Fitted", "best50_filter_settings": bestFilter,
+      "constant_table_settings": #"{"minLevel":13.5,"maxLevel":14.2,"selectedCategories":["maimai"],"utageOnly":true}"#
+    ]
+    let booleans = [
+      "catalog_sort_ascending": false, "catalog_hide_unavailable_songs": true, "catalog_show_playable_songs_only": true,
+      "collections_sort_ascending": false, "score_query_sort_ascending": true, "best50_theoretical": true,
+      "enable_blur": true
+    ]
+    let integers: [String: Int64] = [
+      "catalog_grid_columns": 3, "collections_grid_columns": 3,
+      "score_query_grid_columns": 3, "score_query_summary_tab": 3
+    ]
+    return strings.map { key, value in
+      var setting = androidSetting(key, kind: "string")
+      setting.stringValue = value
+      return setting
+    } + booleans.map { key, value in
+      var setting = androidSetting(key, kind: "bool")
+      setting.boolValue = value
+      return setting
+    } + integers.map { key, value in
+      var setting = androidSetting(key, kind: "int")
+      setting.integerValue = value
+      return setting
+    }
+  }
+
+  private func expectAndroidViewSettings(
+    in defaults: UserDefaults, best bestPreferences: BestTablePreferences, constantTable: ConstantTablePreferences
+  ) throws {
+    #expect(defaults.string(forKey: AppStorageKeys.songsSortOption) == SortOption.versionAndDate.rawValue)
+    #expect(defaults.object(forKey: AppStorageKeys.songsSortAscending) as? Bool == false)
+    #expect(defaults.bool(forKey: UserDefaultsKeys.hideDeletedSongs))
+    #expect(defaults.bool(forKey: UserDefaultsKeys.showOnlyPlayableSongs))
+    #expect(defaults.string(forKey: AppStorageKeys.collectionsSortOption) == SortOption.difficulty.rawValue)
+    #expect(defaults.object(forKey: AppStorageKeys.collectionsSortAscending) as? Bool == false)
+    #expect(defaults.string(forKey: AppStorageKeys.scoreQueryDisplayMode) == "list")
+    #expect(defaults.string(forKey: AppStorageKeys.scoreQuerySortMode) == "achievement")
+    #expect(defaults.bool(forKey: AppStorageKeys.scoreQuerySortAscending))
+    #expect(defaults.integer(forKey: AppStorageKeys.songsGridColumns) == 3)
+    #expect(defaults.integer(forKey: AppStorageKeys.collectionsGridColumns) == 3)
+    #expect(defaults.integer(forKey: AppStorageKeys.scoreQueryGridColumns) == 3)
+    #expect(defaults.integer(forKey: AppStorageKeys.scoreQuerySummaryTab) == 3)
+    #expect(defaults.string(forKey: AppStorageKeys.best50ConstantMode) == Best50ConstantMode.fitted.rawValue)
+    let filterData = try #require(defaults.data(forKey: ScoreQueryPreferences.filtersKey))
+    let filters = try JSONDecoder().decode(ScoreQueryFilterSettings.self, from: filterData)
+    #expect(filters == ScoreQueryFilterSettings(
+      selectedDifficulties: ["master"], selectedVersions: ["BUDDiES"], selectedCategories: ["POPS＆アニメ"],
+      selectedTypes: ["dx"], minLevel: 13.5, maxLevel: 14.2, selectedRanks: ["SSS+"],
+      selectedDXStars: [0, 5], selectedFC: ["AP+"], selectedFS: ["FDX+"]))
+    bestPreferences.reload()
+    constantTable.reload()
+    #expect(bestPreferences.theoretical)
+    #expect(bestPreferences.filters == BestTableFilterSettings(
+      selectedDifficulties: ["expert"], minLevel: 11.5, maxLevel: 12.5, selectedCategories: ["maimai"],
+      selectedTypes: ["std"], selectedRanks: ["SS"], selectedDXStars: [3], selectedFC: ["FC+"], selectedFS: ["FS+"]))
+    #expect(constantTable.settings == ConstantTableSettings(
+      minLevel: 13.5, maxLevel: 14.2, selectedCategories: ["maimai"], utageOnly: true))
+  }
+
+  private func androidSetting(_ key: String, kind: String) -> RHYSetting {
+    var setting = RHYSetting()
+    setting.key = "android.maimaid.\(key)"
+    setting.kind = kind
+    return setting
+  }
+
   private func makeContainer() throws -> ModelContainer {
     let schema = Schema([
       Song.self, Sheet.self, Score.self, PlayRecord.self, UserProfile.self, SongCollection.self,

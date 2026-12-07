@@ -173,6 +173,10 @@ struct BestTableView: View {
             Text(.B50ImageExport.b50ImageExportFailed)
         }
         .onAppear(perform: handleAppear)
+        .onReceive(NotificationCenter.default.publisher(for: .maimaiPersonalSettingsDidRestore)) { _ in
+            preferences.reload()
+            migrateLegacyConstantModeIfNeeded()
+        }
         .task(id: activeProfile?.server) {
             guard let server = activeProfile.flatMap({ GameServer(rawValue: $0.server) }) else {
                 cachedServerVersion = nil

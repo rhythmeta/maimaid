@@ -7,20 +7,24 @@ import Observation
 final class ScoreQueryPreferences {
     static let filtersKey = AppStorageKeys.scoreQueryFilterSettings
 
+    private var storedFilters: ScoreQueryFilterSettings
+
     var filters: ScoreQueryFilterSettings {
-        didSet {
-            guard filters != oldValue else { return }
+        get { storedFilters }
+        set {
+            guard storedFilters != newValue else { return }
+            storedFilters = newValue
             save()
         }
     }
 
     init() {
-        filters = Self.load()
+        storedFilters = Self.load()
     }
 
     /// 备份恢复后重新读一次本地值。
     func reload() {
-        filters = Self.load()
+        storedFilters = Self.load()
     }
 
     private func save() {

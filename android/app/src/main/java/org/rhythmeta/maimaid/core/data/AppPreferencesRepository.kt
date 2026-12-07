@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
+import org.rhythmeta.maimaid.core.backup.IosBackupSettings
 import org.rhythmeta.maimaid.ui.theme.CjkFont
 import org.rhythmeta.maimaid.ui.theme.WesternFont
 import org.rhythmeta.maimaid.ui.theme.AppThemeSettings
@@ -21,7 +22,10 @@ import org.rhythmeta.maimaid.ui.theme.ColorMode
 import org.rhythmeta.maimaid.ui.theme.DefaultAppThemeSettings
 import org.rhythmeta.maimaid.ui.theme.effectiveFor
 
-private val Context.appPreferencesDataStore by preferencesDataStore(name = "app_preferences")
+internal val Context.appPreferencesDataStore by preferencesDataStore(
+    name = "app_preferences",
+    produceMigrations = { listOf(CoverGridPreferencesMigration(it)) },
+)
 
 class AppPreferencesRepository(
     context: Context,
@@ -51,6 +55,9 @@ class AppPreferencesRepository(
         "catalog_sort_option" to "string",
         "catalog_sort_ascending" to "bool",
         "catalog_grid_columns" to "int",
+        "collections_sort_option" to "string",
+        "collections_sort_ascending" to "bool",
+        "collections_grid_columns" to "int",
         "catalog_hide_unavailable_songs" to "bool",
         "catalog_show_playable_songs_only" to "bool",
         "score_query_display_mode" to "string",
@@ -71,7 +78,7 @@ class AppPreferencesRepository(
         dataStore.data.first().asMap().mapNotNull { (key, value) ->
             val kind = backupSettingKinds[key.name] ?: return@mapNotNull null
             org.rhythmeta.backup.proto.BackupProtocol.Setting.newBuilder()
-                .setKey("android.maimaid.${key.name}").setKind(kind).apply {
+                .setKey(IosBackupSettings.androidPrefix + key.name).setKind(kind).apply {
                     when (kind) {
                         "int" -> integerValue = (value as Int).toLong()
                         "string" -> stringValue = value as String
@@ -81,9 +88,9 @@ class AppPreferencesRepository(
         }
 
     suspend fun restoreBackupSettings(settings: List<org.rhythmeta.backup.proto.BackupProtocol.Setting>) {
-        val own = settings.filter { it.key.startsWith("android.maimaid.") }
+        val own = IosBackupSettings.importSettings(settings, backupSettingKinds)
         own.forEach { value ->
-            val name = value.key.removePrefix("android.maimaid.")
+            val name = value.key.removePrefix(IosBackupSettings.androidPrefix)
             require(backupSettingKinds[name] == value.kind) { "Unsupported personal setting." }
             if (value.kind == "int") require(value.integerValue in Int.MIN_VALUE..Int.MAX_VALUE)
         }
@@ -94,7 +101,7 @@ class AppPreferencesRepository(
                 "bool" -> values.remove(booleanPreferencesKey(name))
             }
             for (value in own) {
-                val name = value.key.removePrefix("android.maimaid.")
+                val name = value.key.removePrefix(IosBackupSettings.androidPrefix)
                 when (value.kind) {
                     "int" -> values[intPreferencesKey(name)] = value.integerValue.toInt()
                     "string" -> values[stringPreferencesKey(name)] = value.stringValue
@@ -209,6 +216,24 @@ class AppPreferencesRepository(
 
     val catalogSortAscending: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[CatalogSortAscendingKey] ?: true
+    }
+
+    val collectionsSortOption: Flow<CatalogSortOption> = dataStore.data.map { preferences ->
+        preferences[CollectionsSortOptionKey]
+            ?.let { stored -> CatalogSortOption.entries.firstOrNull { it.name == stored } }
+            ?: CatalogSortOption.DefaultOrder
+    }
+
+    val collectionsSortAscending: Flow<Boolean> = dataStore.data.map { preferences ->
+        preferences[CollectionsSortAscendingKey] ?: true
+    }
+
+    suspend fun setCollectionsSortOption(option: CatalogSortOption) {
+        dataStore.edit { it[CollectionsSortOptionKey] = option.name }
+    }
+
+    suspend fun setCollectionsSortAscending(ascending: Boolean) {
+        dataStore.edit { it[CollectionsSortAscendingKey] = ascending }
     }
 
     private val preferencesJson = Json {
@@ -416,6 +441,8 @@ class AppPreferencesRepository(
         val ThirdPartyScoreSyncEnabledKey = booleanPreferencesKey("third_party_score_sync_enabled")
         val CatalogSortOptionKey = stringPreferencesKey("catalog_sort_option")
         val CatalogSortAscendingKey = booleanPreferencesKey("catalog_sort_ascending")
+        val CollectionsSortOptionKey = stringPreferencesKey("collections_sort_option")
+        val CollectionsSortAscendingKey = booleanPreferencesKey("collections_sort_ascending")
         val ChartAudioOffsetMsKey = intPreferencesKey("chart_audio_offset_ms")
         val ChartPreviewSettingsKey = stringPreferencesKey("chart_preview_settings")
         val CatalogHideUnavailableSongsKey = booleanPreferencesKey("catalog_hide_unavailable_songs")

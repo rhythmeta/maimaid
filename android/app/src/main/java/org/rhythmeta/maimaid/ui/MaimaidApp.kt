@@ -94,7 +94,6 @@ import org.rhythmeta.maimaid.ui.catalog.CatalogPhotoGridState
 import org.rhythmeta.maimaid.ui.catalog.CatalogSortTopBarAction
 import org.rhythmeta.maimaid.ui.catalog.CatalogFilterSettings
 import org.rhythmeta.maimaid.ui.catalog.CatalogSearchBar
-import org.rhythmeta.maimaid.core.data.CatalogSortOption
 import org.rhythmeta.maimaid.ui.catalog.CatalogTopBarActions
 import org.rhythmeta.maimaid.ui.catalog.CatalogContainerTransform
 import org.rhythmeta.maimaid.ui.catalog.CatalogCoverTransition
@@ -318,8 +317,8 @@ fun MaimaidApp(
     var collectionsCreateRequested by rememberSaveable { mutableStateOf(false) }
     var collectionsImportRequested by rememberSaveable { mutableStateOf(false) }
     var collectionsDisplayMode by rememberSaveable { mutableStateOf(CatalogDisplayMode.List) }
-    var collectionsSortOption by rememberSaveable { mutableStateOf(CatalogSortOption.DefaultOrder) }
-    var collectionsSortAscending by rememberSaveable { mutableStateOf(true) }
+    val collectionsSortOption by viewModel.collectionsSortOption.collectAsStateWithLifecycle()
+    val collectionsSortAscending by viewModel.collectionsSortAscending.collectAsStateWithLifecycle()
     var selectedCollectionId by rememberSaveable { mutableStateOf<String?>(null) }
     var collectionsRenameRequested by rememberSaveable { mutableStateOf(false) }
 
@@ -771,8 +770,8 @@ fun MaimaidApp(
                         CatalogSortTopBarAction(
                             sortOption = collectionsSortOption,
                             sortAscending = collectionsSortAscending,
-                            onSortOptionChange = { collectionsSortOption = it },
-                            onSortAscendingChange = { collectionsSortAscending = it },
+                            onSortOptionChange = viewModel::setCollectionsSortOption,
+                            onSortAscendingChange = viewModel::setCollectionsSortAscending,
                         )
                         IconButton(onClick = { collectionsRenameRequested = true }) {
                             Icon(

@@ -11,7 +11,8 @@ enum CloudSnapshotStore {
     "scoreQuery.summaryTab", "songs.sortOption", "songs.sortAscending",
     "songs.gridColumns",
     "collections.sortOption", "collections.sortAscending", "collections.gridColumns", "filter.hideDeletedSongs",
-    "filter.showOnlyPlayableSongs", "constantTable.settings"
+    "filter.showOnlyPlayableSongs", ConstantTablePreferences.settingsKey,
+    BestTablePreferences.filtersKey, BestTablePreferences.theoreticalKey
   ]
   struct Environment {
     let directory: URL
@@ -189,7 +190,7 @@ enum CloudSnapshotStore {
       }
     }
     var foreign = RHYSnapshot()
-    foreign.settings = snapshot.settings.filter { !$0.key.hasPrefix("ios.maimaid.") }
+    foreign.settings = snapshot.settings.filter { !$0.key.hasPrefix("ios.maimaid.") && !isPortableAndroidSetting($0) }
     try environment.prepareDirectory()
     try foreign.serializedData().write(
       to: environment.foreignURL, options: [.atomic, .completeFileProtection])

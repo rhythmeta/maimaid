@@ -79,10 +79,12 @@ internal fun <T> ZoomableCoverGrid(
                 scrollToIndex { index -> state.requestScrollToItem(index); true }
                 customActions = buildList {
                     if (state.zoom < 2f) add(CustomAccessibilityAction(zoomIn) {
-                        motion.settle(centerAnchor(), (settledZoom(state.zoom) + 1f).coerceAtMost(2f)); true
+                        motion.settle(centerAnchor(), target = 2f, saveColumns = true)
+                        true
                     })
                     if (state.zoom > 1f) add(CustomAccessibilityAction(zoomOut) {
-                        motion.settle(centerAnchor(), (settledZoom(state.zoom) - 1f).coerceAtLeast(1f)); true
+                        motion.settle(centerAnchor(), target = 1f, saveColumns = true)
+                        true
                     })
                 }
             }
@@ -118,7 +120,7 @@ internal fun <T> ZoomableCoverGrid(
                         transformPointers = pointers
                         if (pinching) event.changes.forEach { it.consume() }
                     } while (event.changes.any { it.pressed })
-                    motion.settle(anchor ?: state.anchorAt(focus, centerOnCover = true))
+                    motion.settle(anchor ?: state.anchorAt(focus, centerOnCover = true), saveColumns = pinching)
                 }
             }
             .scrollable(

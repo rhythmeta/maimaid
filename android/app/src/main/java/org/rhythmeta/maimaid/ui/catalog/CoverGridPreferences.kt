@@ -9,12 +9,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-
-private val Context.coverGridPreferencesDataStore by preferencesDataStore(name = "cover_grid_preferences")
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import org.rhythmeta.maimaid.core.data.appPreferencesDataStore
 
 enum class CoverGridPage(internal val preferenceKey: String) {
     Catalog("catalog_grid_columns"),
@@ -23,10 +23,11 @@ enum class CoverGridPage(internal val preferenceKey: String) {
 }
 
 internal class CoverGridPreferences(context: Context, page: CoverGridPage) {
-    private val store = context.applicationContext.coverGridPreferencesDataStore
+    private val store = context.applicationContext.appPreferencesDataStore
     private val key = intPreferencesKey(page.preferenceKey)
 
-    suspend fun readColumns(): Int = store.data.first()[key]?.takeIf { it == 3 || it == 5 } ?: 5
+    val columns = store.data.map { it[key]?.takeIf { count -> count == 3 || count == 5 } ?: 5 }
+        .distinctUntilChanged()
 
     suspend fun saveColumns(columns: Int) {
         require(columns == 3 || columns == 5)
@@ -40,20 +41,13 @@ fun rememberCatalogPhotoGridState(page: CoverGridPage): CatalogPhotoGridState {
     val preferences = remember(context, page) { CoverGridPreferences(context, page) }
     val state = rememberSaveable(page, saver = CatalogPhotoGridState.Saver) { CatalogPhotoGridState() }
     LaunchedEffect(state, preferences) {
-        var savedColumns = preferences.readColumns()
-        state.restoreColumns(savedColumns)
-        snapshotFlow {
-            if (!state.transforming && (state.zoom == 1f || state.zoom == 2f)) {
-                catalogGridColumns(state.zoom)
-            } else {
-                null
-            }
-        }.filterNotNull().distinctUntilChanged().collect { columns ->
-            if (columns != savedColumns) {
-                preferences.saveColumns(columns)
-                savedColumns = columns
-            }
+        preferences.columns.collectLatest { columns ->
+            snapshotFlow { state.transforming }.first { !it }
+            state.restoreColumns(columns)
         }
+    }
+    LaunchedEffect(state, preferences) {
+        state.columnSelections.receiveAsFlow().collect { preferences.saveColumns(it) }
     }
     return state
 }

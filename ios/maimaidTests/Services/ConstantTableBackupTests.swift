@@ -5,7 +5,7 @@ import Testing
 
 @MainActor
 struct ConstantTableBackupTests {
-    @Test("Constant-table settings and foreign Android settings survive protobuf replacement restore")
+    @Test("Constant-table and catalog settings survive protobuf replacement restore")
     func settingsRoundTripAndLegacyRestore() throws {
         let name = UUID().uuidString
         let directory = URL.temporaryDirectory.appending(path: name)
@@ -45,7 +45,7 @@ struct ConstantTableBackupTests {
         preferences.reload()
         #expect(preferences.settings == saved)
         let restored = try CloudSnapshotStore.export(context: context, environment: environment)
-        #expect(restored.settings.contains { $0.key == "android.maimaid.catalog_sort_ascending" && $0.boolValue })
+        #expect(restored.settings.contains { $0.key == "ios.maimaid.songs.sortAscending" })
 
         try CloudSnapshotStore.restore(fixture, context: context, environment: environment)
         preferences.reload()
