@@ -7,14 +7,13 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "Asia/Shanghai"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
     labels:
       - "dependencies"
     groups:
-      minor-patch:
-        update-types:
-          - "minor"
-          - "patch"
+      all:
+        patterns:
+          - "*"
   - package-ecosystem: "gradle"
     directory: "/android"
     schedule:
@@ -22,14 +21,13 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "Asia/Shanghai"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
     labels:
       - "dependencies"
     groups:
-      minor-patch:
-        update-types:
-          - "minor"
-          - "patch"
+      all:
+        patterns:
+          - "*"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -37,14 +35,13 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "Asia/Shanghai"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 5
     labels:
       - "dependencies"
     groups:
-      minor-patch:
-        update-types:
-          - "minor"
-          - "patch"
+      all:
+        patterns:
+          - "*"
   - package-ecosystem: "swift"
     directory: "/ios"
     schedule:
@@ -56,7 +53,6 @@ updates:
     labels:
       - "dependencies"
     groups:
-      minor-patch:
-        update-types:
-          - "minor"
-          - "patch"
+      all:
+        patterns:
+          - "*"
