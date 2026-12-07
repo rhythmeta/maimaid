@@ -124,7 +124,7 @@ enum LocalScoreImportService {
           context: context)
       case .divingFish, .lxns:
         saved = ScoreService.shared.saveScore(
-          sheet: sheet, rate: item.achievement, rank: "",
+          sheet: sheet, rate: item.achievement,
           dxScore: item.dxScore, fc: incomingFC, fs: incomingFS,
           achievementDate: item.playedAt ?? Date(), context: context)
       }
@@ -141,7 +141,7 @@ enum LocalScoreImportService {
         if fingerprints.insert(key).inserted {
           _ = ScoreService.shared.recordPlay(
             id: id, sheet: sheet, rate: item.achievement,
-            rank: OtogameImportPolicy.calculatedRank(for: item.achievement),
+            rank: RatingUtils.calculateRank(achievement: item.achievement),
             dxScore: item.dxScore,
             fc: item.fc, fs: item.fs, playDate: date, context: context)
           changed = true

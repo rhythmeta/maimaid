@@ -135,19 +135,13 @@ struct UserProfileEditView: View {
             avatarURL: avatarUrl
         )
         do {
-            let savedProfileId = try UserProfileMutationService.save(
+            try UserProfileMutationService.save(
                 profileId: profileId,
                 values: values,
                 context: modelContext
             )
             isSaving = false
             dismiss()
-            Task {
-                await UserProfileMutationService.synchronizeProfileUpdate(
-                    profileId: savedProfileId,
-                    context: modelContext
-                )
-            }
         } catch {
             isSaving = false
             errorMessage = error.localizedDescription

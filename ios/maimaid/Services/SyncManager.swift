@@ -27,12 +27,6 @@ private struct LxnsScoreUploadRequest: Encodable {
     let scores: [LxnsScoreUploadRecord]
 }
 
-enum LxnsTokenRefreshResult {
-    case success(String)
-    case expired
-    case failed
-}
-
 @MainActor
 class SyncManager {
     static let shared = SyncManager()
@@ -43,53 +37,17 @@ class SyncManager {
         sheet.song?.title ?? String(localized: "common.unknown")
     }
 
-    /// Unified sync entry for manual score-save flow:
-    /// backend incremental sync + third-party (DF/LXNS) sync.
+    /// Uploads a saved score to third-party services when enabled.
     func syncAfterScoreSave(sheet: Sheet, score: Score, context: ModelContext) async {
         await uploadToThirdPartiesIfNeeded(sheet: sheet, score: score, context: context)
-    }
-
-    /// Legacy entry: syncs multiple scores to third-party services when enabled.
-    func uploadScoresIfNeeded(scores: [(Sheet, Score)], config: SyncConfig) async {
-        guard config.isAutoUploadEnabled else {
-            return
-        }
-        for (sheet, score) in scores {
-            await uploadScoreIfNeeded(sheet: sheet, score: score, config: config)
-        }
-    }
-
-    /// Legacy entry used by old call sites. This path only targets third-party sync.
-    func uploadScoreIfNeeded(sheet: Sheet, score: Score, config: SyncConfig) async {
-        guard config.isAutoUploadEnabled else {
-            return
-        }
-
-        let context = config.modelContext ?? score.modelContext ?? sheet.modelContext
-        guard let context else {
-            print("SyncManager: 成绩上行失败，缺少可用数据上下文。")
-            return
-        }
-        await uploadToThirdPartiesIfNeeded(
-            sheet: sheet,
-            score: score,
-            context: context,
-            isEnabled: true
-        )
-    }
-
-    /// Syncs a score immediately to backend when user is authenticated.
-    func uploadScoreImmediately(sheet: Sheet, score: Score, context: ModelContext) async {
-        // Personal cloud data is saved only through manual Rhythmeta snapshots.
     }
 
     private func uploadToThirdPartiesIfNeeded(
         sheet: Sheet,
         score: Score,
-        context: ModelContext,
-        isEnabled: Bool? = nil
+        context: ModelContext
     ) async {
-        let thirdPartySyncEnabled = isEnabled ?? loadThirdPartySyncEnabled(context: context)
+        let thirdPartySyncEnabled = loadThirdPartySyncEnabled(context: context)
         guard thirdPartySyncEnabled else {
             return
         }
@@ -122,26 +80,6 @@ class SyncManager {
         )
     }
 
-    /// Deletion path fallback: run a full overwrite backup so removed records can be reflected server-side.
-    func syncCloudSnapshotIfNeeded(context: ModelContext) async {
-        // Personal cloud data is saved only through manual Rhythmeta snapshots.
-    }
-
-    func markCloudDataPending(profileId: UUID, context: ModelContext, fullReplace: Bool = false) {
-        // Personal cloud data is saved only through manual Rhythmeta snapshots.
-    }
-
-    private func uploadToBackend(sheet: Sheet, score: Score, profile: UserProfile) async {
-        print("SyncManager: [Backend] 开始上传成绩。")
-
-        do {
-            try await BackendIncrementalSyncService.pushScoreUpdate(profile: profile, sheet: sheet, score: score)
-            print("SyncManager: [Backend] 「\(sheetTitle(sheet))」上传成功。")
-        } catch {
-            print("SyncManager: [Backend] 上传出错：\(error.localizedDescription)")
-        }
-    }
-
     private func loadThirdPartySyncEnabled(context: ModelContext) -> Bool {
         let descriptor = FetchDescriptor<SyncConfig>()
         return (try? context.fetch(descriptor))?.first?.isAutoUploadEnabled ?? false
@@ -161,13 +99,15 @@ class SyncManager {
         do {
             try await BackendImportService.syncDivingFishScore(
                 profileId: profile.id.uuidString.lowercased(),
-                title: sheet.song?.title ?? "",
-                chartType: normalizedType == "dx" ? "dx" : "standard",
-                levelIndex: ThemeUtils.mapDifficultyToIndex(sheet.difficulty),
-                achievements: score.rate,
-                dxScore: score.dxScore,
-                fc: score.fc,
-                fs: score.fs
+                record: DivingFishScoreSyncRecord(
+                    title: sheet.song?.title ?? "",
+                    chartType: normalizedType == "dx" ? "dx" : "standard",
+                    levelIndex: ThemeUtils.mapDifficultyToIndex(sheet.difficulty),
+                    achievements: score.rate,
+                    dxScore: score.dxScore,
+                    fc: score.fc,
+                    fs: score.fs
+                )
             )
             print("SyncManager: [Diving Fish] 「\(sheetTitle(sheet))」上送成功。")
         } catch {
@@ -181,8 +121,7 @@ class SyncManager {
         profile: UserProfile,
         lxnsRefreshToken: String
     ) async {
-        let trimmedRefreshToken = lxnsRefreshToken.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedRefreshToken.isEmpty else {
+        guard !lxnsRefreshToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             print("SyncManager: [LXNS] 跳过上送，缺少 Refresh Token。")
             return
         }
@@ -190,7 +129,8 @@ class SyncManager {
             print("SyncManager: [LXNS] 跳过上送，缺少可用歌曲 ID。")
             return
         }
-        guard let accessToken = await refreshLxnsToken(profileId: profile.id) else {
+        let accessToken = try? await ScoreImportAPI.shared.accessToken(provider: .lxns, profileID: profile.id)
+        guard let accessToken else {
             print("SyncManager: [LXNS] 跳过上送，无法获取 Access Token。")
             return
         }
@@ -270,48 +210,10 @@ class SyncManager {
         }
     }
 
-    private func resolveProfile(for score: Score, context: ModelContext) -> UserProfile? {
-        if let profileId = score.userProfileId {
-            let profileById = FetchDescriptor<UserProfile>(
-                predicate: #Predicate<UserProfile> { $0.id == profileId }
-            )
-            if let profile = (try? context.fetch(profileById))?.first {
-                return profile
-            }
-        }
-
-        let activeProfile = FetchDescriptor<UserProfile>(predicate: #Predicate<UserProfile> { $0.isActive == true })
-        if let profile = (try? context.fetch(activeProfile))?.first {
-            return profile
-        }
-
-        let allProfiles = FetchDescriptor<UserProfile>()
-        return (try? context.fetch(allProfiles))?.first
-    }
-
     private func resolveActiveProfile(context: ModelContext) -> UserProfile? {
         let descriptor = FetchDescriptor<UserProfile>(
             predicate: #Predicate<UserProfile> { $0.isActive == true }
         )
         return (try? context.fetch(descriptor))?.first
-    }
-
-    func refreshLxnsToken(profileId: UUID) async -> String? {
-        switch await refreshLxnsTokenResult(profileId: profileId) {
-        case .success(let accessToken):
-            return accessToken
-        case .expired, .failed:
-            return nil
-        }
-    }
-
-    func refreshLxnsTokenResult(profileId: UUID) async -> LxnsTokenRefreshResult {
-        do {
-            return .success(try await ScoreImportAPI.shared.accessToken(provider: .lxns, profileID: profileId))
-        } catch let error as ScoreImportError where error.code == "invalid_grant" {
-            return .expired
-        } catch {
-            return .failed
-        }
     }
 }

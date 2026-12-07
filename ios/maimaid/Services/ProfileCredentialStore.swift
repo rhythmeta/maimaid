@@ -91,10 +91,6 @@ final class ProfileCredentialStore {
         SecItemDelete(keychainQuery(for: profileId) as CFDictionary)
     }
 
-    func hasLxnsBinding(for profileId: UUID) -> Bool {
-        !credentials(for: profileId).lxnsRefreshToken.isEmpty
-    }
-
     @MainActor
     func migrateLegacyCredentialsIfNeeded(context: ModelContext) {
         let profiles = (try? context.fetch(FetchDescriptor<UserProfile>())) ?? []

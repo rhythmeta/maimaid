@@ -29,7 +29,7 @@ enum UserProfileMutationService {
         profileId: UUID?,
         values: UserProfileFormValues,
         context: ModelContext
-    ) throws -> UUID {
+    ) throws {
         let profiles = try context.fetch(
             FetchDescriptor<UserProfile>(sortBy: [SortDescriptor(\UserProfile.createdAt)])
         )
@@ -52,60 +52,46 @@ enum UserProfileMutationService {
         profile.avatarUrl = values.avatarURL
 
         enforceSingleActiveProfile(in: profiles + (profileId == nil ? [profile] : []))
-        let config = ensureSyncConfig(context: context)
-        config.markProfilePendingUpdate(profile.id)
+        ensureSyncConfig(context: context)
         try context.save()
 
         ScoreService.shared.notifyActiveProfileChanged()
-        return profile.id
     }
 
-    static func activate(profileId: UUID, context: ModelContext) throws -> Bool {
+    static func activate(profileId: UUID, context: ModelContext) throws {
         let profiles = try context.fetch(FetchDescriptor<UserProfile>())
         guard let target = profiles.first(where: { $0.id == profileId }) else {
             throw UserProfileMutationError.profileNotFound
         }
         guard !target.isActive || profiles.count(where: \UserProfile.isActive) != 1 else {
-            return false
+            return
         }
 
         for profile in profiles {
             profile.isActive = profile.id == profileId
         }
-        let config = ensureSyncConfig(context: context)
-        config.markProfilePendingUpdate(profileId)
+        ensureSyncConfig(context: context)
         try context.save()
         ScoreService.shared.notifyActiveProfileChanged()
-        return true
     }
 
-    static func delete(profileId: UUID, context: ModelContext) throws -> Bool {
+    static func delete(profileId: UUID, context: ModelContext) throws {
         let descriptor = FetchDescriptor<UserProfile>(
             predicate: #Predicate<UserProfile> { $0.id == profileId }
         )
         guard let profile = try context.fetch(descriptor).first else {
-            return false
+            return
         }
         guard !profile.isActive else {
             throw UserProfileMutationError.activeProfileCannotBeDeleted
         }
 
         try removeLocalData(profileId: profileId, context: context)
-        let config = ensureSyncConfig(context: context)
-        config.markProfilePendingDeletion(profileId)
+        ensureSyncConfig(context: context)
         try context.save()
         ProfileCredentialStore.shared.clearCredentials(for: profileId)
         ScoreService.shared.notifyScoresChanged(for: profileId)
         ScoreService.shared.notifyActiveProfileChanged()
-        return true
-    }
-
-    static func synchronizeProfileUpdate(profileId: UUID, context: ModelContext) async {
-        // Profile edits remain local until the next manual backup.
-    }
-
-    static func synchronizeProfileDeletion(profileId: UUID, context: ModelContext) async {
-        // Profile edits remain local until the next manual backup.
     }
 
     private static func enforceSingleActiveProfile(in profiles: [UserProfile]) {
@@ -138,13 +124,10 @@ enum UserProfileMutationService {
         }
     }
 
-    private static func ensureSyncConfig(context: ModelContext) -> SyncConfig {
-        if let config = try? context.fetch(FetchDescriptor<SyncConfig>()).first {
-            return config
+    private static func ensureSyncConfig(context: ModelContext) {
+        if (try? context.fetch(FetchDescriptor<SyncConfig>()).first) == nil {
+            context.insert(SyncConfig())
         }
-        let config = SyncConfig()
-        context.insert(config)
-        return config
     }
 }
 

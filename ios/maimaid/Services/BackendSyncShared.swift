@@ -1,29 +1,4 @@
 import Foundation
-import Compression
-
-struct BackendSyncFlexibleDouble: Decodable {
-    let value: Double
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        if let number = try? container.decode(Double.self) {
-            value = number
-            return
-        }
-        if let intValue = try? container.decode(Int.self) {
-            value = Double(intValue)
-            return
-        }
-        if let string = try? container.decode(String.self), let parsed = Double(string) {
-            value = parsed
-            return
-        }
-        throw DecodingError.typeMismatch(
-            Double.self,
-            .init(codingPath: decoder.codingPath, debugDescription: "Expected numeric value.")
-        )
-    }
-}
 
 enum BackendSyncShared {
     nonisolated static func canonicalScoreSheetId(for sheet: Sheet) -> String {
@@ -58,38 +33,6 @@ enum BackendSyncShared {
         return map
     }
 
-    nonisolated static func resolveSheet(
-        songIdentifier: String,
-        songId: Int,
-        chartType: String,
-        difficulty: String,
-        sheetMap: [String: Sheet]
-    ) -> Sheet? {
-        let identifierCandidates = [songIdentifier, String(songId)]
-            .compactMap(normalizeIdentifier(_:))
-            .filter { !$0.isEmpty && $0 != "0" }
-        let canonicalType = canonicalChartType(chartType)
-        let canonicalDifficulty = canonicalDifficulty(difficulty)
-        guard !canonicalType.isEmpty, !canonicalDifficulty.isEmpty else {
-            return nil
-        }
-
-        for identifier in identifierCandidates {
-            for separator in ["_", "-"] {
-                let key = sheetKey(
-                    identifier: identifier,
-                    separator: separator,
-                    chartType: canonicalType,
-                    difficulty: canonicalDifficulty
-                )
-                if let sheet = sheetMap[key] {
-                    return sheet
-                }
-            }
-        }
-        return nil
-    }
-
     nonisolated static func resolveSheet(for existingSheetId: String, sheetMap: [String: Sheet]) -> Sheet? {
         let key = existingSheetId.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if let sheet = sheetMap[key] {
@@ -99,29 +42,6 @@ enum BackendSyncShared {
             ? key.replacing("_", with: "-")
             : key.replacing("-", with: "_")
         return sheetMap[swapped]
-    }
-
-    nonisolated static func downloadAvatarData(from avatarURLString: String?) async -> Data? {
-        guard let avatarURLString, let avatarURL = URL(string: avatarURLString) else {
-            return nil
-        }
-
-        var request = URLRequest(url: avatarURL)
-        request.httpMethod = "GET"
-        request.timeoutInterval = 30
-
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let httpResponse = response as? HTTPURLResponse else {
-                return nil
-            }
-            guard (200...299).contains(httpResponse.statusCode), !data.isEmpty else {
-                return nil
-            }
-            return data
-        } catch {
-            return nil
-        }
     }
 
     nonisolated private static func songIdentifiers(for sheet: Sheet) -> Set<String> {

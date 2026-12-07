@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		37D90C31303E0AB600214267 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = 37D90C30303E0AB600214267 /* SwiftProtobuf */; };
-		37D90C33303E0AB600214267 /* SwiftProtobufPluginLibrary in Frameworks */ = {isa = PBXBuildFile; productRef = 37D90C32303E0AB600214267 /* SwiftProtobufPluginLibrary */; };
 		37E6CDAE30BBF4F300464EA4 /* WebP in Frameworks */ = {isa = PBXBuildFile; productRef = 37E6CDAD30BBF4F300464EA4 /* WebP */; };
 /* End PBXBuildFile section */
 
@@ -59,7 +58,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				37D90C33303E0AB600214267 /* SwiftProtobufPluginLibrary in Frameworks */,
 				37E6CDAE30BBF4F300464EA4 /* WebP in Frameworks */,
 				37D90C31303E0AB600214267 /* SwiftProtobuf in Frameworks */,
 			);
@@ -117,7 +115,6 @@
 			name = maimaid;
 			packageProductDependencies = (
 				37D90C30303E0AB600214267 /* SwiftProtobuf */,
-				37D90C32303E0AB600214267 /* SwiftProtobufPluginLibrary */,
 				37E6CDAD30BBF4F300464EA4 /* WebP */,
 			);
 			productName = maimaid;
@@ -613,11 +610,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 37D90C2F303E0AB600214267 /* XCRemoteSwiftPackageReference "swift-protobuf" */;
 			productName = SwiftProtobuf;
-		};
-		37D90C32303E0AB600214267 /* SwiftProtobufPluginLibrary */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 37D90C2F303E0AB600214267 /* XCRemoteSwiftPackageReference "swift-protobuf" */;
-			productName = SwiftProtobufPluginLibrary;
 		};
 		37E6CDAD30BBF4F300464EA4 /* WebP */ = {
 			isa = XCSwiftPackageProductDependency;

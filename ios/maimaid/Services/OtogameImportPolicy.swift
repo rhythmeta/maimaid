@@ -51,26 +51,7 @@ enum OtogameImportPolicy {
         case 11: "SS+"
         case 12: "SSS"
         case 13: "SSS+"
-        default: calculatedRank(for: achievement)
-        }
-    }
-
-    static func calculatedRank(for achievement: Double) -> String {
-        switch achievement {
-        case 100.5...: "SSS+"
-        case 100...: "SSS"
-        case 99.5...: "SS+"
-        case 99...: "SS"
-        case 98...: "S+"
-        case 97...: "S"
-        case 94...: "AAA"
-        case 90...: "AA"
-        case 80...: "A"
-        case 75...: "BBB"
-        case 70...: "BB"
-        case 60...: "B"
-        case 50...: "C"
-        default: "D"
+        default: RatingUtils.calculateRank(achievement: achievement)
         }
     }
 

@@ -88,7 +88,7 @@ struct ChartPreviewView: View {
                 model.release()
             }
             .sheet(item: $exportFile) { file in
-                ActivityShareSheet(activityItems: [file.url])
+                ShareSheetView(items: [file.url])
                     .ignoresSafeArea()
             }
             .alert("chart.preview.save.failed", isPresented: exportErrorBinding) {

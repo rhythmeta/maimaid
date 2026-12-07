@@ -248,30 +248,11 @@ final class ScoreService {
 
     // MARK: - 成绩写入（严格用户隔离）
 
-    /// 计算等级（内联实现，避免依赖循环）
-    private func calculateRank(achievement: Double) -> String {
-        if achievement >= 100.5 { return "SSS+" }
-        if achievement >= 100.0 { return "SSS" }
-        if achievement >= 99.5 { return "SS+" }
-        if achievement >= 99.0 { return "SS" }
-        if achievement >= 98.0 { return "S+" }
-        if achievement >= 97.0 { return "S" }
-        if achievement >= 94.0 { return "AAA" }
-        if achievement >= 90.0 { return "AA" }
-        if achievement >= 80.0 { return "A" }
-        if achievement >= 75.0 { return "BBB" }
-        if achievement >= 70.0 { return "BB" }
-        if achievement >= 60.0 { return "B" }
-        if achievement >= 50.0 { return "C" }
-        return "D"
-    }
-
     /// 保存或更新成绩 - 自动关联当前用户
     @discardableResult
     func saveScore(
         sheet: Sheet,
         rate: Double,
-        rank: String,
         dxScore: Int = 0,
         fc: String? = nil,
         fs: String? = nil,
@@ -281,7 +262,7 @@ final class ScoreService {
         let profileId = currentActiveProfileId(context: context)
         let existingScore = score(for: sheet, context: context)
         let canonicalFC = ThemeUtils.canonicalFC(fc)
-        let calculatedRank = calculateRank(achievement: rate)
+        let calculatedRank = RatingUtils.calculateRank(achievement: rate)
 
         let result: Score
 
@@ -341,7 +322,7 @@ final class ScoreService {
         let profileId = currentActiveProfileId(context: context)
         let existingScore = score(for: sheet, context: context)
         let canonicalFC = ThemeUtils.canonicalFC(fc)
-        let calculatedRank = calculateRank(achievement: rate)
+        let calculatedRank = RatingUtils.calculateRank(achievement: rate)
 
         let result: Score
 

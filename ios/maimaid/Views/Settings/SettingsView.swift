@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import UniformTypeIdentifiers
 
 struct SettingsView: View {
     private enum BackendStatus {
@@ -17,13 +16,6 @@ struct SettingsView: View {
     private var canUseThirdPartyScoreSync: Bool {
         activeProfile?.server == GameServer.cn.rawValue
     }
-    private var hasLxnsBoundAccount: Bool {
-        guard let activeProfile else {
-            return false
-        }
-        return ProfileCredentialStore.shared.hasLxnsBinding(for: activeProfile.id)
-    }
-    @State private var selectedTheme = 0
     @AppStorage(AppStorageKeys.showScannerBoundingBox) private var showScannerBoundingBox: Bool = false
 
     @State private var alertTitle = ""
@@ -253,16 +245,4 @@ struct SettingsView: View {
 
 #Preview {
     SettingsView()
-}
-
-// MARK: - Share Sheet
-
-struct ShareSheetView: UIViewControllerRepresentable {
-    let items: [Any]
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

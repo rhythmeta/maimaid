@@ -217,7 +217,6 @@ final class OtogameImportService {
             ScoreService.shared.saveScore(
                 sheet: item.sheet,
                 rate: item.achievement,
-                rank: OtogameImportPolicy.calculatedRank(for: item.achievement),
                 dxScore: item.deluxeScore,
                 fc: item.fullCombo,
                 fs: item.fullSync,
@@ -233,7 +232,6 @@ final class OtogameImportService {
             let savedScore = ScoreService.shared.saveScore(
                 sheet: item.sheet,
                 rate: item.achievement,
-                rank: OtogameImportPolicy.calculatedRank(for: item.achievement),
                 fc: item.fullCombo,
                 context: context
             )
@@ -250,7 +248,6 @@ final class OtogameImportService {
             throw error
         }
         ScoreService.shared.notifyScoresChanged(for: profileID)
-		BackendIncrementalSyncService.markDataPending(profileId: profileID, context: context)
 
         return OtogameImportResult(
             fetchedCount: fetched.fetchedCount,

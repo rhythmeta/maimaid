@@ -25,29 +25,6 @@ struct B50ExportView: View {
 
 extension B50ExportView {
     @MainActor
-    static func renderImage(
-        b35: [RatingUtils.RatingEntry],
-        b15: [RatingUtils.RatingEntry],
-        totalRating: Int,
-        userName: String?,
-        currentVersion: String? = nil,
-        constantMode: Best50ConstantMode = .server,
-        colorScheme: ColorScheme? = nil,
-        server: String = "jp",
-        avatarData: Data? = nil,
-        filters: BestTableFilterSettings = BestTableFilterSettings(),
-        theoretical: Bool = false
-    ) -> UIImage? {
-        guard let image = renderCGImage(
-            b35: b35, b15: b15, totalRating: totalRating, userName: userName,
-            currentVersion: currentVersion, constantMode: constantMode,
-            colorScheme: colorScheme, server: server, avatarData: avatarData,
-            filters: filters, theoretical: theoretical
-        ) else { return nil }
-        return UIImage(cgImage: image)
-    }
-
-    @MainActor
     static func renderCGImage(
         b35: [RatingUtils.RatingEntry],
         b15: [RatingUtils.RatingEntry],

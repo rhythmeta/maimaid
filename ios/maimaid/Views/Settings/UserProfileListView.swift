@@ -211,18 +211,10 @@ struct UserProfileListView: View {
 
     private func switchToProfile(_ profileId: UUID) {
         do {
-            let didActivate = try UserProfileMutationService.activate(
+            try UserProfileMutationService.activate(
                 profileId: profileId,
                 context: modelContext
             )
-            if didActivate {
-                Task {
-                    await UserProfileMutationService.synchronizeProfileUpdate(
-                        profileId: profileId,
-                        context: modelContext
-                    )
-                }
-            }
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -230,18 +222,10 @@ struct UserProfileListView: View {
 
     private func deleteProfile(_ profileId: UUID) {
         do {
-            let didDelete = try UserProfileMutationService.delete(
+            try UserProfileMutationService.delete(
                 profileId: profileId,
                 context: modelContext
             )
-            if didDelete {
-                Task {
-                    await UserProfileMutationService.synchronizeProfileDeletion(
-                        profileId: profileId,
-                        context: modelContext
-                    )
-                }
-            }
         } catch {
             errorMessage = error.localizedDescription
         }

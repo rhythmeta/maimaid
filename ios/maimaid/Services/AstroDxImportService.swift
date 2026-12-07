@@ -35,7 +35,7 @@ enum AstroDxImportService {
         let previous = ScoreService.shared.score(for: sheet, context: context)
         let before = previous.map(ScoreValues.init)
         let saved = ScoreService.shared.saveScore(
-          sheet: sheet, rate: item.achievement, rank: "", dxScore: item.dxScore,
+          sheet: sheet, rate: item.achievement, dxScore: item.dxScore,
           fc: item.fc, achievementDate: .now, context: context
         )
         if before != ScoreValues(saved) { updated += 1 }
