@@ -592,7 +592,7 @@
 			repositoryURL = "https://github.com/apple/swift-protobuf.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.38.1;
+				minimumVersion = 1.42.1;
 			};
 		};
 		37E6CDAC30BBF4F300464EA4 /* XCRemoteSwiftPackageReference "Swift-WebP" */ = {
