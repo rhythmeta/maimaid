@@ -57,22 +57,8 @@ object RatingUtils {
 
     fun coefficient(achievement: Double): Double = coefficients.lastOrNull { achievement >= it.first }?.second ?: 0.0
 
-    fun rank(achievement: Double): String = when {
-        achievement >= 100.5 -> "SSS+"
-        achievement >= 100.0 -> "SSS"
-        achievement >= 99.5 -> "SS+"
-        achievement >= 99.0 -> "SS"
-        achievement >= 98.0 -> "S+"
-        achievement >= 97.0 -> "S"
-        achievement >= 94.0 -> "AAA"
-        achievement >= 90.0 -> "AA"
-        achievement >= 80.0 -> "A"
-        achievement >= 75.0 -> "BBB"
-        achievement >= 70.0 -> "BB"
-        achievement >= 60.0 -> "B"
-        achievement >= 50.0 -> "C"
-        else -> "D"
-    }
+    fun rank(achievement: Double): String =
+        rankThresholds.lastOrNull { achievement >= it.threshold }?.rank ?: rankThresholds.first().rank
 
     fun isAp(fc: String?): Boolean = fc?.lowercase()?.let { it == "ap" || it == "app" } == true
 

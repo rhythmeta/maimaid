@@ -66,22 +66,7 @@ object ScoreRules {
         else -> null
     }
 
-    fun calculateRank(achievement: Double): String = when {
-        achievement >= 100.5 -> "SSS+"
-        achievement >= 100.0 -> "SSS"
-        achievement >= 99.5 -> "SS+"
-        achievement >= 99.0 -> "SS"
-        achievement >= 98.0 -> "S+"
-        achievement >= 97.0 -> "S"
-        achievement >= 94.0 -> "AAA"
-        achievement >= 90.0 -> "AA"
-        achievement >= 80.0 -> "A"
-        achievement >= 75.0 -> "BBB"
-        achievement >= 70.0 -> "BB"
-        achievement >= 60.0 -> "B"
-        achievement >= 50.0 -> "C"
-        else -> "D"
-    }
+    fun calculateRank(achievement: Double): String = RatingUtils.rank(achievement)
 
     fun canonicalFc(value: String?): String? = when (val normalized = value.normalizedCode()) {
         "fc+", "fcp" -> "fcp"

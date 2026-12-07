@@ -62,7 +62,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -115,6 +114,7 @@ import org.rhythmeta.maimaid.ui.common.DetailScreen
 import org.rhythmeta.maimaid.ui.components.LiquidGlassTab
 import org.rhythmeta.maimaid.ui.components.LiquidGlassTabBar
 import org.rhythmeta.maimaid.ui.components.AppPageScaffold
+import org.rhythmeta.maimaid.ui.components.rememberScrollVisibilityConnection
 import org.rhythmeta.maimaid.ui.home.HomeScreen
 import org.rhythmeta.maimaid.ui.dan.DanPageSwitcher
 import org.rhythmeta.maimaid.ui.dan.DanRegularPage
@@ -290,7 +290,8 @@ fun MaimaidApp(
     var catalogFilterSettings by remember { mutableStateOf(CatalogFilterSettings()) }
     var catalogQuery by rememberSaveable { mutableStateOf("") }
     var catalogSearchExpanded by rememberSaveable { mutableStateOf(false) }
-    var catalogSearchVisible by rememberSaveable { mutableStateOf(true) }
+    val catalogSearchVisibility = rememberSaveable { mutableStateOf(true) }
+    var catalogSearchVisible by catalogSearchVisibility
     var catalogSearchFocusRequestToken by rememberSaveable { mutableIntStateOf(0) }
     var restoreCatalogSearchFocus by rememberSaveable { mutableStateOf(false) }
     var showCatalogFilter by rememberSaveable { mutableStateOf(false) }
@@ -302,11 +303,13 @@ fun MaimaidApp(
     var bestTableFilterRequested by rememberSaveable { mutableStateOf(false) }
     var bestTableFilterActive by rememberSaveable { mutableStateOf(false) }
     var bestTableSelectedPage by rememberSaveable { mutableIntStateOf(BestTableNewPage) }
-    var bestTableSwitcherVisible by rememberSaveable { mutableStateOf(true) }
+    val bestTableSwitcherVisibility = rememberSaveable { mutableStateOf(true) }
+    var bestTableSwitcherVisible by bestTableSwitcherVisibility
     var communityAliasSelectedPage by rememberSaveable {
         mutableIntStateOf(CommunityAliasCandidatesPage)
     }
-    var communityAliasSwitcherVisible by rememberSaveable { mutableStateOf(true) }
+    val communityAliasSwitcherVisibility = rememberSaveable { mutableStateOf(true) }
+    var communityAliasSwitcherVisible by communityAliasSwitcherVisibility
     // Null means no share is pending; the value carries the suffix the user picked in the dropdown.
     var chartPreviewShareFormat by rememberSaveable {
         mutableStateOf<ChartPackageFormat?>(null)
@@ -355,12 +358,15 @@ fun MaimaidApp(
     var recommendationSelectedPage by rememberSaveable {
         mutableIntStateOf(RecommendationNewPage)
     }
-    var recommendationSwitcherVisible by rememberSaveable { mutableStateOf(true) }
+    val recommendationSwitcherVisibility = rememberSaveable { mutableStateOf(true) }
+    var recommendationSwitcherVisible by recommendationSwitcherVisibility
     var danSelectedPage by rememberSaveable { mutableIntStateOf(DanRegularPage) }
-    var danSwitcherVisible by rememberSaveable { mutableStateOf(true) }
+    val danSwitcherVisibility = rememberSaveable { mutableStateOf(true) }
+    var danSwitcherVisible by danSwitcherVisibility
     var danHasTruePage by rememberSaveable { mutableStateOf(false) }
     var scoreQuerySearchExpanded by rememberSaveable { mutableStateOf(false) }
-    var scoreQuerySearchVisible by rememberSaveable { mutableStateOf(true) }
+    val scoreQuerySearchVisibility = rememberSaveable { mutableStateOf(true) }
+    var scoreQuerySearchVisible by scoreQuerySearchVisibility
     var scoreQuerySearchFocusRequestToken by rememberSaveable { mutableIntStateOf(0) }
     var restoreScoreQuerySearchFocus by rememberSaveable { mutableStateOf(false) }
     var showScoreQueryFilter by rememberSaveable { mutableStateOf(false) }
@@ -380,272 +386,42 @@ fun MaimaidApp(
         softwareKeyboardController?.hide()
     }
     val density = LocalDensity.current
-    val catalogSearchShowThreshold = with(density) { 56.dp.toPx() }
-    val catalogSearchHideThreshold = with(density) { 36.dp.toPx() }
-    val catalogSearchScrollConnection = remember(
-        catalogSearchShowThreshold,
-        catalogSearchHideThreshold,
-    ) {
-        object : NestedScrollConnection {
-            private var downwardDistance = 0f
-            private var upwardDistance = 0f
-
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput) {
-                    return super.onPreScroll(available, source)
-                }
-
-                when {
-                    available.y > 0f -> {
-                        upwardDistance = 0f
-                        if (catalogSearchVisible) {
-                            downwardDistance = 0f
-                        } else {
-                            downwardDistance += available.y
-                            if (downwardDistance >= catalogSearchShowThreshold) {
-                                catalogSearchVisible = true
-                                downwardDistance = 0f
-                            }
-                        }
-                    }
-                    available.y < 0f -> {
-                        downwardDistance = 0f
-                        if (catalogSearchFocused || restoreCatalogSearchFocus) {
-                            upwardDistance = 0f
-                        } else if (catalogSearchVisible) {
-                            upwardDistance -= available.y
-                            if (upwardDistance >= catalogSearchHideThreshold) {
-                                catalogSearchVisible = false
-                                upwardDistance = 0f
-                            }
-                        } else {
-                            upwardDistance = 0f
-                        }
-                    }
-                }
-                return super.onPreScroll(available, source)
-            }
-        }
-    }
-    val recommendationSwitcherScrollConnection = remember(
-        catalogSearchShowThreshold,
-        catalogSearchHideThreshold,
-    ) {
-        object : NestedScrollConnection {
-            private var downwardDistance = 0f
-            private var upwardDistance = 0f
-
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput) {
-                    return super.onPreScroll(available, source)
-                }
-
-                when {
-                    available.y > 0f -> {
-                        upwardDistance = 0f
-                        if (recommendationSwitcherVisible) {
-                            downwardDistance = 0f
-                        } else {
-                            downwardDistance += available.y
-                            if (downwardDistance >= catalogSearchShowThreshold) {
-                                recommendationSwitcherVisible = true
-                                downwardDistance = 0f
-                            }
-                        }
-                    }
-                    available.y < 0f -> {
-                        downwardDistance = 0f
-                        if (recommendationSwitcherVisible) {
-                            upwardDistance -= available.y
-                            if (upwardDistance >= catalogSearchHideThreshold) {
-                                recommendationSwitcherVisible = false
-                                upwardDistance = 0f
-                            }
-                        } else {
-                            upwardDistance = 0f
-                        }
-                    }
-                }
-                return super.onPreScroll(available, source)
-            }
-        }
-    }
-    val danSwitcherScrollConnection = remember(
-        catalogSearchShowThreshold,
-        catalogSearchHideThreshold,
-    ) {
-        object : NestedScrollConnection {
-            private var downwardDistance = 0f
-            private var upwardDistance = 0f
-
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput) {
-                    return super.onPreScroll(available, source)
-                }
-
-                when {
-                    available.y > 0f -> {
-                        upwardDistance = 0f
-                        if (danSwitcherVisible) {
-                            downwardDistance = 0f
-                        } else {
-                            downwardDistance += available.y
-                            if (downwardDistance >= catalogSearchShowThreshold) {
-                                danSwitcherVisible = true
-                                downwardDistance = 0f
-                            }
-                        }
-                    }
-                    available.y < 0f -> {
-                        downwardDistance = 0f
-                        if (danSwitcherVisible) {
-                            upwardDistance -= available.y
-                            if (upwardDistance >= catalogSearchHideThreshold) {
-                                danSwitcherVisible = false
-                                upwardDistance = 0f
-                            }
-                        } else {
-                            upwardDistance = 0f
-                        }
-                    }
-                }
-                return super.onPreScroll(available, source)
-            }
-        }
-    }
-    val bestTableSwitcherScrollConnection = remember(
-        catalogSearchShowThreshold,
-        catalogSearchHideThreshold,
-    ) {
-        object : NestedScrollConnection {
-            private var downwardDistance = 0f
-            private var upwardDistance = 0f
-
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput) {
-                    return super.onPreScroll(available, source)
-                }
-
-                when {
-                    available.y > 0f -> {
-                        upwardDistance = 0f
-                        if (bestTableSwitcherVisible) {
-                            downwardDistance = 0f
-                        } else {
-                            downwardDistance += available.y
-                            if (downwardDistance >= catalogSearchShowThreshold) {
-                                bestTableSwitcherVisible = true
-                                downwardDistance = 0f
-                            }
-                        }
-                    }
-                    available.y < 0f -> {
-                        downwardDistance = 0f
-                        if (bestTableSwitcherVisible) {
-                            upwardDistance -= available.y
-                            if (upwardDistance >= catalogSearchHideThreshold) {
-                                bestTableSwitcherVisible = false
-                                upwardDistance = 0f
-                            }
-                        } else {
-                            upwardDistance = 0f
-                        }
-                    }
-                }
-                return super.onPreScroll(available, source)
-            }
-        }
-    }
-    val communityAliasSwitcherScrollConnection = remember(
-        catalogSearchShowThreshold,
-        catalogSearchHideThreshold,
-    ) {
-        object : NestedScrollConnection {
-            private var downwardDistance = 0f
-            private var upwardDistance = 0f
-
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput) {
-                    return super.onPreScroll(available, source)
-                }
-
-                when {
-                    available.y > 0f -> {
-                        upwardDistance = 0f
-                        if (communityAliasSwitcherVisible) {
-                            downwardDistance = 0f
-                        } else {
-                            downwardDistance += available.y
-                            if (downwardDistance >= catalogSearchShowThreshold) {
-                                communityAliasSwitcherVisible = true
-                                downwardDistance = 0f
-                            }
-                        }
-                    }
-                    available.y < 0f -> {
-                        downwardDistance = 0f
-                        if (communityAliasSwitcherVisible) {
-                            upwardDistance -= available.y
-                            if (upwardDistance >= catalogSearchHideThreshold) {
-                                communityAliasSwitcherVisible = false
-                                upwardDistance = 0f
-                            }
-                        } else {
-                            upwardDistance = 0f
-                        }
-                    }
-                }
-                return super.onPreScroll(available, source)
-            }
-        }
-    }
-    val scoreQuerySearchScrollConnection = remember(
-        catalogSearchShowThreshold,
-        catalogSearchHideThreshold,
-        scoreQuerySearchFocused,
-        restoreScoreQuerySearchFocus,
-    ) {
-        object : NestedScrollConnection {
-            private var downwardDistance = 0f
-            private var upwardDistance = 0f
-
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput) {
-                    return super.onPreScroll(available, source)
-                }
-
-                when {
-                    available.y > 0f -> {
-                        upwardDistance = 0f
-                        if (scoreQuerySearchVisible) {
-                            downwardDistance = 0f
-                        } else {
-                            downwardDistance += available.y
-                            if (downwardDistance >= catalogSearchShowThreshold) {
-                                scoreQuerySearchVisible = true
-                                downwardDistance = 0f
-                            }
-                        }
-                    }
-                    available.y < 0f -> {
-                        downwardDistance = 0f
-                        if (scoreQuerySearchFocused || restoreScoreQuerySearchFocus) {
-                            upwardDistance = 0f
-                        } else if (scoreQuerySearchVisible) {
-                            upwardDistance -= available.y
-                            if (upwardDistance >= catalogSearchHideThreshold) {
-                                scoreQuerySearchVisible = false
-                                upwardDistance = 0f
-                            }
-                        } else {
-                            upwardDistance = 0f
-                        }
-                    }
-                }
-                return super.onPreScroll(available, source)
-            }
-        }
-    }
+    val showControlsDistance = with(density) { 56.dp.toPx() }
+    val hideControlsDistance = with(density) { 36.dp.toPx() }
+    val catalogSearchScrollConnection = rememberScrollVisibilityConnection(
+        catalogSearchVisibility,
+        showControlsDistance,
+        hideControlsDistance,
+        searchFocused = catalogSearchFocused,
+        restoringSearchFocus = restoreCatalogSearchFocus,
+    )
+    val recommendationSwitcherScrollConnection = rememberScrollVisibilityConnection(
+        recommendationSwitcherVisibility,
+        showControlsDistance,
+        hideControlsDistance,
+    )
+    val danSwitcherScrollConnection = rememberScrollVisibilityConnection(
+        danSwitcherVisibility,
+        showControlsDistance,
+        hideControlsDistance,
+    )
+    val bestTableSwitcherScrollConnection = rememberScrollVisibilityConnection(
+        bestTableSwitcherVisibility,
+        showControlsDistance,
+        hideControlsDistance,
+    )
+    val communityAliasSwitcherScrollConnection = rememberScrollVisibilityConnection(
+        communityAliasSwitcherVisibility,
+        showControlsDistance,
+        hideControlsDistance,
+    )
+    val scoreQuerySearchScrollConnection = rememberScrollVisibilityConnection(
+        scoreQuerySearchVisibility,
+        showControlsDistance,
+        hideControlsDistance,
+        searchFocused = scoreQuerySearchFocused,
+        restoringSearchFocus = restoreScoreQuerySearchFocus,
+    )
 
     LaunchedEffect(catalogHideUnavailableSongs) {
         if (catalogFilterSettings.hideUnavailableSongs != catalogHideUnavailableSongs) {
