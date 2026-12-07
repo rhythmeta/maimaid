@@ -22,7 +22,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -32,7 +32,7 @@ jobs:
           echo "MAIMAID_BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -40,13 +40,13 @@ jobs:
         run: node --test scripts/android-ci-update.test.mjs
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           # The Gradle caches are several hundred megabytes and compete for the
           # repository's 10 GB Actions cache budget, which the static bundle's
@@ -154,35 +154,35 @@ jobs:
           done
 
       - name: Upload arm64-v8a APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: maimaid-apk-arm64-v8a-${{ github.sha }}
           path: android/app/build/outputs/apk/release/app-arm64-v8a-release.apk
           if-no-files-found: error
 
       - name: Upload armeabi-v7a APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: maimaid-apk-armeabi-v7a-${{ github.sha }}
           path: android/app/build/outputs/apk/release/app-armeabi-v7a-release.apk
           if-no-files-found: error
 
       - name: Upload x86_64 APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: maimaid-apk-x86_64-${{ github.sha }}
           path: android/app/build/outputs/apk/release/app-x86_64-release.apk
           if-no-files-found: error
 
       - name: Upload x86 APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: maimaid-apk-x86-${{ github.sha }}
           path: android/app/build/outputs/apk/release/app-x86-release.apk
           if-no-files-found: error
 
       - name: Upload R8 mapping
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: maimaid-r8-mapping-${{ github.sha }}
           path: android/app/build/outputs/mapping/release/mapping.txt
@@ -190,7 +190,7 @@ jobs:
 
       - name: Setup pnpm
         if: github.ref == 'refs/heads/main'
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Install publishing dependencies
         if: github.ref == 'refs/heads/main'
