@@ -195,7 +195,7 @@ internal class CatalogCoverTransition(
     private val returnSpec = NavSettleSpec.Spring(dampingRatio = 1f, stiffness = 700f)
     private val enterMotion = NavMotion(
         commit = returnSpec,
-        programmatic = NavSettleSpec.Tween(500, CatalogEmphasizedEasing),
+        programmatic = NavSettleSpec.Tween(600, CatalogEmphasizedEasing),
     )
     private val returnMotion = NavMotion(commit = returnSpec, programmatic = returnSpec)
 
