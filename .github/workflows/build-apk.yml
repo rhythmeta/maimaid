@@ -190,7 +190,7 @@ jobs:
 
       - name: Setup pnpm
         if: github.ref == 'refs/heads/main'
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Install publishing dependencies
         if: github.ref == 'refs/heads/main'

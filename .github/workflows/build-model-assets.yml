@@ -51,7 +51,7 @@ jobs:
           NODE
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Setup Wrangler
         run: pnpm dlx wrangler@4.123.0 --version
