@@ -31,7 +31,7 @@ struct ProfileCardContents: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Text(profile?.name ?? String(localized: "home.profile.unbound"))
                         .font(.headline)
@@ -44,17 +44,23 @@ struct ProfileCardContents: View {
                     }
                 }
 
-                if let plate = profile?.plate, !plate.isEmpty {
+                if let plate = profile?.plate, !plate.allSatisfy(\.isWhitespace) {
                     Text(plate)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .padding(.top, 4)
                 } else {
-                    Text("home.profile.editHint")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .opacity(expansion)
-                        .accessibilityHidden(expansion == 0)
+                    ProfileCardEditHintLayout(expansion: expansion) {
+                        Text("home.profile.editHint")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .padding(.top, 4)
+                    }
+                    .clipped()
+                    .opacity(expansion)
+                    .accessibilityHidden(expansion <= 0)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
