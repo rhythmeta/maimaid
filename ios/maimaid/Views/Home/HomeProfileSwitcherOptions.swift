@@ -8,7 +8,8 @@ struct HomeProfileSwitcherOptions: View {
     let isClosing: Bool
     let switchedID: UUID?
     let errorMessage: String?
-    let onSelect: (UserProfile, CGRect) -> Void
+    let drag: HomeProfileSwitcherDrag
+    let onSelect: (UserProfile) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var contentHeight: CGFloat?
 
@@ -33,10 +34,10 @@ struct HomeProfileSwitcherOptions: View {
                 ForEach(profiles) { profile in
                     HomeProfileSwitcherChoice(
                         profile: profile,
-                        viewportOrigin: frame.origin,
                         sourceCenter: sourceFrame.midY - frame.minY,
                         reveal: reveal,
                         reduceMotion: reduceMotion,
+                        drag: drag,
                         onSelect: onSelect
                     )
                         .opacity(switchedID == profile.id ? 0 : 1)
@@ -44,6 +45,7 @@ struct HomeProfileSwitcherOptions: View {
                 }
             }
         }
+        .onChange(of: frame, initial: true) { _, frame in drag.optionsFrame = frame }
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, height in
             if height > 0 { contentHeight = height }
         }
@@ -53,7 +55,7 @@ struct HomeProfileSwitcherOptions: View {
         .scrollClipDisabled()
         .frame(width: frame.width, height: frame.height)
         .contentShape(.rect)
-        .coordinateSpace(.named("homeProfileSwitcherOptions"))
+        .coordinateSpace(.named(HomeProfileSwitcherDrag.optionsCoordinateSpace))
         .padding(EdgeInsets(
             top: frame.minY - drawingFrame.minY,
             leading: frame.minX - drawingFrame.minX,

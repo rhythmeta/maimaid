@@ -8,6 +8,8 @@ struct ProfileCardContents: View {
     var expansion: CGFloat
     var shadowOpacity: Double
 
+    @AnimatableIgnored @Environment(\.isProfileCardPressed) private var isPressed
+
     var body: some View {
         let avatarSize = 40 + 20 * expansion
         let inset = 12 + 4 * expansion
@@ -86,6 +88,10 @@ struct ProfileCardContents: View {
             RoundedRectangle(cornerRadius: 28)
                 .fill(Color(.secondarySystemGroupedBackground))
                 .shadow(color: .black.opacity(shadowOpacity), radius: 8, x: 0, y: 4)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 28)
+                        .fill(.primary.opacity(isPressed ? 0.08 : 0))
+                }
         }
         .overlay {
             RoundedRectangle(cornerRadius: 28).strokeBorder(.primary.opacity(0.05), lineWidth: 1)

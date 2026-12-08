@@ -127,6 +127,51 @@ class HomeProfileSwitcherTest {
         assertEquals(1, edits)
     }
 
+    @Test fun holdingTheSourceAndReleasingOverAProfileSwitchesWithoutAnotherTap() {
+        showHome(first, second)
+        val root = compose.onRoot()
+        val rootOrigin = root.fetchSemanticsNode().boundsInRoot.topLeft
+        val source = compose.onNodeWithText(first.name).fetchSemanticsNode().boundsInRoot.center - rootOrigin
+
+        root.performTouchInput {
+            down(source)
+            moveTo(source, delayMillis = viewConfiguration.longPressTimeoutMillis + 100)
+        }
+        val option = compose.onNodeWithText(second.name).assertIsDisplayed()
+        val target = option.fetchSemanticsNode().boundsInRoot.center - rootOrigin
+        root.performTouchInput { moveTo(target) }
+        assertEquals(first.id, runBlocking { database.profileDao().activeProfile()?.id })
+
+        root.performTouchInput { up() }
+        compose.waitUntil(5_000) { runBlocking { database.profileDao().activeProfile()?.id == second.id } }
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText(first.name)).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText(second.name).assertIsDisplayed()
+        assertEquals(0, edits)
+    }
+
+    @Test fun releasingADragOutsideTheSwitcherDismissesWithoutChangingProfile() {
+        showHome(first, second)
+        val root = compose.onRoot()
+        val rootOrigin = root.fetchSemanticsNode().boundsInRoot.topLeft
+        val source = compose.onNodeWithText(first.name).fetchSemanticsNode().boundsInRoot.center - rootOrigin
+
+        root.performTouchInput {
+            down(source)
+            moveTo(source, delayMillis = viewConfiguration.longPressTimeoutMillis + 100)
+        }
+        compose.onNodeWithText(second.name).assertIsDisplayed()
+        root.performTouchInput {
+            moveTo(percentOffset(0.5f, 0.85f))
+            up()
+        }
+        compose.onNodeWithText(second.name).assertDoesNotExist()
+        compose.onNodeWithText(first.name).assertIsDisplayed()
+        assertEquals(first.id, runBlocking { database.profileDao().activeProfile()?.id })
+        assertEquals(0, edits)
+    }
+
     @Test fun tappingAProfileRevealsItsRatingFromADotBeforeActivationFinishes() {
         val target = second.copy(playerRating = 14_900)
         val allowActivation = CompletableDeferred<Unit>()

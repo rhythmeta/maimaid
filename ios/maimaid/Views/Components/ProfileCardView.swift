@@ -14,7 +14,7 @@ struct ProfileCardView: View {
     var action: (() -> Void)?
     var accessory: Accessory = .disclosure
     var switchAction: (() -> Void)?
-    var longPressAction: (() -> Void)?
+    var isHeldByDrag = false
     var expansion: CGFloat = 1
     var shadowOpacity = 0.02
 
@@ -32,7 +32,7 @@ struct ProfileCardView: View {
                         shadowOpacity: shadowOpacity
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(ProfileCardPressStyle(isHeldByDrag: isHeldByDrag))
             } else {
                 ProfileCardContents(
                     profile: profile,
@@ -60,9 +60,5 @@ struct ProfileCardView: View {
                 .padding(.trailing, 16)
             }
         }
-        .simultaneousGesture(
-            LongPressGesture().onEnded { _ in longPressAction?() },
-            isEnabled: longPressAction != nil
-        )
     }
 }

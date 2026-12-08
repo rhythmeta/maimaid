@@ -8,14 +8,15 @@ struct HomeProfileSwitcherOverlay: View {
     let options: [UserProfile]
     let cardFrame: CGRect
     let viewport: CGSize
-    let selectionOrigin: CGRect
+    let selectionOffset: CGSize
     let isClosing: Bool
     let reveal: CGFloat
     let flight: CGFloat
     let errorMessage: String?
+    let drag: HomeProfileSwitcherDrag
     let onAppear: (Bool) -> Void
     let onClose: () -> Void
-    let onSelect: (UserProfile, CGRect) -> Void
+    let onSelect: (UserProfile) -> Void
     let onFlightAppear: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -43,6 +44,7 @@ struct HomeProfileSwitcherOverlay: View {
                 isClosing: isClosing,
                 switchedID: selection?.id,
                 errorMessage: errorMessage,
+                drag: drag,
                 onSelect: onSelect
             )
 
@@ -62,7 +64,7 @@ struct HomeProfileSwitcherOverlay: View {
                     progress: flight,
                     profile: selection,
                     rating: selectionRating,
-                    origin: selectionOrigin,
+                    launchOffset: selectionOffset,
                     destination: cardFrame,
                     reduceMotion: reduceMotion
                 )
@@ -71,7 +73,6 @@ struct HomeProfileSwitcherOverlay: View {
             }
         }
         .frame(width: viewport.width, height: viewport.height, alignment: .topLeading)
-        .coordinateSpace(.named("homeProfileSwitcher"))
         .accessibilityAction(.escape, onClose)
         .onAppear { onAppear(placement.opensAbove) }
     }

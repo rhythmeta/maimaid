@@ -14,29 +14,33 @@ struct HomeProfileSwitcher<Content: View>: View {
     @State private var source: UserProfile?
     @State private var sourceRating: Int?
     @State private var selection: UserProfile?
-    @State private var selectionOrigin: CGRect = .zero
+    @State private var selectionOffset: CGSize = .zero
     @State private var isClosing = false
     @State private var reveal: CGFloat = 0
     @State private var flight: CGFloat = 0
     @State private var longPressFeedback = false
     @State private var errorMessage: String?
+    @State private var drag = HomeProfileSwitcherDrag()
+    @GestureState private var isHolding = false
 
     var body: some View {
         let card = ProfileCardView(
             profile: activeProfile,
             rating: rating,
             action: edit,
-            switchAction: switchAction,
-            longPressAction: longPressAction
+            switchAction: switchAction
         )
         let selectionRating = selection.map { profile in
             profile.id == activeProfile?.id ? rating : max(0, profile.playerRating)
         }
         let dashboard = ScrollView(.vertical) {
             VStack(spacing: 16) {
-                card.anchorPreference(key: HomeProfileCardAnchor.self, value: .bounds) { anchor in
-                    Optional(anchor)
-                }
+                card
+                    .simultaneousGesture(switcherGesture, isEnabled: canSwitch)
+                    .onGeometryChange(for: CGRect.self) { proxy in
+                        proxy.frame(in: .named(HomeProfileSwitcherDrag.coordinateSpace))
+                    } action: { drag.sourceFrame = $0 }
+                    .anchorPreference(key: HomeProfileCardAnchor.self, value: .bounds) { Optional($0) }
                 content
             }
             .padding(16)
@@ -55,11 +59,12 @@ struct HomeProfileSwitcher<Content: View>: View {
                             options: profiles.filter { $0.id != source.id },
                             cardFrame: proxy[anchor],
                             viewport: proxy.size,
-                            selectionOrigin: selectionOrigin,
+                            selectionOffset: selectionOffset,
                             isClosing: isClosing,
                             reveal: reveal,
                             flight: flight,
                             errorMessage: errorMessage,
+                            drag: drag,
                             onAppear: expand,
                             onClose: close,
                             onSelect: select,
@@ -68,6 +73,10 @@ struct HomeProfileSwitcher<Content: View>: View {
                     }
                     .transition(.identity)
                 }
+            }
+            .coordinateSpace(.named(HomeProfileSwitcherDrag.coordinateSpace))
+            .onChange(of: isHolding) { _, isHolding in
+                if !isHolding { drag.setLocation(nil) }
             }
             .onChange(of: activeProfile?.id) { _, id in
                 if let source, id != source.id, id != selection?.id { close() }
@@ -83,9 +92,22 @@ struct HomeProfileSwitcher<Content: View>: View {
         return { open() }
     }
 
-    private var longPressAction: (() -> Void)? {
-        guard canSwitch else { return nil }
-        return { open(playsHaptic: true) }
+    private var switcherGesture: some Gesture {
+        LongPressGesture()
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named(HomeProfileSwitcherDrag.coordinateSpace)))
+            .updating($isHolding) { value, isHolding, _ in
+                if case .second(true, _) = value { isHolding = true }
+            }
+            .onChanged { value in
+                guard case .second(true, let movement) = value, !isClosing else { return }
+                open(playsHaptic: true)
+                drag.setLocation(movement?.location)
+            }
+            .onEnded { value in
+                drag.setLocation(nil)
+                guard case .second(true, let movement?) = value, source != nil, !isClosing else { return }
+                releaseDrag(at: movement.location)
+            }
     }
 
     private func edit() {
@@ -118,16 +140,32 @@ struct HomeProfileSwitcher<Content: View>: View {
         }
     }
 
-    private func select(_ profile: UserProfile, frame: CGRect) {
-        guard !isClosing else { return }
+    private func releaseDrag(at point: CGPoint) {
+        switch drag.destination(at: point) {
+        case .source:
+            break
+        case .option(let id):
+            guard let profile = profiles.first(where: { $0.id == id }) else {
+                close()
+                return
+            }
+            select(profile)
+        case .outside:
+            close()
+        }
+    }
+
+    private func select(_ profile: UserProfile) {
+        guard !isClosing, let offset = drag.flightOffset(for: profile.id) else { return }
         isSwitchingProfile = true
         do {
             try UserProfileMutationService.activate(profileId: profile.id, context: modelContext)
-            errorMessage = nil
-            isClosing = true
-            selectionOrigin = frame
-            selection = profile
-            withAnimation(.easeInOut(duration: reduceMotion ? 0.14 : 0.20)) { reveal = 0 }
+            withTransaction(Transaction(animation: nil)) {
+                errorMessage = nil
+                isClosing = true
+                selectionOffset = offset
+                selection = profile
+            }
         } catch {
             isSwitchingProfile = false
             errorMessage = error.localizedDescription
@@ -135,6 +173,7 @@ struct HomeProfileSwitcher<Content: View>: View {
     }
 
     private func fly() {
+        withAnimation(.easeInOut(duration: reduceMotion ? 0.14 : 0.20)) { reveal = 0 }
         withAnimation(.easeInOut(duration: reduceMotion ? 0.15 : 0.22)) {
             flight = 1
         } completion: {
@@ -143,10 +182,11 @@ struct HomeProfileSwitcher<Content: View>: View {
     }
 
     private func reset() {
+        drag.reset()
         source = nil
         sourceRating = nil
         selection = nil
-        selectionOrigin = .zero
+        selectionOffset = .zero
         reveal = 0
         flight = 0
         isClosing = false

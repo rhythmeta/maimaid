@@ -24,9 +24,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,11 +39,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -92,6 +97,7 @@ internal fun HomeProfileSwitcher(
     activeRating: Int?,
     profiles: List<UserProfileEntity>,
     presetAvatarRepository: PresetAvatarRepository,
+    drag: HomeProfileSwitcherDrag,
     onActivateProfile: suspend (String) -> Boolean,
 ) {
     PopupLayout(
@@ -102,11 +108,14 @@ internal fun HomeProfileSwitcher(
         enableBackHandler = false,
     ) {
         val options = remember(profiles, anchor.profile.id) { profiles.filter { it.id != anchor.profile.id } }
+        val optionsById = remember(options) { options.associateBy(UserProfileEntity::id) }
         val currentProfileId by rememberUpdatedState(activeProfileId)
         val scope = rememberCoroutineScope()
         val reveal = remember { Animatable(0f) }
         val selectionMotion = remember { Animatable(0f) }
         val listState = rememberLazyListState()
+        val optionCoordinates = remember { mutableStateMapOf<String, LayoutCoordinates>() }
+        var listCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
         var dismissRequested by remember { mutableStateOf(false) }
         var pendingProfileId by remember { mutableStateOf<String?>(null) }
         var selection by remember { mutableStateOf<ProfileSelection?>(null) }
@@ -117,7 +126,43 @@ internal fun HomeProfileSwitcher(
             activeRating.takeIf { activeProfileId == profile.id } ?: profile.playerRating.takeIf { it > 0 }
         }
         val ratingAvailable by rememberUpdatedState(tappedRating != null)
-        val dismiss = { dismissRequested = true }
+        val dismiss = {
+            drag.cancel()
+            dismissRequested = true
+        }
+
+        fun select(target: ProfileSelection) {
+            if (pendingProfileId != null || dismissRequested) return
+            val profileId = target.profile.id
+            pendingProfileId = profileId
+            showError = false
+            scope.launch {
+                val activated = try {
+                    onActivateProfile(profileId)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.e("HomeProfileSwitcher", "Could not activate profile", error)
+                    false
+                }
+                val confirmed = activated && withTimeoutOrNull(3_000) {
+                    snapshotFlow { currentProfileId }.first { it == profileId }
+                } != null
+                if (dismissRequested) return@launch
+                if (confirmed) {
+                    selection = target
+                    dismiss()
+                } else {
+                    pendingProfileId = null
+                    showError = true
+                }
+            }
+        }
+
+        fun optionBounds(profile: UserProfileEntity): Rect? = optionCoordinates[profile.id]
+            ?.takeIf { it.isAttached }
+            ?.boundsInRoot()
+            ?.takeUnless { it.isEmpty }
 
         NavigationBackHandler(
             state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
@@ -166,6 +211,44 @@ internal fun HomeProfileSwitcher(
             val topPadding = optionsTop - listTop
             val bottomPadding = listBottom - optionsBottom + if (opensAbove) 0.dp else SwitcherOvershoot
             val sourceCenter = sourceTop + headerHeight / 2
+            val topClipPx = with(density) { if (opensAbove) 0f else (topPadding - SwitcherShadowGutter).toPx() }
+            val bottomClipPx = with(density) { if (opensAbove) (bottomPadding - SwitcherShadowGutter).toPx() else 0f }
+
+            fun targetAt(position: Offset): ProfileSelection? {
+                if (dismissRequested || pendingProfileId != null || anchor.bounds.contains(position)) return null
+                val coordinates = listCoordinates?.takeIf { it.isAttached } ?: return null
+                val viewport = coordinates.boundsInRoot()
+                val progress = reveal.value.coerceIn(0f, 1f)
+                if (!viewport.contains(position) || position.y < viewport.top + topClipPx * progress ||
+                    position.y >= viewport.bottom - bottomClipPx * progress
+                ) return null
+
+                // Match the draw order when rows overlap during the reveal.
+                val placed = listState.layoutInfo.visibleItemsInfo
+                val frontToBack = if (opensAbove) placed.asReversed() else placed
+                return frontToBack.firstNotNullOfOrNull { item ->
+                    val profile = (item.key as? String)?.let(optionsById::get) ?: return@firstNotNullOfOrNull null
+                    optionBounds(profile)?.takeIf { it.contains(position) }?.let { ProfileSelection(profile, it) }
+                }
+            }
+
+            val resolveTarget by rememberUpdatedState<(Offset) -> ProfileSelection?>(::targetAt)
+            val releaseDrag by rememberUpdatedState<(Offset) -> Unit> { position ->
+                if (!anchor.bounds.contains(position)) {
+                    val target = resolveTarget(position)
+                    if (target == null) dismiss() else select(target)
+                }
+            }
+            val highlightedProfileId by remember(drag) {
+                derivedStateOf { drag.position?.let { resolveTarget(it)?.profile?.id } }
+            }
+            DisposableEffect(drag) {
+                drag.onRelease = { releaseDrag(it) }
+                onDispose {
+                    drag.onRelease = null
+                    drag.cancel()
+                }
+            }
 
             LaunchedEffect(dismissRequested, opensAbove) {
                 if (dismissRequested) {
@@ -190,16 +273,14 @@ internal fun HomeProfileSwitcher(
                 verticalArrangement = if (opensAbove) Arrangement.Bottom else Arrangement.Top,
             ) {
                 LazyColumn(
-                    modifier = Modifier.drawWithContent {
-                        val progress = reveal.value.coerceIn(0f, 1f)
-                        val topClip = if (opensAbove) 0f else (topPadding - SwitcherShadowGutter).toPx() * progress
-                        val bottomClip = if (opensAbove) {
-                            (bottomPadding - SwitcherShadowGutter).toPx() * progress
-                        } else {
-                            0f
-                        }
-                        clipRect(top = topClip, bottom = size.height - bottomClip) { this@drawWithContent.drawContent() }
-                    },
+                    modifier = Modifier
+                        .onPlaced { listCoordinates = it }
+                        .drawWithContent {
+                            val progress = reveal.value.coerceIn(0f, 1f)
+                            clipRect(top = topClipPx * progress, bottom = size.height - bottomClipPx * progress) {
+                                this@drawWithContent.drawContent()
+                            }
+                        },
                     state = listState,
                     userScrollEnabled = !dismissRequested,
                     contentPadding = PaddingValues.Absolute(
@@ -227,7 +308,9 @@ internal fun HomeProfileSwitcher(
                         }
                     }
                     itemsIndexed(options, key = { _, profile -> profile.id }) { index, profile ->
-                        var bounds by remember { mutableStateOf(Rect.Zero) }
+                        DisposableEffect(profile.id) {
+                            onDispose { optionCoordinates.remove(profile.id) }
+                        }
                         val isTapped = profile.id == pendingProfileId && selection == null
                         HomeProfileCard(
                             profile = profile,
@@ -237,9 +320,9 @@ internal fun HomeProfileSwitcher(
                             compact = true,
                             showRatingDot = isTapped,
                             ratingExpansion = if (isTapped) ratingReveal.value else 1f,
+                            isHeldByDrag = highlightedProfileId == profile.id,
                             modifier = Modifier
                                 .zIndex(if (opensAbove) index.toFloat() else -index.toFloat())
-                                .onGloballyPositioned { bounds = it.boundsInRoot() }
                                 .graphicsLayer {
                                     val layout = listState.layoutInfo
                                     val item = layout.visibleItemsInfo.firstOrNull { it.key == profile.id }
@@ -259,34 +342,10 @@ internal fun HomeProfileSwitcher(
                                     shape = ProfileSwitcherCardShape
                                     shadowElevation = 6.dp.toPx()
                                     alpha = if (item == null || profile.id == selection?.profile?.id) 0f else 1f
-                                },
-                            onClick = {
-                                if (pendingProfileId == null && !dismissRequested && !bounds.isEmpty) {
-                                    pendingProfileId = profile.id
-                                    showError = false
-                                    val target = ProfileSelection(profile, bounds)
-                                    scope.launch {
-                                        val activated = try {
-                                            onActivateProfile(profile.id)
-                                        } catch (cancelled: CancellationException) {
-                                            throw cancelled
-                                        } catch (error: Exception) {
-                                            Log.e("HomeProfileSwitcher", "Could not activate profile", error)
-                                            false
-                                        }
-                                        val confirmed = activated && withTimeoutOrNull(3_000) {
-                                            snapshotFlow { currentProfileId }.first { it == profile.id }
-                                        } != null
-                                        if (dismissRequested) return@launch
-                                        if (confirmed) {
-                                            selection = target
-                                            dismiss()
-                                        } else {
-                                            pendingProfileId = null
-                                            showError = true
-                                        }
-                                    }
                                 }
+                                .onPlaced { optionCoordinates[profile.id] = it },
+                            onClick = {
+                                optionBounds(profile)?.let { select(ProfileSelection(profile, it)) }
                             },
                         )
                     }

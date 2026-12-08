@@ -1,5 +1,9 @@
 package org.rhythmeta.maimaid.ui.home
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +37,7 @@ import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,10 +46,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -61,6 +69,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.toSize
 import coil.compose.AsyncImage
 import kotlin.math.roundToInt
+import kotlinx.coroutines.awaitCancellation
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.data.PresetAvatarRepository
 import org.rhythmeta.maimaid.core.database.UserProfileEntity
@@ -100,13 +109,18 @@ fun HomeScreen(
         ?: playerRating.takeIf { it > 0 }
     val tools = remember { homeTools() }
     val switcherVisible = remember { mutableStateOf(false) }
-    var cardBounds by remember { mutableStateOf(Rect.Zero) }
+    val switcherDrag = remember { HomeProfileSwitcherDrag() }
+    var cardCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var switcherAnchor by remember { mutableStateOf<HomeProfileSwitcherAnchor?>(null) }
     val onOpenSwitcher: (() -> Unit)? = if (profile != null && profiles.any { it.id != profile.id }) {
         {
-            if (!switcherVisible.value && !cardBounds.isEmpty) {
-                switcherAnchor = HomeProfileSwitcherAnchor(cardBounds, profile, displayRating)
-                switcherVisible.value = true
+            val coordinates = cardCoordinates
+            if (!switcherVisible.value && coordinates != null && coordinates.isAttached) {
+                val bounds = Rect(coordinates.positionInRoot(), coordinates.size.toSize())
+                if (!bounds.isEmpty) {
+                    switcherAnchor = HomeProfileSwitcherAnchor(bounds, profile, displayRating)
+                    switcherVisible.value = true
+                }
             }
         }
     } else {
@@ -137,8 +151,18 @@ fun HomeScreen(
                 displayRating = displayRating,
                 presetAvatarRepository = presetAvatarRepository,
                 onClick = onEditProfile,
-                modifier = Modifier.onGloballyPositioned { cardBounds = Rect(it.positionInRoot(), it.size.toSize()) },
+                modifier = Modifier
+                    .onGloballyPositioned { cardCoordinates = it }
+                    .pointerInput(switcherDrag) { trackHomeProfileSwitcherDrag(switcherDrag) { cardCoordinates } },
                 onOpenSwitcher = onOpenSwitcher,
+                onLongPressSwitcher = onOpenSwitcher?.let { open ->
+                    {
+                        if (!switcherVisible.value) {
+                            open()
+                            if (switcherVisible.value) switcherDrag.start()
+                        }
+                    }
+                },
             )
         }
 
@@ -166,6 +190,7 @@ fun HomeScreen(
             activeRating = displayRating,
             profiles = profiles,
             presetAvatarRepository = presetAvatarRepository,
+            drag = switcherDrag,
             onActivateProfile = onActivateProfile,
         )
     }
@@ -190,28 +215,47 @@ fun HomeProfileCard(
     expansionFraction: Float = if (compact) 0f else 1f,
     showRatingDot: Boolean = false,
     ratingExpansion: Float = 1f,
+    onLongPressSwitcher: (() -> Unit)? = onOpenSwitcher,
+    isHeldByDrag: Boolean = false,
 ) {
-    val surfaceColor = MiuixTheme.colorScheme.surfaceContainer
+    val colors = MiuixTheme.colorScheme
     val padding = lerp(12.dp, 16.dp, expansionFraction)
     val avatarSize = lerp(40.dp, 64.dp, expansionFraction)
     val titleStyle = lerpTextStyle(MiuixTheme.textStyles.body1, MiuixTheme.textStyles.title3, expansionFraction)
+    val dragInteractions = if (compact) remember { MutableInteractionSource() } else null
+    if (dragInteractions != null && isHeldByDrag) {
+        LaunchedEffect(dragInteractions) {
+            val press = PressInteraction.Press(Offset.Zero)
+            dragInteractions.emit(press)
+            try {
+                awaitCancellation()
+            } finally {
+                dragInteractions.tryEmit(PressInteraction.Cancel(press))
+            }
+        }
+    }
+    val dragIndication = if (dragInteractions != null) {
+        Modifier.indication(dragInteractions, LocalIndication.current)
+    } else {
+        Modifier
+    }
     Card(
         modifier = modifier
             .fillMaxWidth()
             .squircleBorder(
                 width = 1.dp,
-                color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                color = colors.onSurface.copy(alpha = 0.05f),
                 cornerRadius = 20.dp,
                 extension = SquircleExtension,
             ),
         cornerRadius = 20.dp,
-        insideMargin = PaddingValues(padding),
-        colors = CardDefaults.defaultColors(color = surfaceColor),
+        colors = CardDefaults.defaultColors(color = colors.surfaceContainer),
         onClick = if (isLoading) null else onClick,
-        onLongPress = if (isLoading) null else onOpenSwitcher,
+        onLongPress = if (isLoading) null else onLongPressSwitcher,
         showIndication = true,
     ) {
         Row(
+            modifier = dragIndication.padding(padding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(padding),
         ) {
