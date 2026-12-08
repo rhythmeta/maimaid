@@ -78,7 +78,7 @@ sealed interface AppRoute : NavKey {
     data class CollectionDetail(val collectionId: String) : AppRoute
 
     @Serializable
-    data class Song(val songId: String) : AppRoute
+    data class Song(val songId: String, val preferredChartType: String? = null) : AppRoute
 
     /** Full-page chart preview for one sheet of a song. */
     @Serializable
@@ -86,7 +86,11 @@ sealed interface AppRoute : NavKey {
 
     /** Song detail opened from a song cover and presented with its shared-cover transition. */
     @Serializable
-    data class CatalogSong(val songId: String, val transitionId: String) : AppRoute
+    data class CatalogSong(
+        val songId: String,
+        val transitionId: String,
+        val preferredChartType: String? = null,
+    ) : AppRoute
 }
 
 fun AppDetail.toRoute(

@@ -381,7 +381,7 @@ internal fun SongDetailScreen(
             version?.let { type to SongVisualUtils.versionAbbreviation(it, gameVersions) }
         }.toMap()
     }
-    val selectedType = selectedChartType
+    val selectedType = selectedChartType?.takeIf { it in chartTypes }
     LaunchedEffect(chartTypes, selectedType) {
         if (selectedType == null && chartTypes.isNotEmpty()) {
             onSelectedChartTypeChange(

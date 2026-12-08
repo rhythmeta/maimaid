@@ -96,7 +96,7 @@ fun BestTableScreen(
     onFilterRequestHandled: () -> Unit,
     onFilterActiveChanged: (Boolean) -> Unit,
     selectedPage: Int,
-    onOpenSong: (String) -> Unit,
+    onOpenSong: (String, String) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -635,7 +635,7 @@ private fun LazyListScope.bestEntryPage(
     entries: List<RatingUtils.Entry>,
     emptyMessageResource: Int,
     coverImageStore: CoverImageStore,
-    onOpenSong: (String) -> Unit,
+    onOpenSong: (String, String) -> Unit,
 ) {
     if (entries.isEmpty()) {
         item(key = "$sectionKey-empty") {
@@ -676,7 +676,8 @@ private fun LazyListScope.bestEntryPage(
                     playCount = entry.playCount,
                 ),
                 coverImageStore = coverImageStore,
-                onClick = { onOpenSong(entry.songIdentifier) },
+                preferredChartType = entry.type,
+                onClick = { onOpenSong(entry.songIdentifier, entry.type) },
             )
         }
     }

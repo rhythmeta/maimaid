@@ -75,7 +75,7 @@ internal fun ScoreQueryScreen(
     contentTopPadding: Dp,
     showFilterDialog: Boolean,
     onDismissFilter: () -> Unit,
-    onOpenSong: (String) -> Unit,
+    onOpenSong: (String, String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -152,7 +152,7 @@ private fun ScoreQueryGrid(
     contentTopPadding: Dp,
     summaryTab: Int,
     onSummaryTabSelected: (Int) -> Unit,
-    onOpenSong: (String) -> Unit,
+    onOpenSong: (String, String) -> Unit,
 ) {
     if (entries.isEmpty()) {
         ScoreQueryList(
@@ -204,7 +204,7 @@ private fun ScoreQueryGrid(
             animateCoverChanges = gridState.transforming,
             badgeScale = badgeScale,
             enabled = !gridState.transforming && !filler,
-            onClick = { onOpenSong(entry.songIdentifier) },
+            onClick = { onOpenSong(entry.songIdentifier, entry.type) },
         )
     }
 }
@@ -217,7 +217,7 @@ private fun ScoreQueryList(
     contentTopPadding: Dp,
     summaryTab: Int,
     onSummaryTabSelected: (Int) -> Unit,
-    onOpenSong: (String) -> Unit,
+    onOpenSong: (String, String) -> Unit,
 ) {
     TrackTopBarContentScroll(listState)
     Box(modifier = Modifier.fillMaxSize()) {
@@ -263,7 +263,8 @@ private fun ScoreQueryList(
                             playCount = entry.playCount,
                         ),
                         coverImageStore = container.coverImageStore,
-                        onClick = { onOpenSong(entry.songIdentifier) },
+                        preferredChartType = entry.type,
+                        onClick = { onOpenSong(entry.songIdentifier, entry.type) },
                     )
                 }
             }
@@ -314,6 +315,7 @@ private fun ScoreQueryGridCell(
         cardBorderColor = difficultyColor,
         cardBorderWidth = if (columns == 3) 2.dp else 1.dp,
         cardCornerRadius = cornerRadius,
+        preferredChartType = entry.type,
     )
 
     SongCardTransitionContent(coverNavigation) { showCover ->

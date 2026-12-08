@@ -266,9 +266,6 @@ fun MaimaidApp(
     )
     val detail = currentRoute?.appDetail
     val selectedSongId = currentRoute?.songId
-    // Remember the chart type chosen on the song detail cards so the preview can open scoped to it
-    // instead of showing DX and STD difficulties side by side.
-    var songDetailChartType by remember(selectedSongId) { mutableStateOf<String?>(null) }
     val selectedChartSheetKey = currentRoute?.chartSheetKey
     var selectedDanCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedDanCategoryTitle by rememberSaveable { mutableStateOf<String?>(null) }
@@ -518,8 +515,8 @@ fun MaimaidApp(
             navBackStack.add(route)
         }
     }
-    val pushSongRoute: (String) -> Unit = { songId ->
-        val route = AppRoute.Song(songId)
+    fun pushSongRoute(songId: String, preferredChartType: String? = null) {
+        val route = AppRoute.Song(songId, preferredChartType)
         if (navBackStack.lastOrNull() != route) navBackStack.add(route)
     }
     fun openSongWithCover(source: SongCoverSource) {
@@ -538,7 +535,7 @@ fun MaimaidApp(
         val current = navBackStack.lastOrNull()
         if (current is AppRoute.Song || current is AppRoute.CatalogSong) return
         val transitionId = java.util.UUID.randomUUID().toString()
-        val route = AppRoute.CatalogSong(source.songId, transitionId)
+        val route = AppRoute.CatalogSong(source.songId, transitionId, source.preferredChartType)
         val transition = CatalogCoverTransition(
             songId = source.songId,
             source = bounds.translate(-navigationOrigin),
@@ -560,14 +557,14 @@ fun MaimaidApp(
         catalogCoverTransition = null
         pushSongRoute(songId)
     }
-    val openSongFromDetail: (String) -> Unit = { songId ->
+    val openSongFromDetail: (String, String?) -> Unit = { songId, preferredChartType ->
         if (detail == AppDetail.ScoreQuery && scoreQuerySearchFocused) {
             restoreScoreQuerySearchFocus = true
             focusManager.clearFocus()
             softwareKeyboardController?.hide()
         }
         catalogCoverTransition = null
-        pushSongRoute(songId)
+        pushSongRoute(songId, preferredChartType)
     }
     val openCollection: (String) -> Unit = { collectionId ->
         selectedCollectionId = collectionId
@@ -683,7 +680,7 @@ fun MaimaidApp(
             }
         }
     }
-    val detailActionsForRoute: @Composable RowScope.(AppDetail, String?) -> Unit = { activeDetail, songId ->
+    val detailActionsForRoute: @Composable RowScope.(AppDetail, String?, String?) -> Unit = { activeDetail, songId, songDetailChartType ->
         val actionSong = songId?.let { id -> uiState.songs.firstOrNull { it.songIdentifier == id } }
             when (activeDetail) {
                     AppDetail.Song if actionSong != null -> {
@@ -869,6 +866,7 @@ fun MaimaidApp(
     fun DetailEntry(
         activeDetail: AppDetail,
         routeSongIdOverride: String? = null,
+        preferredChartType: String? = null,
         routeChartSheetKeyOverride: String? = null,
         routeDanCategoryIdOverride: String? = null,
         routeDanCategoryTitleOverride: String? = null,
@@ -877,6 +875,9 @@ fun MaimaidApp(
         val entryKey = LocalNavTransitionScope.current.entryKey
         val backgroundColor = MiuixTheme.colorScheme.surface
         val routeSongId = routeSongIdOverride ?: selectedSongId
+        var songDetailChartType by rememberSaveable(routeSongId, preferredChartType) {
+            mutableStateOf(preferredChartType?.let(SongVisualUtils::displayChartType))
+        }
         var routeJacketColor by remember(routeSongId) { mutableStateOf<Color?>(null) }
         val routeChartSheetKey = routeChartSheetKeyOverride ?: selectedChartSheetKey
         val routeDanCategoryId = routeDanCategoryIdOverride ?: selectedDanCategoryId
@@ -953,7 +954,7 @@ fun MaimaidApp(
 										onSortAscendingChange = { ascending -> scoreQueryViewModel.setSortAscending(ascending) },
 										onShowFilter = { showScoreQueryFilter = true },
 									)
-									else -> detailActionsForRoute(activeDetail, routeSongId)
+									else -> detailActionsForRoute(activeDetail, routeSongId, songDetailChartType)
 							}
             },
             bottomContent = {
@@ -1440,7 +1441,11 @@ fun MaimaidApp(
                     NavSwipeDirection.None
                 },
             ) { route ->
-                DetailEntry(AppDetail.Song, routeSongIdOverride = route.songId)
+                DetailEntry(
+                    AppDetail.Song,
+                    routeSongIdOverride = route.songId,
+                    preferredChartType = route.preferredChartType,
+                )
             }
             entry<AppRoute.CatalogSong>(
                 transition = catalogCoverTransition?.transition ?: SettingsDetailTransition,
@@ -1463,7 +1468,11 @@ fun MaimaidApp(
                         }
                     }
                 }
-                DetailEntry(AppDetail.Song, routeSongIdOverride = route.songId)
+                DetailEntry(
+                    AppDetail.Song,
+                    routeSongIdOverride = route.songId,
+                    preferredChartType = route.preferredChartType,
+                )
             }
         }
     }

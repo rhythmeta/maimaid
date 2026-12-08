@@ -74,6 +74,7 @@ internal fun ScoreEntryCard(
     coverImageStore: CoverImageStore,
     modifier: Modifier = Modifier,
     target: ScoreEntryCardTarget? = null,
+    preferredChartType: String? = null,
     onClick: () -> Unit,
 ) {
     val coverNavigation = rememberSongCoverNavigation(
@@ -83,6 +84,7 @@ internal fun ScoreEntryCard(
         key = entry.sheetKey,
         cardColor = MiuixTheme.colorScheme.surfaceContainer,
         cardCornerRadius = 16.dp,
+        preferredChartType = preferredChartType,
     )
     SongCardTransitionContent(coverNavigation) { showCover ->
         Card(

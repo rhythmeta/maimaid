@@ -129,7 +129,7 @@ internal fun DetailScreen(
     onRandomSongFilterActiveChanged: (Boolean) -> Unit,
     onDismissScoreQueryFilter: () -> Unit,
     onDismissConstantTableFilter: () -> Unit = {},
-    onOpenSong: (String) -> Unit,
+    onOpenSong: (String, String?) -> Unit,
     onOpenDanCategory: (String, String) -> Unit,
     onOpenCommunityAliases: () -> Unit,
     onOpenOtogameLogin: () -> Unit,
@@ -180,6 +180,7 @@ internal fun DetailScreen(
             )
     }
 
+    val openSong: (String) -> Unit = { songId -> onOpenSong(songId, null) }
     when (detail) {
         AppDetail.Song -> SongDetailScreen(
             song = state.songs.firstOrNull { it.songIdentifier == selectedSongId },
@@ -214,7 +215,7 @@ internal fun DetailScreen(
             displayMode = collectionsDisplayMode,
             sortOption = collectionsSortOption,
             sortAscending = collectionsSortAscending,
-            onOpenSong = onOpenSong,
+            onOpenSong = openSong,
             selectedCollectionId = selectedCollectionId,
             onSelectedCollectionIdChange = onSelectedCollectionIdChange,
             renameRequested = collectionsRenameRequested,
@@ -255,7 +256,7 @@ internal fun DetailScreen(
             displayMode = collectionsDisplayMode,
             sortOption = collectionsSortOption,
             sortAscending = collectionsSortAscending,
-            onOpenSong = onOpenSong,
+            onOpenSong = openSong,
             selectedCollectionId = selectedCollectionId,
             onSelectedCollectionIdChange = onSelectedCollectionIdChange,
             renameRequested = collectionsRenameRequested,
@@ -283,7 +284,7 @@ internal fun DetailScreen(
             filterRequested = randomSongFilterRequested,
             onFilterRequestHandled = onRandomSongFilterRequestHandled,
             onFilterActiveChanged = onRandomSongFilterActiveChanged,
-            onOpenSong = onOpenSong,
+            onOpenSong = openSong,
         )
         AppDetail.BestTable -> BestTableScreen(
             container = container,
@@ -303,7 +304,7 @@ internal fun DetailScreen(
             container = container,
             contentTopPadding = songContentTopPadding,
             selectedPage = recommendationSelectedPage,
-            onOpenSong = onOpenSong,
+            onOpenSong = openSong,
         )
         AppDetail.ScoreQuery -> scoreQueryViewModel?.let { viewModel ->
             ScoreQueryScreen(
@@ -326,12 +327,12 @@ internal fun DetailScreen(
             versions = constantTableVersions,
             showFilterDialog = showConstantTableFilter,
             onDismissFilter = onDismissConstantTableFilter,
-            onOpenSong = onOpenSong,
+            onOpenSong = openSong,
         )
         AppDetail.PlateProgress -> PlateProgressScreen(
             container = container,
             contentTopPadding = songContentTopPadding,
-            onOpenSong = onOpenSong,
+            onOpenSong = openSong,
         )
         AppDetail.Dan -> DanListScreen(
             container = container,
@@ -348,7 +349,7 @@ internal fun DetailScreen(
                 selectedPage = danSelectedPage,
                 server = state.activeProfile?.server ?: "jp",
                 onTrueDanAvailabilityChanged = onTrueDanAvailabilityChanged,
-                onOpenSong = onOpenSong,
+                onOpenSong = openSong,
             )
         }
         AppDetail.CommunityAliases -> CommunityAliasScreen(
@@ -357,7 +358,7 @@ internal fun DetailScreen(
             contentTopPadding = songContentTopPadding,
             listState = communityAliasListState,
             selectedPage = communityAliasSelectedPage,
-            onOpenSong = onOpenSong,
+            onOpenSong = openSong,
         )
         AppDetail.Profiles -> ProfileScreen(
             container = container,

@@ -32,6 +32,7 @@ internal class SongCoverSource(
     val songId: String,
     val identity: String,
     val cornerRadius: Dp,
+    val preferredChartType: String? = null,
 ) {
     var bounds by mutableStateOf<Rect?>(null)
     var cardBounds by mutableStateOf<Rect?>(null)
@@ -116,10 +117,13 @@ internal fun rememberSongCoverNavigation(
     cardBorderColor: Color? = null,
     cardBorderWidth: Dp = 1.dp,
     cardCornerRadius: Dp = 14.dp,
+    preferredChartType: String? = null,
 ): SongCoverNavigation {
     val host = LocalSongNavigationHost.current.takeIf { enabled }
     val identity = "${currentCompositeKeyHashCode}:$songId:$key"
-    val localSource = remember(identity) { SongCoverSource(songId, identity, cornerRadius) }
+    val localSource = remember(identity, preferredChartType) {
+        SongCoverSource(songId, identity, cornerRadius, preferredChartType)
+    }
     val source = host?.active?.genericSource?.takeIf { it.identity == identity } ?: localSource
     SideEffect {
         source.cardColor = cardColor
