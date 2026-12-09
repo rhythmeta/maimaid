@@ -7,6 +7,8 @@ name: Build maimaid IPA
       - scripts/build-number.sh
       - scripts/ios-sgwcmaid-settings.py
       - scripts/ios-keychips-resource.sh
+      - scripts/ios-ci-update.mjs
+      - scripts/ios-ci-update.test.mjs
       - .github/workflows/build-ipa.yml
   workflow_dispatch:
 
@@ -152,3 +154,45 @@ jobs:
             build/archive.log
             build/maimaid.xcresult
           if-no-files-found: warn
+
+  publish-ipa:
+    if: github.ref == 'refs/heads/main'
+    needs: build-ipa
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: publish-ipa-main
+      queue: max
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Test IPA publication
+        run: node --test scripts/ios-ci-update.test.mjs
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Install publishing dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download archived IPA
+        uses: actions/download-artifact@v8
+        with:
+          name: maimaid-ipa-${{ github.sha }}
+          path: build
+
+      - name: Publish IPA and update manifest in R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Missing secret CLOUDFLARE_API_TOKEN}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing secret CLOUDFLARE_ACCOUNT_ID}"
+          node scripts/ios-ci-update.mjs
