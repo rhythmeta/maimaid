@@ -203,6 +203,8 @@
 "plate.menu.version" = "版本";
 "plate.menu.difficulty" = "难度";
 "plate.menu.plate" = "牌子";
+"plate.filter.remainingOnly" = "只看未完成";
+"plate.remaining.empty" = "没有未完成的谱面";
 "plate.summary.completed" = "已完成";
 "plate.summary.remaining" = "剩余";
 "plate.summary.total" = "总谱面";

@@ -336,6 +336,8 @@
 	<string name="plate_total">总计</string>
 	<string name="plate_level">Lv. %1$s</string>
 	<string name="plate_section_progress">%1$d / %2$d</string>
+	<string name="plate_remaining_only">只看未完成</string>
+	<string name="plate_no_remaining">没有未完成的谱面</string>
 	<string name="plate_unavailable">没有符合条件的谱面</string>
 	<string name="plate_unavailable_description">请选择其他版本、难度或牌子。</string>
 	<string name="plate_status_completed">已完成</string>

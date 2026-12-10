@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +64,7 @@ import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
@@ -75,6 +79,10 @@ internal fun PlateProgressScreen(
     val viewModel = viewModel<PlateProgressViewModel>(factory = PlateProgressViewModel.Factory(container))
     val state by viewModel.state.collectAsStateWithLifecycle()
     val response = state.response
+    var remainingOnly by rememberSaveable { mutableStateOf(false) }
+    val sections = remember(response.sections, remainingOnly) {
+        if (remainingOnly) response.sections.filter { it.completedCount < it.charts.size } else response.sections
+    }
     val listState = rememberTopBarLazyListState()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -107,18 +115,21 @@ internal fun PlateProgressScreen(
                 item(key = "filters") {
                     PlateFilters(
                         response = response,
+                        remainingOnly = remainingOnly,
+                        onRemainingOnlyChange = { remainingOnly = it },
                         onSelectGroup = viewModel::selectGroup,
                         onSelectDifficulty = viewModel::selectDifficulty,
                         onSelectPlateType = viewModel::selectPlateType,
                     )
                 }
-                if (response.sections.isEmpty()) {
-                    item(key = "empty") { PlateUnavailable() }
+                if (sections.isEmpty()) {
+                    item(key = "empty") { PlateUnavailable(allCompleted = response.sections.isNotEmpty()) }
                 } else {
-                    response.sections.forEach { section ->
+                    sections.forEach { section ->
                         item(key = "level-${section.level}") {
                             PlateLevelSectionView(
                                 section = section,
+                                remainingOnly = remainingOnly,
                                 plateType = response.plateType,
                                 container = container,
                                 onOpenSong = onOpenSong,
@@ -235,6 +246,8 @@ private fun PlateMetric(value: Int, label: String, color: Color, modifier: Modif
 @Composable
 private fun PlateFilters(
     response: PlateProgressResponse,
+    remainingOnly: Boolean,
+    onRemainingOnlyChange: (Boolean) -> Unit,
     onSelectGroup: (String) -> Unit,
     onSelectDifficulty: (String) -> Unit,
     onSelectPlateType: (PlateType) -> Unit,
@@ -272,6 +285,11 @@ private fun PlateFilters(
                 title = stringResource(R.string.plate_type),
                 onSelectedIndexChange = { index -> onSelectPlateType(plateTypes[index]) },
             )
+            SwitchPreference(
+                title = stringResource(R.string.plate_remaining_only),
+                checked = remainingOnly,
+                onCheckedChange = onRemainingOnlyChange,
+            )
         }
     }
 }
@@ -279,11 +297,15 @@ private fun PlateFilters(
 @Composable
 private fun PlateLevelSectionView(
     section: PlateLevelSection,
+    remainingOnly: Boolean,
     plateType: PlateType,
     container: AppContainer,
     onOpenSong: (String) -> Unit,
 ) {
     val accent = plateColor(plateType)
+    val visibleCharts = remember(section, remainingOnly) {
+        if (remainingOnly) section.charts.filterNot(PlateChartEntry::achieved) else section.charts
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -313,7 +335,7 @@ private fun PlateLevelSectionView(
             height = 4.dp,
         )
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            section.charts.chunked(GridColumns).forEach { rowCharts ->
+            visibleCharts.chunked(GridColumns).forEach { rowCharts ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -445,7 +467,7 @@ private fun PlateJacket(
 }
 
 @Composable
-private fun PlateUnavailable() {
+private fun PlateUnavailable(allCompleted: Boolean = false) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -453,12 +475,17 @@ private fun PlateUnavailable() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.plate_unavailable), style = MiuixTheme.textStyles.title3)
         Text(
-            stringResource(R.string.plate_unavailable_description),
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            stringResource(if (allCompleted) R.string.plate_no_remaining else R.string.plate_unavailable),
+            style = MiuixTheme.textStyles.title3,
         )
+        if (!allCompleted) {
+            Text(
+                stringResource(R.string.plate_unavailable_description),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
     }
 }
 

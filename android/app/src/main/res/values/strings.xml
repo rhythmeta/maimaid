@@ -367,6 +367,8 @@
 	<string name="plate_total">Total</string>
 	<string name="plate_level">Lv. %1$s</string>
 	<string name="plate_section_progress">%1$d / %2$d</string>
+	<string name="plate_remaining_only">Incomplete Only</string>
+	<string name="plate_no_remaining">No incomplete charts</string>
 	<string name="plate_unavailable">No matching charts</string>
 	<string name="plate_unavailable_description">Choose another version, difficulty, or plate.</string>
 	<string name="plate_status_completed">completed</string>

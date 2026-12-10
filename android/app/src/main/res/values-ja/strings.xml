@@ -350,6 +350,8 @@
 	<string name="plate_total">合計</string>
 	<string name="plate_level">Lv. %1$s</string>
 	<string name="plate_section_progress">%1$d / %2$d</string>
+	<string name="plate_remaining_only">未達成のみ表示</string>
+	<string name="plate_no_remaining">未達成の譜面はありません</string>
 	<string name="plate_unavailable">該当する譜面がありません</string>
 	<string name="plate_unavailable_description">別のバージョン、難易度、プレートを選択してください。</string>
 	<string name="plate_status_completed">達成済み</string>

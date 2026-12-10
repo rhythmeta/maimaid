@@ -206,6 +206,8 @@
 "plate.menu.version" = "バージョン";
 "plate.menu.difficulty" = "難易度";
 "plate.menu.plate" = "プレート";
+"plate.filter.remainingOnly" = "未達成のみ表示";
+"plate.remaining.empty" = "未達成の譜面はありません";
 "plate.summary.completed" = "完了";
 "plate.summary.remaining" = "残り";
 "plate.summary.total" = "総譜面数";

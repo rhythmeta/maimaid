@@ -14,6 +14,7 @@ struct PlateProgressView: View {
     @State private var selectedGroup: VersionPlateGroup?
     @State private var selectedDifficulty: String = "master"
     @State private var selectedPlate: PlateType = .sho
+    @State private var remainingOnly = false
 
     // Data
     @State private var groups: [VersionPlateGroup] = []
@@ -51,7 +52,15 @@ struct PlateProgressView: View {
         max(totalSheetCount - achievedSheetCount, 0)
     }
 
+    private var visibleSections: [(level: String, sheets: [Sheet])] {
+        guard remainingOnly else { return cachedSections }
+        return cachedSections.filter { section in
+            section.sheets.contains { achievedCache[Self.sheetKey($0)] != true }
+        }
+    }
+
     var body: some View {
+        let sections = visibleSections
         ScrollView {
             VStack(spacing: 20) {
                 headerView
@@ -65,10 +74,13 @@ struct PlateProgressView: View {
                         "plate.unavailable.title", systemImage: "music.note.list",
                         description: Text("plate.unavailable.description")
                     )
+                    .frame(maxWidth: .infinity, minHeight: 280)
+                } else if sections.isEmpty {
+                    ContentUnavailableView("plate.remaining.empty", systemImage: "checkmark.circle")
                         .frame(maxWidth: .infinity, minHeight: 280)
                 } else {
                     LazyVStack(spacing: 24) {
-                        ForEach(cachedSections, id: \.level) { section in
+                        ForEach(sections, id: \.level) { section in
                             levelSection(section)
                         }
                     }
@@ -81,6 +93,18 @@ struct PlateProgressView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle("plate.title")
         .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Toggle("plate.filter.remainingOnly", isOn: $remainingOnly)
+                } label: {
+                    Label("filter.title", systemImage: remainingOnly
+                          ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                        .labelStyle(.iconOnly)
+                }
+                .tint(.primary)
+            }
+        }
         .overlay {
             if isComputing, hasAppeared, !cachedSections.isEmpty {
                 loadingOverlay
@@ -275,39 +299,41 @@ struct PlateProgressView: View {
             HStack(spacing: 10) {
                 menuButton(
                     title: "plate.menu.version",
-                    selection: displayName(for: selectedGroup),
-                    systemImage: "square.stack.3d.up.fill",
-                    options: groups.map { displayName(for: $0) }
-                ) { displayName in
-                    if let found = groups.first(where: { self.displayName(for: $0) == displayName }) {
-                        selectedGroup = found
+                    selection: $selectedGroup,
+                    selectionLabel: displayName(for: selectedGroup),
+                    systemImage: "square.stack.3d.up.fill"
+                ) {
+                    ForEach(groups) { group in
+                        Text(displayName(for: group)).tag(Optional(group))
                     }
                 }
 
                 menuButton(
                     title: "plate.menu.difficulty",
-                    selection: selectedDifficulty.uppercased(),
-                    systemImage: "dial.medium.fill",
-                    options: difficulties.map { $0.uppercased() }
-                ) { name in
-                    let diff = name.lowercased()
-                    guard diff != "remaster" || selectedGroup?.name == "舞代" else { return }
-                    selectedDifficulty = diff
+                    selection: $selectedDifficulty,
+                    selectionLabel: selectedDifficulty.uppercased(),
+                    systemImage: "dial.medium.fill"
+                ) {
+                    ForEach(difficulties, id: \.self) { difficulty in
+                        Text(difficulty.uppercased()).tag(difficulty)
+                            .disabled(difficulty == "remaster" && selectedGroup?.name != "舞代")
+                    }
                 }
 
                 menuButton(
                     title: "plate.menu.plate",
-                    selection: localizedPlateName(selectedPlate),
-                    systemImage: "sparkles.rectangle.stack.fill",
-                    options: PlateType.allCases.map(localizedPlateName)
-                ) { name in
-                    guard let plate = PlateType.allCases.first(where: { localizedPlateName($0) == name }) else {
-                        return
+                    selection: $selectedPlate,
+                    selectionLabel: localizedPlateName(selectedPlate),
+                    systemImage: "sparkles.rectangle.stack.fill"
+                ) {
+                    ForEach(PlateType.allCases) { plate in
+                        Text(localizedPlateName(plate)).tag(plate)
+                            .disabled(plate == .sho && selectedGroup?.hasSho != true)
                     }
-                    guard plate != .sho || selectedGroup?.hasSho == true else { return }
-                    selectedPlate = plate
                 }
             }
+            .buttonStyle(.plain)
+            .tint(.primary)
         }
     }
 
@@ -316,17 +342,16 @@ struct PlateProgressView: View {
         return (group.name == group.platePrefix || group.name == "舞代") ? group.name : group.platePrefix
     }
 
-    private func menuButton(
+    private func menuButton<Value: Hashable, Options: View>(
         title: LocalizedStringKey,
-        selection: String,
+        selection: Binding<Value>,
+        selectionLabel: String,
         systemImage: String,
-        options: [String],
-        onSelect: @escaping (String) -> Void
+        @ViewBuilder options: () -> Options
     ) -> some View {
         Menu {
-            ForEach(options, id: \.self) { option in
-                Button(option) { onSelect(option) }
-                    .disabled(isOptionDisabled(option))
+            Picker(title, selection: selection) {
+                options()
             }
         } label: {
             VStack(alignment: .leading, spacing: 8) {
@@ -336,7 +361,7 @@ struct PlateProgressView: View {
                     .labelStyle(.titleAndIcon)
 
                 HStack(spacing: 6) {
-                    Text(selection)
+                    Text(selectionLabel)
                         .font(.subheadline.bold())
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -351,12 +376,8 @@ struct PlateProgressView: View {
             .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
         }
-        .accessibilityLabel(Text(selection))
-    }
-
-    private func isOptionDisabled(_ option: String) -> Bool {
-        (option == localizedPlateName(.sho) && selectedGroup?.hasSho == false) ||
-        (option == "REMASTER" && selectedGroup?.name != "舞代")
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(selectionLabel))
     }
 
     private func localizedPlateName(_ plate: PlateType) -> String {
@@ -367,6 +388,9 @@ struct PlateProgressView: View {
 
     private func levelSection(_ section: (level: String, sheets: [Sheet])) -> some View {
         let completedCount = section.sheets.filter { achievedCache[Self.sheetKey($0)] == true }.count
+        let visibleSheets = remainingOnly
+            ? section.sheets.filter { achievedCache[Self.sheetKey($0)] != true }
+            : section.sheets
 
         let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 5)
 
@@ -379,13 +403,13 @@ struct PlateProgressView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
-                ProgressView(value: Double(completedCount), total: Double(max(section.sheets.count, 1)))
+                ProgressView(value: Double(completedCount), total: Double(section.sheets.count))
                     .tint(Color(hex: selectedPlate.color))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-                ForEach(section.sheets) { sheet in
+                ForEach(visibleSheets) { sheet in
                     if let song = sheet.song {
                         SongDetailLink(song: song, preferredType: sheet.type) {
                             jacketItem(sheet)
