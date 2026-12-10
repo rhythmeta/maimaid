@@ -11,10 +11,10 @@ struct PlateProgressView: View {
     @Query(filter: #Predicate<UserProfile> { $0.isActive }) private var activeProfiles: [UserProfile]
 
     // Filters
-    @State private var selectedGroup: VersionPlateGroup?
-    @State private var selectedDifficulty: String = "master"
-    @State private var selectedPlate: PlateType = .sho
-    @State private var remainingOnly = false
+    @AppStorage(AppStorageKeys.plateProgressGroup) private var selectedGroupID = ""
+    @AppStorage(AppStorageKeys.plateProgressDifficulty) private var storedDifficulty = "master"
+    @AppStorage(AppStorageKeys.plateProgressType) private var selectedPlate: PlateType = .sho
+    @AppStorage(AppStorageKeys.plateProgressRemainingOnly) private var remainingOnly = false
 
     // Data
     @State private var groups: [VersionPlateGroup] = []
@@ -28,6 +28,16 @@ struct PlateProgressView: View {
     @State private var recomputeTask: Task<Void, Never>?
 
     private let difficulties = ["basic", "advanced", "expert", "master", "remaster"]
+
+    private var selectedGroup: VersionPlateGroup? {
+        groups.first(where: { $0.preferenceID == selectedGroupID }) ?? groups.first
+    }
+
+    private var selectedDifficulty: String {
+        guard difficulties.contains(storedDifficulty),
+              storedDifficulty != "remaster" || selectedGroup?.includeReMasterByDefault == true else { return "master" }
+        return storedDifficulty
+    }
 
     private var activeServer: GameServer {
         activeProfiles.first.flatMap { GameServer(rawValue: $0.server) } ?? .jp
@@ -138,6 +148,7 @@ struct PlateProgressView: View {
             recomputeAchievements()
         }
         .onReceive(NotificationCenter.default.publisher(for: .maimaiCatalogDidChange)) { _ in
+            setupData()
             scheduleRecompute()
         }
         .onDisappear {
@@ -148,11 +159,7 @@ struct PlateProgressView: View {
     // MARK: - Setup
 
     private func setupData() {
-        let allGroups = PlateService.shared.getVersionGroups()
-        self.groups = allGroups
-        if selectedGroup == nil, let first = allGroups.first {
-            selectedGroup = first
-        }
+        groups = PlateService.shared.getVersionGroups()
     }
 
     // MARK: - Recomputation
@@ -248,8 +255,8 @@ struct PlateProgressView: View {
         guard let group = newGroup else { return }
 
         // 只有舞代支持 REMASTER，其他版本自动退到 MASTER
-        if group.name != "舞代" && selectedDifficulty == "remaster" {
-            selectedDifficulty = "master"
+        if !group.includeReMasterByDefault && storedDifficulty == "remaster" {
+            storedDifficulty = "master"
         }
 
         // 如果选择的版本组不支持将牌，自动切换到极牌
@@ -299,24 +306,27 @@ struct PlateProgressView: View {
             HStack(spacing: 10) {
                 menuButton(
                     title: "plate.menu.version",
-                    selection: $selectedGroup,
+                    selection: Binding(
+                        get: { selectedGroup?.preferenceID ?? "" },
+                        set: { selectedGroupID = $0 }
+                    ),
                     selectionLabel: displayName(for: selectedGroup),
                     systemImage: "square.stack.3d.up.fill"
                 ) {
                     ForEach(groups) { group in
-                        Text(displayName(for: group)).tag(Optional(group))
+                        Text(displayName(for: group)).tag(group.preferenceID)
                     }
                 }
 
                 menuButton(
                     title: "plate.menu.difficulty",
-                    selection: $selectedDifficulty,
+                    selection: Binding(get: { selectedDifficulty }, set: { storedDifficulty = $0 }),
                     selectionLabel: selectedDifficulty.uppercased(),
                     systemImage: "dial.medium.fill"
                 ) {
                     ForEach(difficulties, id: \.self) { difficulty in
                         Text(difficulty.uppercased()).tag(difficulty)
-                            .disabled(difficulty == "remaster" && selectedGroup?.name != "舞代")
+                            .disabled(difficulty == "remaster" && selectedGroup?.includeReMasterByDefault != true)
                     }
                 }
 

@@ -15,10 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +40,7 @@ import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.AppContainer
 import org.rhythmeta.maimaid.core.data.PlateChartEntry
 import org.rhythmeta.maimaid.core.data.PlateLevelSection
+import org.rhythmeta.maimaid.core.data.PlateProgressCalculator
 import org.rhythmeta.maimaid.core.data.PlateProgressResponse
 import org.rhythmeta.maimaid.core.data.StaticAssetUrls
 import org.rhythmeta.maimaid.core.data.PlateType
@@ -79,7 +77,7 @@ internal fun PlateProgressScreen(
     val viewModel = viewModel<PlateProgressViewModel>(factory = PlateProgressViewModel.Factory(container))
     val state by viewModel.state.collectAsStateWithLifecycle()
     val response = state.response
-    var remainingOnly by rememberSaveable { mutableStateOf(false) }
+    val remainingOnly = state.remainingOnly
     val sections = remember(response.sections, remainingOnly) {
         if (remainingOnly) response.sections.filter { it.completedCount < it.charts.size } else response.sections
     }
@@ -116,7 +114,7 @@ internal fun PlateProgressScreen(
                     PlateFilters(
                         response = response,
                         remainingOnly = remainingOnly,
-                        onRemainingOnlyChange = { remainingOnly = it },
+                        onRemainingOnlyChange = viewModel::setRemainingOnly,
                         onSelectGroup = viewModel::selectGroup,
                         onSelectDifficulty = viewModel::selectDifficulty,
                         onSelectPlateType = viewModel::selectPlateType,
@@ -248,12 +246,12 @@ private fun PlateFilters(
     response: PlateProgressResponse,
     remainingOnly: Boolean,
     onRemainingOnlyChange: (Boolean) -> Unit,
-    onSelectGroup: (String) -> Unit,
+    onSelectGroup: (VersionPlateGroup) -> Unit,
     onSelectDifficulty: (String) -> Unit,
     onSelectPlateType: (PlateType) -> Unit,
 ) {
     val group = response.selectedGroup
-    val difficulties = DifficultyOptions.filter { it != "remaster" || group?.name == "舞代" }
+    val difficulties = PlateProgressCalculator.difficulties.filter { it != "remaster" || group?.includeReMasterByDefault == true }
     val plateTypes = PlateType.entries.filter { it != PlateType.Sho || group?.hasSho == true }
 
     SmallTitle(
@@ -271,7 +269,7 @@ private fun PlateFilters(
                 items = response.groups.map(VersionPlateGroup::displayName),
                 selectedIndex = response.groups.indexOfFirst { it.id == group?.id }.coerceAtLeast(0),
                 title = stringResource(R.string.plate_version),
-                onSelectedIndexChange = { index -> onSelectGroup(response.groups[index].id) },
+                onSelectedIndexChange = { index -> onSelectGroup(response.groups[index]) },
             )
             WindowDropdownPreference(
                 items = difficulties.map(::difficultyName),
@@ -542,6 +540,5 @@ private fun plateTitlePrefix(group: VersionPlateGroup): String = PlatePrefixPatt
     ?.takeIf(String::isNotEmpty)
     ?: group.platePrefix
 
-private val DifficultyOptions = listOf("basic", "advanced", "expert", "master", "remaster")
 private val PlatePrefixPattern = Regex("\\(([^)]+)\\)")
 private const val GridColumns = 5

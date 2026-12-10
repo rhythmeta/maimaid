@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import com.materialkolor.PaletteStyle
@@ -70,6 +71,10 @@ class AppPreferencesRepository(
         "best50_filter_settings" to "string",
         "best50_theoretical" to "bool",
         "constant_table_settings" to "string",
+        "plate_progress_group" to "string",
+        "plate_progress_difficulty" to "string",
+        "plate_progress_type" to "string",
+        "plate_progress_remaining_only" to "bool",
         "chart_audio_offset_ms" to "int",
         "chart_preview_settings" to "string"
     )
@@ -322,6 +327,43 @@ class AppPreferencesRepository(
         decodeConstantTableSettings(preferences[ConstantTableSettingsKey])
     }
 
+    val plateProgressSelection: Flow<PlateProgressSelection> = dataStore.data.map { preferences ->
+        PlateProgressSelection(
+            groupId = preferences[PlateProgressGroupKey],
+            difficulty = preferences[PlateProgressDifficultyKey]
+                ?.takeIf { it in PlateProgressCalculator.difficulties } ?: "master",
+            plateType = PlateType.entries.firstOrNull { it.name == preferences[PlateProgressTypeKey] } ?: PlateType.Sho,
+        )
+    }.distinctUntilChanged()
+
+    val plateProgressRemainingOnly: Flow<Boolean> = dataStore.data
+        .map { it[PlateProgressRemainingOnlyKey] ?: false }
+        .distinctUntilChanged()
+
+    suspend fun setPlateProgressGroup(group: VersionPlateGroup) {
+        dataStore.edit {
+            it[PlateProgressGroupKey] = group.id
+            if (!group.includeReMasterByDefault && it[PlateProgressDifficultyKey] == "remaster") {
+                it[PlateProgressDifficultyKey] = "master"
+            }
+            if (!group.hasSho && (it[PlateProgressTypeKey] ?: PlateType.Sho.name) == PlateType.Sho.name) {
+                it[PlateProgressTypeKey] = PlateType.Kiwami.name
+            }
+        }
+    }
+
+    suspend fun setPlateProgressDifficulty(difficulty: String) {
+        dataStore.edit { it[PlateProgressDifficultyKey] = difficulty }
+    }
+
+    suspend fun setPlateProgressType(plateType: PlateType) {
+        dataStore.edit { it[PlateProgressTypeKey] = plateType.name }
+    }
+
+    suspend fun setPlateProgressRemainingOnly(remainingOnly: Boolean) {
+        dataStore.edit { it[PlateProgressRemainingOnlyKey] = remainingOnly }
+    }
+
     suspend fun setConstantTableSettings(settings: ConstantTableSettings) {
         dataStore.edit { preferences ->
             preferences[ConstantTableSettingsKey] = preferencesJson.encodeToString(settings.normalized())
@@ -456,5 +498,9 @@ class AppPreferencesRepository(
         val Best50FilterSettingsKey = stringPreferencesKey("best50_filter_settings")
         val Best50TheoreticalKey = booleanPreferencesKey("best50_theoretical")
         val ConstantTableSettingsKey = stringPreferencesKey("constant_table_settings")
+        val PlateProgressGroupKey = stringPreferencesKey("plate_progress_group")
+        val PlateProgressDifficultyKey = stringPreferencesKey("plate_progress_difficulty")
+        val PlateProgressTypeKey = stringPreferencesKey("plate_progress_type")
+        val PlateProgressRemainingOnlyKey = booleanPreferencesKey("plate_progress_remaining_only")
     }
 }

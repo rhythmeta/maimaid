@@ -29,7 +29,7 @@ data class VersionPlateGroup(
     val hasSho: Boolean,
     val includeReMasterByDefault: Boolean,
 ) {
-    val id: String get() = "$platePrefix:${versions.joinToString("|")}"
+    val id: String get() = if (name == "舞代") "old-frame" else "$platePrefix:${versions.firstOrNull().orEmpty()}"
     val displayName: String get() = if (name == platePrefix || name == "舞代") name else platePrefix
 }
 
@@ -61,6 +61,8 @@ data class PlateProgressResponse(
 }
 
 object PlateProgressCalculator {
+    val difficulties = listOf("basic", "advanced", "expert", "master", "remaster")
+
     fun buildGroups(versions: List<GameVersionEntity>): List<VersionPlateGroup> {
         val ordered = versions.sortedBy(GameVersionEntity::sortOrder)
         if (ordered.isEmpty()) return emptyList()

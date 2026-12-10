@@ -22,6 +22,10 @@ enum AppStorageKeys {
     static let songsGridColumns = "songs.gridColumns"
     static let collectionsGridColumns = "collections.gridColumns"
     static let collectionsSortOption = "collections.sortOption"
+    static let plateProgressGroup = "plateProgress.group"
+    static let plateProgressDifficulty = "plateProgress.difficulty"
+    static let plateProgressType = "plateProgress.type"
+    static let plateProgressRemainingOnly = "plateProgress.remainingOnly"
     static let collectionsSortAscending = "collections.sortAscending"
     static let didShowOnboarding = "onboarding.didShowOnboarding"
 }

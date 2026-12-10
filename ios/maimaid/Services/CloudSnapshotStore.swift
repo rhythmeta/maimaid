@@ -12,7 +12,9 @@ enum CloudSnapshotStore {
     "songs.gridColumns",
     "collections.sortOption", "collections.sortAscending", "collections.gridColumns", "filter.hideDeletedSongs",
     "filter.showOnlyPlayableSongs", ConstantTablePreferences.settingsKey,
-    BestTablePreferences.filtersKey, BestTablePreferences.theoreticalKey
+    BestTablePreferences.filtersKey, BestTablePreferences.theoreticalKey,
+    AppStorageKeys.plateProgressGroup, AppStorageKeys.plateProgressDifficulty,
+    AppStorageKeys.plateProgressType, AppStorageKeys.plateProgressRemainingOnly
   ]
   struct Environment {
     let directory: URL

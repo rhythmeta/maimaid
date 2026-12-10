@@ -41,7 +41,14 @@ extension CloudSnapshotStore {
     ]),
     "best50_filter_settings": .init(iosKey: BestTablePreferences.filtersKey, kind: "string"),
     "best50_theoretical": .init(iosKey: BestTablePreferences.theoreticalKey, kind: "bool"),
-    "constant_table_settings": .init(iosKey: ConstantTablePreferences.settingsKey, kind: "string")
+    "constant_table_settings": .init(iosKey: ConstantTablePreferences.settingsKey, kind: "string"),
+    "plate_progress_group": .init(iosKey: AppStorageKeys.plateProgressGroup, kind: "string"),
+    "plate_progress_difficulty": .init(iosKey: AppStorageKeys.plateProgressDifficulty, kind: "string"),
+    "plate_progress_type": .init(iosKey: AppStorageKeys.plateProgressType, kind: "string", enumValues: [
+      "Kiwami": PlateType.kiwami.rawValue, "Sho": PlateType.sho.rawValue,
+      "Shin": PlateType.shin.rawValue, "Maimai": PlateType.maimai.rawValue
+    ]),
+    "plate_progress_remaining_only": .init(iosKey: AppStorageKeys.plateProgressRemainingOnly, kind: "bool")
   ]
 
   private static func androidPreference(for key: String) -> AndroidPreference? {
@@ -66,6 +73,9 @@ extension CloudSnapshotStore {
       default:
         if let enumValues = preference.enumValues {
           value = enumValues[item.stringValue]
+        } else if [AppStorageKeys.plateProgressGroup, AppStorageKeys.plateProgressDifficulty]
+          .contains(preference.iosKey) {
+          value = item.stringValue
         } else {
           value = try? androidFilterData(item.stringValue, forKey: preference.iosKey)
         }

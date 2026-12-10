@@ -30,6 +30,10 @@ internal object IosBackupSettings {
         "best50.filters" to "best50_filter_settings",
         "best50.theoretical" to "best50_theoretical",
         "constantTable.settings" to "constant_table_settings",
+        "plateProgress.group" to "plate_progress_group",
+        "plateProgress.difficulty" to "plate_progress_difficulty",
+        "plateProgress.type" to "plate_progress_type",
+        "plateProgress.remainingOnly" to "plate_progress_remaining_only",
     )
     private val catalogOrder = mapOf(
         "sort.default" to "DefaultOrder", "sort.versionDate" to "VersionAndDate", "sort.difficulty" to "Difficulty",
@@ -40,6 +44,7 @@ internal object IosBackupSettings {
         "scoreQuery.displayMode" to mapOf("grid" to "Grid", "list" to "List"),
         "scoreQuery.sortMode" to mapOf("rating" to "Rating", "achievement" to "Achievement", "level" to "Level"),
         "best50.constantMode" to mapOf("server" to "Server", "fitted" to "Fitted", "version" to "Version"),
+        "plateProgress.type" to mapOf("极牌" to "Kiwami", "将牌" to "Sho", "神牌" to "Shin", "舞舞牌" to "Maimai"),
     )
     private val filterKeys = mapOf(
         "selectedDXStars" to "selectedDxStars", "selectedFC" to "selectedFc", "selectedFS" to "selectedFs",
@@ -82,6 +87,7 @@ internal object IosBackupSettings {
                     JsonObject(fields.mapKeys { (key, _) -> filterKeys[key] ?: key }).toString()
                 }
                 "constantTable.settings" -> plist.data()
+                "plateProgress.group", "plateProgress.difficulty" -> plist.string()
                 else -> enumValues.getValue(iosKey)[plist.string()] ?: return null
             }
         }

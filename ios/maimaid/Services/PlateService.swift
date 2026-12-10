@@ -58,6 +58,10 @@ struct VersionPlateGroup: Identifiable, Hashable {
     // swiftlint:disable:next inclusive_language
     let includeReMasterByDefault: Bool
 
+    var preferenceID: String {
+        name == "舞代" ? "old-frame" : "\(platePrefix):\(versions.first ?? "")"
+    }
+
     func hash(into hasher: inout Hasher) {
         hasher.combine(name)
         hasher.combine(platePrefix)
@@ -73,19 +77,18 @@ class PlateService {
     static let shared = PlateService()
 
     private var cachedGroups: [VersionPlateGroup]?
+    private var cachedVersionData: Data?
 
     private init() {}
 
     func getVersionGroups() -> [VersionPlateGroup] {
-        if let cached = cachedGroups { return cached }
-
-        guard let data = UserDefaults.app.maimaiVersionsData,
-              let versionsInfo = try? JSONDecoder().decode([ThemeUtils.AppVersion].self, from: data) else {
-            return []
-        }
+        guard let data = UserDefaults.app.maimaiVersionsData else { return [] }
+        if data == cachedVersionData, let cachedGroups { return cachedGroups }
+        guard let versionsInfo = try? JSONDecoder().decode([ThemeUtils.AppVersion].self, from: data) else { return [] }
 
         let groups = buildVersionGroups(from: versionsInfo)
         cachedGroups = groups
+        cachedVersionData = data
         return groups
     }
 

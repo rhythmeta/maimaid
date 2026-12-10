@@ -3,39 +3,33 @@ package org.rhythmeta.maimaid.ui.plate
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.rhythmeta.maimaid.core.AppContainer
 import org.rhythmeta.maimaid.core.data.PlateProgressResponse
-import org.rhythmeta.maimaid.core.data.PlateProgressSelection
 import org.rhythmeta.maimaid.core.data.PlateType
+import org.rhythmeta.maimaid.core.data.VersionPlateGroup
 
 data class PlateProgressUiState(
     val isLoading: Boolean = true,
     val response: PlateProgressResponse = PlateProgressResponse(),
+    val remainingOnly: Boolean = false,
 )
 
 class PlateProgressViewModel(
     container: AppContainer,
 ) : ViewModel() {
-    private val selection = MutableStateFlow(PlateProgressSelection())
+    private val preferences = container.appPreferencesRepository
 
-    val state = container.plateProgressRepository.observePlateProgress(selection)
-        .onEach { response ->
-            selection.update { current ->
-                current.copy(
-                    groupId = response.selectedGroup?.id ?: current.groupId,
-                    difficulty = response.difficulty,
-                    plateType = response.plateType,
-                )
-            }
-        }
-        .map { PlateProgressUiState(isLoading = false, response = it) }
+    val state = combine(
+        container.plateProgressRepository.observePlateProgress(preferences.plateProgressSelection),
+        preferences.plateProgressRemainingOnly,
+    ) { response, remainingOnly ->
+        PlateProgressUiState(isLoading = false, response = response, remainingOnly = remainingOnly)
+    }
         .onStart { emit(PlateProgressUiState()) }
         .stateIn(
             scope = viewModelScope,
@@ -43,16 +37,20 @@ class PlateProgressViewModel(
             initialValue = PlateProgressUiState(),
         )
 
-    fun selectGroup(groupId: String) {
-        selection.update { it.copy(groupId = groupId) }
+    fun selectGroup(group: VersionPlateGroup) {
+        viewModelScope.launch { preferences.setPlateProgressGroup(group) }
     }
 
     fun selectDifficulty(difficulty: String) {
-        selection.update { it.copy(difficulty = difficulty.lowercase()) }
+        viewModelScope.launch { preferences.setPlateProgressDifficulty(difficulty) }
     }
 
     fun selectPlateType(plateType: PlateType) {
-        selection.update { it.copy(plateType = plateType) }
+        viewModelScope.launch { preferences.setPlateProgressType(plateType) }
+    }
+
+    fun setRemainingOnly(remainingOnly: Boolean) {
+        viewModelScope.launch { preferences.setPlateProgressRemainingOnly(remainingOnly) }
     }
 
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
