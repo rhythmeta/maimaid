@@ -31,6 +31,12 @@ data class VersionPlateGroup(
 ) {
     val id: String get() = if (name == "舞代") "old-frame" else "$platePrefix:${versions.firstOrNull().orEmpty()}"
     val displayName: String get() = if (name == platePrefix || name == "舞代") name else platePrefix
+
+    fun supportedDifficulty(difficulty: String): String =
+        if (difficulty == "remaster" && !includeReMasterByDefault) "master" else difficulty
+
+    fun supportedPlate(plateType: PlateType): PlateType =
+        if (plateType == PlateType.Sho && !hasSho) PlateType.Kiwami else plateType
 }
 
 data class PlateChartEntry(
@@ -128,34 +134,52 @@ object PlateProgressCalculator {
         val groups = buildGroups(versions)
         val group = groups.firstOrNull { it.id == groupId } ?: groups.firstOrNull()
         if (group == null) return PlateProgressResponse(groups = groups)
-        val resolvedDifficulty = if (group.name != "舞代" && difficulty == "remaster") "master" else difficulty
-        val resolvedPlate = if (!group.hasSho && plateType == PlateType.Sho) PlateType.Kiwami else plateType
+        val resolvedDifficulty = group.supportedDifficulty(difficulty)
+        val resolvedPlate = group.supportedPlate(plateType)
         val songsById = songs
             .asSequence()
             .filterNot(SongEntity::isRemoved)
             .filterNot { it.category.contains("utage", true) || it.category.contains("宴") }
             .associateBy(SongEntity::songIdentifier)
         val scoresBySheet = scores.associateBy(ScoreEntity::sheetKey)
-        val charts = sheets.mapNotNull { sheet ->
-            val song = songsById[sheet.songIdentifier] ?: return@mapNotNull null
-            if (
-                sheet.isRemoved ||
-                !ServerChartPolicy.isPlayable(sheet, server) ||
-                sheet.type.contains("utage", true) ||
-                !sheet.difficulty.equals(resolvedDifficulty, true) ||
-                ServerChartPolicy.metadata(sheet, server).version
-                    ?.takeIf(String::isNotBlank)
-                    ?.let { it !in group.versions }
-                    ?: (song.version !in group.versions)
-            ) return@mapNotNull null
-            val score = scoresBySheet[sheet.sheetKey]
-            PlateChartEntry(song, sheet, score, resolvedPlate.isAchieved(score))
+        val versionProgress = groups.map {
+            VersionProgress(it, it.supportedDifficulty(resolvedDifficulty), it.supportedPlate(resolvedPlate))
+        }
+        val progressByVersion = versionProgress.flatMap { progress ->
+            progress.group.versions.map { it to progress }
+        }.groupBy({ it.first }, { it.second })
+        val eligibleDifficulties = versionProgress.map { it.difficulty.lowercase(Locale.ROOT) }.toSet()
+        val charts = buildList {
+            for (sheet in sheets) {
+                val song = songsById[sheet.songIdentifier] ?: continue
+                if (sheet.difficulty.lowercase(Locale.ROOT) !in eligibleDifficulties ||
+                    sheet.type.contains("utage", true) || !ServerChartPolicy.isPlayable(sheet, server)
+                ) continue
+                val version = ServerChartPolicy.metadata(sheet, server).version?.takeIf(String::isNotBlank)
+                    ?: song.version ?: continue
+                val memberships = progressByVersion[version] ?: continue
+                val score = scoresBySheet[sheet.sheetKey]
+                for (progress in memberships) {
+                    if (!sheet.difficulty.equals(progress.difficulty, true)) continue
+                    val achieved = progress.plate.isAchieved(score)
+                    progress.total++
+                    if (achieved) progress.completed++
+                    if (progress.group == group) add(PlateChartEntry(song, sheet, score, achieved))
+                }
+            }
         }.sortedWith(compareBy({ it.song.sortOrder }, { it.song.title.lowercase(Locale.ROOT) }))
         val sections = charts
             .groupBy { ServerChartPolicy.metadata(it.sheet, server).displayLevel }
             .map { (level, entries) -> PlateLevelSection(level, entries) }
             .sortedByDescending { parseLevel(it.level) }
-        return PlateProgressResponse(groups, group, resolvedDifficulty, resolvedPlate, sections)
+        val rankedGroups = versionProgress.sortedByDescending(VersionProgress::completion).map(VersionProgress::group)
+        return PlateProgressResponse(rankedGroups, group, resolvedDifficulty, resolvedPlate, sections)
+    }
+
+    private class VersionProgress(val group: VersionPlateGroup, val difficulty: String, val plate: PlateType) {
+        var total = 0
+        var completed = 0
+        val completion: Double get() = if (total == 0) 0.0 else completed.toDouble() / total
     }
 
     private fun parseLevel(level: String): Double = level.replace("+", ".7").toDoubleOrNull() ?: 0.0

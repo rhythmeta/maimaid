@@ -62,6 +62,14 @@ struct VersionPlateGroup: Identifiable, Hashable {
         name == "舞代" ? "old-frame" : "\(platePrefix):\(versions.first ?? "")"
     }
 
+    func supportedDifficulty(_ difficulty: String) -> String {
+        difficulty == "remaster" && !includeReMasterByDefault ? "master" : difficulty
+    }
+
+    func supportedPlate(_ plate: PlateType) -> PlateType {
+        plate == .sho && !hasSho ? .kiwami : plate
+    }
+
     func hash(into hasher: inout Hasher) {
         hasher.combine(name)
         hasher.combine(platePrefix)
@@ -96,7 +104,6 @@ class PlateService {
         var groups: [VersionPlateGroup] = []
         var currentAbbr: String?
         var currentVersions: [String] = []
-        var currentFirstName = ""
 
         let dxVersionIndex = versionsInfo.firstIndex {
             $0.version.localizedCaseInsensitiveContains("でらっくす") || $0.version.localizedCaseInsensitiveContains(" DX")
@@ -111,7 +118,6 @@ class PlateService {
                 if let abbr = currentAbbr {
                     groups.append(makeGroup(
                         abbr: abbr,
-                        name: currentFirstName,
                         versions: currentVersions,
                         versionsInfo: versionsInfo,
                         dxVersionIndex: dxVersionIndex,
@@ -121,11 +127,6 @@ class PlateService {
 
                 currentAbbr = vInfo.abbr
                 currentVersions = [vInfo.version]
-                currentFirstName = vInfo.version
-                    .replacingOccurrences(of: "maimai ", with: "", options: .caseInsensitive)
-                    .replacingOccurrences(of: "でらっくす", with: "", options: .caseInsensitive)
-                    .trimmingCharacters(in: .whitespaces)
-                if currentFirstName.isEmpty { currentFirstName = "maimai" }
             } else {
                 currentVersions.append(vInfo.version)
             }
@@ -134,7 +135,6 @@ class PlateService {
         if let abbr = currentAbbr {
             groups.append(makeGroup(
                 abbr: abbr,
-                name: currentFirstName,
                 versions: currentVersions,
                 versionsInfo: versionsInfo,
                 dxVersionIndex: dxVersionIndex,
@@ -160,19 +160,22 @@ class PlateService {
 
     private func makeGroup(
         abbr: String,
-        name: String,
         versions: [String],
         versionsInfo: [ThemeUtils.AppVersion],
         dxVersionIndex: Int,
         greenVersionIndex: Int
     ) -> VersionPlateGroup {
+        let name = (versions.first ?? "")
+            .replacingOccurrences(of: "maimai ", with: "", options: .caseInsensitive)
+            .replacingOccurrences(of: "でらっくす", with: "", options: .caseInsensitive)
+            .trimmingCharacters(in: .whitespaces)
         let firstVersionIndex = versionsInfo.firstIndex { $0.version == versions.first } ?? 0
         let isOld = firstVersionIndex < dxVersionIndex
         let isMaimaiOriginal = firstVersionIndex < greenVersionIndex && isOld
         let hasShoPlate = abbr != "真" && !isMaimaiOriginal
 
         return VersionPlateGroup(
-            name: name,
+            name: name.isEmpty ? "maimai" : name,
             platePrefix: abbr,
             versions: versions,
             isOldFrame: isOld,
@@ -191,15 +194,48 @@ class PlateService {
         return group.versions.contains(songVersion)
     }
 
-    func isSheetIncluded(
-        _ sheet: Sheet,
-        song: Song,
-        in group: VersionPlateGroup,
-        server: GameServer
-    ) -> Bool {
-        let metadata = ServerChartPolicy.metadata(for: sheet, on: server)
-        let version = metadata.version ?? song.version
-        guard let version, !version.isEmpty else { return false }
-        return group.versions.contains(version)
+    func calculateProgress(
+        songs: [Song],
+        groups: [VersionPlateGroup],
+        selection: PlateProgressSnapshot.Selection,
+        server: GameServer,
+        scores: [String: Score]
+    ) -> PlateProgressSnapshot {
+        let selectedGroupID = selection.group.preferenceID
+        let groupsByVersion = Dictionary(grouping: groups.flatMap { group in
+            group.versions.map { (version: $0, group: group) }
+        }, by: \.version)
+        var counts: [String: (completed: Int, total: Int)] = [:]
+        var sections: [String: [Sheet]] = [:]
+        var achievements: [String: Bool] = [:]
+        let eligibleDifficulties = Set(groups.map { $0.supportedDifficulty(selection.difficulty) })
+
+        for song in songs where !song.category.lowercased().contains("utage") && !song.category.contains("宴") {
+            for sheet in song.sheets {
+                let difficulty = sheet.difficulty.lowercased()
+                guard eligibleDifficulties.contains(difficulty),
+                      !sheet.type.lowercased().contains("utage"),
+                      ServerChartPolicy.isPlayable(sheet, on: server) else { continue }
+                let metadata = ServerChartPolicy.metadata(for: sheet, on: server)
+                guard let version = metadata.version ?? song.version, !version.isEmpty,
+                      let memberships = groupsByVersion[version] else { continue }
+                let scoreKey = BackendSyncShared.canonicalScoreSheetId(for: sheet)
+
+                for (_, group) in memberships where group.supportedDifficulty(selection.difficulty) == difficulty {
+                    let groupID = group.preferenceID
+                    let achieved = group.supportedPlate(selection.plate).isAchieved(score: scores[scoreKey])
+                    counts[groupID, default: (0, 0)].total += 1
+                    if achieved { counts[groupID, default: (0, 0)].completed += 1 }
+                    if groupID == selectedGroupID {
+                        sections[metadata.displayLevel, default: []].append(sheet)
+                        achievements[scoreKey] = achieved
+                    }
+                }
+            }
+        }
+
+        let completion = counts.mapValues { Double($0.completed) / Double($0.total) }
+        let rankedGroups = groups.sorted { (completion[$0.preferenceID] ?? 0) > (completion[$1.preferenceID] ?? 0) }
+        return PlateProgressSnapshot(groups: rankedGroups, sections: sections, achieved: achievements)
     }
 }
