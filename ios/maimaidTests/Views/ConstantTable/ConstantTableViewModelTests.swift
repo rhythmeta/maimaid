@@ -83,10 +83,7 @@ struct ConstantTableViewModelTests {
         }
         let container = try makeContainer()
         let context = container.mainContext
-        let firstProfile = UserProfile(name: "First", server: "intl", isActive: true)
-        let secondProfile = UserProfile(name: "Second", server: "intl")
-        context.insert(firstProfile)
-        context.insert(secondProfile)
+        let (firstProfile, secondProfile) = insertProfiles(in: context)
         let played = makeSong("played")
         let unplayed = makeSong("unplayed")
         let utage = makeSong("utage", category: "宴会場")
@@ -110,6 +107,9 @@ struct ConstantTableViewModelTests {
         ScoreService.shared.invalidateAllCaches()
         await model.load(songs: songs, server: .intl, context: context)
 
+        #expect(model.sections.flatMap(\.entries).contains { $0.songIdentifier == "unavailable" })
+        preferences.settings.showPlayableSongsOnly = true
+        model.applyImmediately()
         #expect(model.sections.map(\.levelLabel) == ["14.2"])
         #expect(model.chartCount == 2)
         #expect(model.sections.flatMap(\.entries).map(\.songIdentifier) == ["played", "unplayed"])
@@ -136,10 +136,7 @@ struct ConstantTableViewModelTests {
         }
         let container = try makeContainer()
         let context = container.mainContext
-        let firstProfile = UserProfile(name: "First", server: "intl", isActive: true)
-        let secondProfile = UserProfile(name: "Second", server: "intl")
-        context.insert(firstProfile)
-        context.insert(secondProfile)
+        let (firstProfile, secondProfile) = insertProfiles(in: context)
         let regular = makeSong("regular")
         let utage = makeSong("utage")
         utage.sheets[0].type = "utage"
@@ -166,6 +163,9 @@ struct ConstantTableViewModelTests {
         #expect(model.sections.flatMap(\.entries).map(\.songIdentifier) == ["regular"])
 
         preferences.settings.utageOnly = true
+        model.applyImmediately()
+        #expect(model.sections.flatMap(\.entries).contains { $0.songIdentifier == "unavailable" })
+        preferences.settings.showPlayableSongsOnly = true
         model.applyImmediately()
         #expect(model.sections.map(\.levelLabel) == ["14.7", "10.8"])
         #expect(model.sections.flatMap(\.entries).map(\.songIdentifier) == ["utage", "text"])
@@ -206,6 +206,14 @@ struct ConstantTableViewModelTests {
         #expect(model.isLoading == false)
         #expect(model.sections.isEmpty)
         #expect(model.songMap.isEmpty)
+    }
+
+    private func insertProfiles(in context: ModelContext) -> (UserProfile, UserProfile) {
+        let firstProfile = UserProfile(name: "First", server: "intl", isActive: true)
+        let secondProfile = UserProfile(name: "Second", server: "intl")
+        context.insert(firstProfile)
+        context.insert(secondProfile)
+        return (firstProfile, secondProfile)
     }
 
     private func makeContainer() throws -> ModelContainer {

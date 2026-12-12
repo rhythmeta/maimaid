@@ -1411,24 +1411,6 @@ struct SheetCardView: View {
         }
     }
 
-    private func detailRow(label: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .frame(width: 80, alignment: .leading)
-
-            Text(value)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .border(Color.primary.opacity(0.03), width: 0.5)
-    }
-
     // MARK: - Rating Table
 
     private func ratingTable(level: Double) -> some View {

@@ -4,9 +4,7 @@ import SwiftUI
 
 /// Straight-alpha RGBA color used by the chart renderer.
 ///
-/// The reference engine and the Android port thread packed ARGB integers through every painter.
-/// This type keeps that math (alpha multiplication, lightening/darkening, lerping) in one place and
-/// converts to `CGColor` only at draw time.
+/// Converts the reference palette's packed ARGB values for drawing in Core Graphics and SwiftUI.
 nonisolated struct ChartColor: Hashable, Sendable {
     var red: Double
     var green: Double
@@ -67,39 +65,6 @@ nonisolated struct ChartColor: Hashable, Sendable {
     /// Multiplies the existing alpha, the way `Paint.setAlpha` behaves on Android.
     func multiplyingAlpha(_ factor: Double) -> ChartColor {
         ChartColor(red: red, green: green, blue: blue, alpha: alpha * factor)
-    }
-
-    func lightened(_ ratio: Double) -> ChartColor {
-        ChartColor(
-            red: red + (1 - red) * ratio,
-            green: green + (1 - green) * ratio,
-            blue: blue + (1 - blue) * ratio,
-            alpha: alpha
-        )
-    }
-
-    func darkened(_ ratio: Double) -> ChartColor {
-        ChartColor(
-            red: red * (1 - ratio),
-            green: green * (1 - ratio),
-            blue: blue * (1 - ratio),
-            alpha: alpha
-        )
-    }
-
-    func mixed(with other: ChartColor, fraction: Double) -> ChartColor {
-        let t = fraction
-        return ChartColor(
-            red: red + (other.red - red) * t,
-            green: green + (other.green - green) * t,
-            blue: blue + (other.blue - blue) * t,
-            alpha: alpha + (other.alpha - alpha) * t
-        )
-    }
-
-    /// Alpha-weighted blend of two paints, mirroring `alphaMix` in the reference engine.
-    func blended(over other: ChartColor, alpha: Double) -> ChartColor {
-        mixed(with: other, fraction: alpha)
     }
 }
 

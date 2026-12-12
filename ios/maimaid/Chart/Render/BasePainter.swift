@@ -19,30 +19,13 @@ nonisolated class BasePainter {
 
     // MARK: - Positions
 
-    /// Mirror transform for a 1-based button index.
-    func mirrorPosition(_ position: Int) -> Int {
-        let mode = context.config.mirrorMode
-        guard mode != .none, (0...8).contains(position) else { return position }
-        let mirrorH = [0, 8, 7, 6, 5, 4, 3, 2, 1]
-        let mirrorV = [0, 4, 3, 2, 1, 8, 7, 6, 5]
-        let rotate180 = [0, 5, 6, 7, 8, 1, 2, 3, 4]
-        switch mode {
-        case .horizontal: return mirrorH[position]
-        case .vertical: return mirrorV[position]
-        case .rotate180: return rotate180[position]
-        case .none: return position
-        }
-    }
-
     func mirrorTouchPosition(_ position: String) -> String {
         TouchGeometry.mirrorTouchSensor(position, context.config.mirrorMode)
     }
 
     /// Canvas-space angle of a button (already mirrored).
     func buttonAngle(_ position: Int) -> Double {
-        let mirrored = mirrorPosition(position)
-        return ChartConstants.baseAngle + ChartConstants.buttonAngleOffset
-            + Double(mirrored - 1) * ChartConstants.buttonAngleStep
+        context.config.mirrorMode.buttonAngle(position)
     }
 
     func buttonPosition(_ position: Int) -> ChartPoint {

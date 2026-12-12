@@ -8,6 +8,23 @@ nonisolated enum MirrorMode: String, Codable, Sendable, CaseIterable, Identifiab
     case rotate180
 
     var id: String { rawValue }
+
+    /// Canvas-space angle of a 1-based button, shared by notes and slide guides.
+    func buttonAngle(_ position: Int) -> Double {
+        let mirrored = buttonPosition(position)
+        return ChartConstants.baseAngle + ChartConstants.buttonAngleOffset
+            + Double(mirrored - 1) * ChartConstants.buttonAngleStep
+    }
+
+    private func buttonPosition(_ position: Int) -> Int {
+        guard (1...8).contains(position) else { return position }
+        switch self {
+        case .none: return position
+        case .horizontal: return 9 - position
+        case .vertical: return [4, 3, 2, 1, 8, 7, 6, 5][position - 1]
+        case .rotate180: return [5, 6, 7, 8, 1, 2, 3, 4][position - 1]
+        }
+    }
 }
 
 /// Judgment line presentation, matching the reference engine's four designs.

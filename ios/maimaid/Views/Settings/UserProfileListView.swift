@@ -104,11 +104,8 @@ struct UserProfileListView: View {
     private func buildServerVersionCache() async {
         let container = modelContext.container
         let sequence = UserDefaults.app.maimaiVersionSequence
-        let cutoffs = Dictionary(uniqueKeysWithValues: GameServer.allCases.map { server in
-            (server.rawValue, ServerVersionService.shared.cutoffDate(for: server))
-        })
         let requests = GameServer.allCases.map { server in
-            (server.rawValue, cutoffs[server.rawValue] ?? "9999-12-31")
+            (server, ServerVersionService.shared.cutoffDate(for: server))
         }
         let versionReleaseDates = ServerVersionCalculator.releaseDates(from: UserDefaults.app.maimaiVersionsData)
         let fallback = ThemeUtils.latestVersion
@@ -116,26 +113,11 @@ struct UserProfileListView: View {
         let versionCache = await Task.detached(priority: .utility) {
             let context = ModelContext(container)
             let songs = (try? context.fetch(FetchDescriptor<Song>())) ?? []
-            let snapshots = songs.map { song in
-                let sheets = song.sheets
-                let hasJpRegion = sheets.contains { $0.regionJp }
-                let hasIntlRegion = sheets.contains { $0.regionIntl }
-                let hasCnRegion = sheets.contains { $0.regionCn }
-                return ServerVersionSongSnapshot(
-                    version: song.version,
-                    category: song.category,
-                    releaseDate: song.releaseDate,
-                    hasAnyRegion: hasJpRegion || hasIntlRegion || hasCnRegion,
-                    hasJpRegion: hasJpRegion,
-                    hasIntlRegion: hasIntlRegion,
-                    hasCnRegion: hasCnRegion
-                )
-            }
-
-            var result: [String: String] = [:]
+            let snapshots = songs.map(ServerVersionSongSnapshot.from)
+            var result: [GameServer: String] = [:]
             for (server, cutoff) in requests {
                 result[server] = ServerVersionCalculator.latestVersion(
-                    for: server,
+                    for: server.rawValue,
                     songs: snapshots,
                     sequence: sequence,
                     cutoff: cutoff,
@@ -147,10 +129,7 @@ struct UserProfileListView: View {
         }.value
 
         guard !Task.isCancelled else { return }
-        serverVersionCache = Dictionary(uniqueKeysWithValues: GameServer.allCases.compactMap { server in
-            guard let version = versionCache[server.rawValue] else { return nil }
-            return (server, version)
-        })
+        serverVersionCache = versionCache
     }
 
     private func profileRow(_ profile: UserProfile) -> some View {

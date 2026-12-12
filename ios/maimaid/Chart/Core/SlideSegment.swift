@@ -60,7 +60,7 @@ nonisolated struct ArcLutPoint: Sendable {
 }
 
 /// A unit-circle guide arrow from the slide bar template.
-nonisolated struct SlideBar: Sendable {
+nonisolated struct SlideBar: Decodable, Sendable {
     var x: Double
     var y: Double
     var r: Double

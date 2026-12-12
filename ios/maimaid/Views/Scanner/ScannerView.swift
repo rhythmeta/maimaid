@@ -124,29 +124,6 @@ extension ScannerView {
         return variants
     }
 
-    private func isSimilarWithOCRErrors(_ firstText: String, _ secondText: String, threshold: Int? = nil) -> Bool {
-        if firstText.localizedCaseInsensitiveCompare(secondText) == .orderedSame {
-            return true
-        }
-
-        let firstTextVariants = generateOCRVariants(firstText)
-        let secondTextLowercased = secondText.lowercased()
-
-        for variant in firstTextVariants {
-            let variantLower = variant.lowercased()
-            if secondTextLowercased.localizedCaseInsensitiveContains(variantLower) ||
-               variantLower.localizedCaseInsensitiveContains(secondTextLowercased) {
-                return true
-            }
-        }
-
-        let dist = levenshteinDistance(firstText, secondText)
-        let maxLen = max(firstText.count, secondText.count)
-        let adaptiveThreshold = threshold ?? max(2, maxLen / 3)
-
-        return dist <= adaptiveThreshold
-    }
-
     private func stripUtagePrefix(_ title: String) -> String {
         var result = title
 

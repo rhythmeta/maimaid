@@ -50,6 +50,7 @@ data class ChartPoint(val x: Double, val y: Double)
 data class ArcLutPoint(val x: Double, val y: Double, val angle: Double, val s: Double)
 
 /** A unit-circle guide arrow from the slide bar template. */
+@kotlinx.serialization.Serializable
 data class SlideBar(val x: Double, val y: Double, val r: Double)
 
 /** A guide arrow already transformed into canvas space. */

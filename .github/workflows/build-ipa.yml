@@ -4,6 +4,7 @@ name: Build maimaid IPA
   push:
     paths:
       - ios/**
+      - shared/chart/**
       - scripts/build-number.sh
       - scripts/ios-sgwcmaid-settings.py
       - scripts/ios-keychips-resource.sh

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B11A00010000000000000002 /* slide-bars.json in Resources */ = {isa = PBXBuildFile; fileRef = B11A00010000000000000001 /* slide-bars.json */; };
 		37D90C31303E0AB600214267 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = 37D90C30303E0AB600214267 /* SwiftProtobuf */; };
 		37E6CDAE30BBF4F300464EA4 /* WebP in Frameworks */ = {isa = PBXBuildFile; productRef = 37E6CDAD30BBF4F300464EA4 /* WebP */; };
 /* End PBXBuildFile section */
@@ -22,6 +23,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		B11A00010000000000000001 /* slide-bars.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = "slide-bars.json"; path = "../shared/chart/slide-bars.json"; sourceTree = SOURCE_ROOT; };
 		3703C0013B00000100000001 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		37C9C3DD2F4CDAAB002CBF7A /* maimaid.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = maimaid.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000013B00000100000002 /* maimaidTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = maimaidTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -87,6 +89,7 @@
 				375868EB2F4C78EB006316F5 /* maimaid */,
 				A10000013B00000100000003 /* maimaidTests */,
 				3703C0013B00000100000003 /* Config */,
+				B11A00010000000000000001 /* slide-bars.json */,
 				37C9C3DD2F4CDAAB002CBF7A /* maimaid.app */,
 				A10000013B00000100000002 /* maimaidTests.xctest */,
 			);
@@ -195,6 +198,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B11A00010000000000000002 /* slide-bars.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

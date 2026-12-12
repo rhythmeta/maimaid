@@ -91,6 +91,36 @@ struct ChartPreviewCoreTests {
         #expect(SlideGeometry.stepMap["wifi"] == [0, 1, 4, 6, 11])
     }
 
+    @Test
+    func slideTemplatesPreserveReferenceCoordinates() {
+        #expect(Set(SlideBars.shapes.keys) == Set(SlideGeometry.stepMap.keys))
+        // Fingerprint all 1,200 original arrows in shape-name and drawing order.
+        var fingerprint: UInt64 = 0
+        for (shape, arrows) in SlideBars.shapes.sorted(by: { $0.key < $1.key }) {
+            #expect(arrows.count == SlideGeometry.stepMap[shape]?.last)
+            for arrow in arrows {
+                for value in [arrow.x, arrow.y, arrow.r] {
+                    fingerprint = fingerprint &* 31 &+ value.bitPattern
+                }
+            }
+        }
+        #expect(fingerprint == 0x809e32c5357e7cdb)
+    }
+
+    @Test
+    func mirroredButtonAnglesFollowTheReferenceRing() {
+        let positions: [MirrorMode: [Int]] = [
+            .horizontal: [8, 7, 6, 5, 4, 3, 2, 1],
+            .vertical: [4, 3, 2, 1, 8, 7, 6, 5],
+            .rotate180: [5, 6, 7, 8, 1, 2, 3, 4],
+        ]
+        for (mode, buttons) in positions {
+            for (index, button) in buttons.enumerated() {
+                #expect(mode.buttonAngle(index + 1) == MirrorMode.none.buttonAngle(button))
+            }
+        }
+    }
+
     // MARK: - Touch geometry
 
     @Test

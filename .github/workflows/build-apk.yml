@@ -4,6 +4,8 @@ name: Build maimaid APK
   push:
     paths:
       - android/**
+      - shared/chart/**
+      - shared/*.proto
       - scripts/build-number.sh
       - scripts/android-ci-update.mjs
       - scripts/android-ci-update.test.mjs

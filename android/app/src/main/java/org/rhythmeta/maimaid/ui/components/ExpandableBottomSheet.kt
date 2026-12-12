@@ -2,11 +2,8 @@ package org.rhythmeta.maimaid.ui.components
 
 import android.view.Window
 import android.view.WindowManager
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -22,7 +19,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,8 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -55,13 +49,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -77,6 +69,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawPlainBackdrop
 import com.kyant.backdrop.effects.blur
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.data.Best50FilterSettings
@@ -86,7 +79,6 @@ import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.RangeSlider
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -94,7 +86,6 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlin.math.roundToInt
 
 private enum class BottomSheetAnchor {
     Expanded,
@@ -544,60 +535,13 @@ internal fun BestTableSettingsSheet(
             }
             if (!theoretical) {
                 item {
-                    BestTableSettingSection(title = stringResource(R.string.catalog_filter_difficulty)) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            BestTableDifficultyOptions.forEach { option ->
-                                BestTableFilterChip(
-                                    title = stringResource(option.labelResource),
-                                    selected = option.value in filterSettings.selectedDifficulties,
-                                    color = SongVisualUtils.difficultyColor(
-                                        difficulty = option.value,
-                                        darkTheme = darkTheme,
-                                        brightenDark = true,
-                                    ),
-                                    onClick = {
-                                        onFilterSettingsChange(
-                                            filterSettings.copy(
-                                                selectedDifficulties = filterSettings.selectedDifficulties
-                                                    .toggled(option.value),
-                                            ),
-                                        )
-                                    },
-                                )
-                            }
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.catalog_filter_level_range),
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                            Spacer(Modifier.weight(1f))
-                            Text(
-                                text = "${filterSettings.minLevel} - ${filterSettings.maxLevel}",
-                                style = MiuixTheme.textStyles.body1,
-                                color = if (filterSettings.selectedDifficulties.isEmpty()) {
-                                    MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                } else {
-                                    MiuixTheme.colorScheme.primary
-                                },
-                            )
-                        }
-                        RangeSlider(
-                            value = filterSettings.minLevel.toFloat()..filterSettings.maxLevel.toFloat(),
-                            onValueChange = { range ->
+                    FilterSection(stringResource(R.string.catalog_filter_difficulty), spacing = 12.dp) {
+                        DifficultyFilter(
+                            selected = filterSettings.selectedDifficulties,
+                            minLevel = filterSettings.minLevel,
+                            maxLevel = filterSettings.maxLevel,
+                            onSelectionChange = { onFilterSettingsChange(filterSettings.copy(selectedDifficulties = it)) },
+                            onRangeChange = { range ->
                                 onFilterSettingsChange(
                                     filterSettings.copy(
                                         minLevel = (range.start * 10f).roundToInt() / 10.0,
@@ -605,10 +549,6 @@ internal fun BestTableSettingsSheet(
                                     ),
                                 )
                             },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = filterSettings.selectedDifficulties.isNotEmpty(),
-                            valueRange = 1f..15f,
-                            steps = 139,
                         )
                     }
                     Text(
@@ -619,26 +559,18 @@ internal fun BestTableSettingsSheet(
                     )
                 }
                 item {
-                    BestTableSettingSection(title = stringResource(R.string.catalog_filter_category)) {
-                        BestTableFilterChipGroup(
+                    FilterSection(stringResource(R.string.catalog_filter_category), spacing = 12.dp) {
+                        FilterChipGroup(
                             values = categories,
                             selectedValues = filterSettings.selectedCategories,
-                            colorForValue = { MiuixTheme.colorScheme.primary },
-                            onToggle = { category ->
-                                onFilterSettingsChange(
-                                    filterSettings.copy(
-                                        selectedCategories = filterSettings.selectedCategories
-                                            .toggled(category),
-                                    ),
-                                )
-                            },
+                            onSelectionChange = { onFilterSettingsChange(filterSettings.copy(selectedCategories = it)) },
                         )
                     }
                 }
                 item {
-                    BestTableSettingSection(title = stringResource(R.string.catalog_filter_type)) {
-                        BestTableFilterChipGroup(
-                            values = BestTableChartTypes,
+                    FilterSection(stringResource(R.string.catalog_filter_type), spacing = 12.dp) {
+                        FilterChipGroup(
+                            values = ChartTypeOptions,
                             selectedValues = filterSettings.selectedTypes,
                             displayValue = { it.uppercase() },
                             colorForValue = { type ->
@@ -648,103 +580,57 @@ internal fun BestTableSettingsSheet(
                                     fallbackColor = MiuixTheme.colorScheme.primary,
                                 )
                             },
-                            onToggle = { type ->
-                                onFilterSettingsChange(
-                                    filterSettings.copy(selectedTypes = filterSettings.selectedTypes.toggled(type)),
-                                )
-                            },
+                            onSelectionChange = { onFilterSettingsChange(filterSettings.copy(selectedTypes = it)) },
                         )
                     }
                 }
                 item {
-                    BestTableSettingSection(title = stringResource(R.string.score_query_filter_rank)) {
-                        BestTableFilterChipGroup(
-                            values = BestTableRankOptions,
+                    FilterSection(stringResource(R.string.score_query_filter_rank), spacing = 12.dp) {
+                        FilterChipGroup(
+                            values = RankOptions,
                             selectedValues = filterSettings.selectedRanks,
                             colorForValue = { rank ->
                                 ScoreStatusColors.rank(rank) ?: MiuixTheme.colorScheme.primary
                             },
-                            onToggle = { rank ->
-                                onFilterSettingsChange(
-                                    filterSettings.copy(selectedRanks = filterSettings.selectedRanks.toggled(rank)),
-                                )
-                            },
+                            onSelectionChange = { onFilterSettingsChange(filterSettings.copy(selectedRanks = it)) },
                         )
                     }
                 }
                 item {
-                    BestTableSettingSection(title = stringResource(R.string.best50_stats_stars)) {
-                        BestTableFilterChipGroup(
-                            values = BestTableDxStarOptions,
+                    FilterSection(stringResource(R.string.best50_stats_stars), spacing = 12.dp) {
+                        FilterChipGroup(
+                            values = DxStarOptions,
                             selectedValues = filterSettings.selectedDxStars,
                             displayValue = { "${it}★" },
                             colorForValue = { ScoreStatusColors.dxStar(it, highContrastOnLight = true) },
-                            onToggle = { stars ->
-                                onFilterSettingsChange(
-                                    filterSettings.copy(
-                                        selectedDxStars = filterSettings.selectedDxStars.toggled(stars),
-                                    ),
-                                )
-                            },
+                            onSelectionChange = { onFilterSettingsChange(filterSettings.copy(selectedDxStars = it)) },
                         )
                     }
                 }
                 item {
-                    BestTableSettingSection(title = stringResource(R.string.score_query_filter_fc)) {
-                        BestTableFilterChipGroup(
-                            values = BestTableFcOptions,
+                    FilterSection(stringResource(R.string.score_query_filter_fc), spacing = 12.dp) {
+                        FilterChipGroup(
+                            values = FcOptions,
                             selectedValues = filterSettings.selectedFc,
                             colorForValue = { fc ->
                                 ScoreStatusColors.combo(fc) ?: MiuixTheme.colorScheme.primary
                             },
-                            onToggle = { fc ->
-                                onFilterSettingsChange(
-                                    filterSettings.copy(selectedFc = filterSettings.selectedFc.toggled(fc)),
-                                )
-                            },
+                            onSelectionChange = { onFilterSettingsChange(filterSettings.copy(selectedFc = it)) },
                         )
                     }
                 }
                 item {
-                    BestTableSettingSection(title = stringResource(R.string.score_query_filter_fs)) {
-                        BestTableFilterChipGroup(
-                            values = BestTableFsOptions,
+                    FilterSection(stringResource(R.string.score_query_filter_fs), spacing = 12.dp) {
+                        FilterChipGroup(
+                            values = FsOptions,
                             selectedValues = filterSettings.selectedFs,
                             colorForValue = { fs ->
                                 ScoreStatusColors.sync(fs) ?: MiuixTheme.colorScheme.primary
                             },
-                            onToggle = { fs ->
-                                onFilterSettingsChange(
-                                    filterSettings.copy(selectedFs = filterSettings.selectedFs.toggled(fs)),
-                                )
-                            },
+                            onSelectionChange = { onFilterSettingsChange(filterSettings.copy(selectedFs = it)) },
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BestTableSettingSection(
-    title: String,
-    content: @Composable () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = title,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            modifier = Modifier.padding(start = 4.dp),
-        )
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            cornerRadius = 16.dp,
-            insideMargin = PaddingValues(16.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                content()
             }
         }
     }
@@ -856,105 +742,11 @@ private fun BestTableCapacityAmount(value: Int) {
     }
 }
 
-@Composable
-@OptIn(ExperimentalLayoutApi::class)
-private fun <T> BestTableFilterChipGroup(
-    values: List<T>,
-    selectedValues: Set<T>,
-    colorForValue: @Composable (T) -> Color,
-    onToggle: (T) -> Unit,
-    displayValue: (T) -> String = { it.toString() },
-) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        values.forEach { value ->
-            BestTableFilterChip(
-                title = displayValue(value),
-                selected = value in selectedValues,
-                color = colorForValue(value),
-                onClick = { onToggle(value) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun BestTableFilterChip(
-    title: String,
-    selected: Boolean,
-    color: Color,
-    onClick: () -> Unit,
-) {
-    val background by animateColorAsState(
-        targetValue = if (selected) color else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-        label = "best-table-filter-background",
-    )
-    val border by animateColorAsState(
-        targetValue = if (selected) color.copy(alpha = 0.45f) else {
-            MiuixTheme.colorScheme.onSurface.copy(alpha = 0.09f)
-        },
-        label = "best-table-filter-border",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) Color.White else MiuixTheme.colorScheme.onSurface,
-        label = "best-table-filter-content",
-    )
-    Box(
-        modifier = Modifier
-            .squircleSurface(
-                color = background,
-                cornerRadius = 50.dp,
-                extension = SquircleExtension,
-            )
-            .border(width = 1.dp, color = border, shape = CircleShape)
-            .toggleable(
-                value = selected,
-                role = Role.Checkbox,
-                onValueChange = { onClick() },
-            )
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = title,
-            style = MiuixTheme.textStyles.footnote1,
-            color = contentColor,
-            maxLines = 1,
-        )
-    }
-}
-
-private fun <T> Set<T>.toggled(value: T): Set<T> =
-    if (value in this) this - value else this + value
-
-private data class BestTableDifficultyOption(
-    val value: String,
-    val labelResource: Int,
-)
-
-private val BestTableDifficultyOptions = listOf(
-    BestTableDifficultyOption("basic", R.string.catalog_filter_basic),
-    BestTableDifficultyOption("advanced", R.string.catalog_filter_advanced),
-    BestTableDifficultyOption("expert", R.string.catalog_filter_expert),
-    BestTableDifficultyOption("master", R.string.catalog_filter_master),
-    BestTableDifficultyOption("remaster", R.string.catalog_filter_remaster),
-)
-
 private const val BestCapacityMin = 1
 private const val BestCapacityMax = 99
 private const val BestCapacityOldDefault = 35
 private const val BestCapacityNewDefault = 15
 private const val BestCapacityMagnetThreshold = 0.03f
-
-private val BestTableChartTypes = listOf("dx", "std")
-private val BestTableRankOptions = listOf(
-    "SSS+", "SSS", "SS+", "SS", "S+", "S", "AAA", "AA", "A", "BBB", "BB", "B", "C", "D",
-)
-private val BestTableDxStarOptions = (0..5).toList()
-private val BestTableFcOptions = listOf("AP+", "AP", "FC+", "FC")
-private val BestTableFsOptions = listOf("FDX+", "FDX", "FS+", "FS")
 
 private const val HalfExpandedOffsetFraction = 0.48f
 private val BottomSheetHeaderHeight = 68.dp

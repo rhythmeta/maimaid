@@ -368,28 +368,10 @@ struct ThemeUtils {
         }
     }
 
-    /// Abbreviated difficulty name for compact badge display.
-    static func diffShort(_ diff: String) -> String {
-        switch diff.uppercased() {
-        case "BASIC":    return "BAS"
-        case "ADVANCED": return "ADV"
-        case "EXPERT":   return "EXP"
-        case "MASTER":   return "MAS"
-        case "REMASTER": return "ReM"
-        default:         return diff
-        }
-    }
-
-    /// Maps difficulty string to numeric index (0–4).
+    /// Imports use Master for unrecognized difficulties.
     static func mapDifficultyToIndex(_ diff: String) -> Int {
-        switch diff.lowercased() {
-        case "basic":    return 0
-        case "advanced": return 1
-        case "expert":   return 2
-        case "master":   return 3
-        case "remaster": return 4
-        default:         return 3
-        }
+        let index = difficultyOrder(diff)
+        return index < 0 ? 3 : index
     }
 
     // MARK: - Status Colors

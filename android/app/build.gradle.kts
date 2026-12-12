@@ -1,3 +1,4 @@
+import com.google.protobuf.gradle.proto
 import java.io.File
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
@@ -7,6 +8,16 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.protobuf)
+}
+
+protobuf {
+    protoc { artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.get()}" }
+    generateProtoTasks {
+        all().configureEach {
+            builtins { create("java") { option("lite") } }
+        }
+    }
 }
 
 val maimaidBackendUrl = providers.gradleProperty("MAIMAID_BACKEND_URL")
@@ -239,6 +250,8 @@ android {
         noCompress += listOf("wav")
     }
     sourceSets {
+        getByName("main").resources.directories.add(rootProject.file("../shared/chart").absolutePath)
+        getByName("main").proto { srcDir(rootProject.file("../shared")) }
         getByName("main").assets.directories.add(sgwcmaidAssetsDir.absolutePath)
         getByName("main").assets.directories.add(sdgaAssetsDir.absolutePath)
     }

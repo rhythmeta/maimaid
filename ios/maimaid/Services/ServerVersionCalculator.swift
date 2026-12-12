@@ -8,6 +8,22 @@ nonisolated struct ServerVersionSongSnapshot: Sendable {
     let hasJpRegion: Bool
     let hasIntlRegion: Bool
     let hasCnRegion: Bool
+
+    static func from(_ song: Song) -> Self {
+        let sheets = song.sheets
+        let hasJapan = sheets.contains { $0.regionJp }
+        let hasInternational = sheets.contains { $0.regionIntl }
+        let hasChina = sheets.contains { $0.regionCn }
+        return Self(
+            version: song.version,
+            category: song.category,
+            releaseDate: song.releaseDate,
+            hasAnyRegion: hasJapan || hasInternational || hasChina,
+            hasJpRegion: hasJapan,
+            hasIntlRegion: hasInternational,
+            hasCnRegion: hasChina
+        )
+    }
 }
 
 nonisolated enum ServerVersionCalculator {
