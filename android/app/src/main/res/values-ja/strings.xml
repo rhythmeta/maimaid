@@ -467,10 +467,6 @@
 	<string name="profile_server">サーバー</string>
 	<string name="profile_section_basic">基本情報</string>
 	<string name="profile_change_avatar">アバターを変更</string>
-	<string name="profile_preset_avatar">プリセットアバター</string>
-	<string name="profile_preset_avatar_title">プリセットアバターを選択</string>
-	<string name="profile_preset_avatar_search">アバターを検索</string>
-	<string name="profile_preset_avatar_empty">プリセットアバターが見つかりません</string>
 	<string name="profile_clear_avatar">削除</string>
 	<string name="avatar_editor_title">アバターをトリミング</string>
 	<string name="avatar_editor_hint">ドラッグとズームでアバターを調整します</string>
@@ -872,4 +868,15 @@
 	<string name="collectible_unlisted">現在の楽曲リストに未収録</string>
 	<string name="collectible_related">関連コレクション</string>
 	<string name="collectible_original">原文</string>
+	<string name="collectible_image_saved">画像をダウンロードに保存しました</string>
+	<string name="collectible_partners">関連パートナー</string>
+	<string name="collectible_companions">関連つあーメンバー</string>
+	<string name="collectible_category">コレクションの種類</string>
+	<string name="collectible_set_title">現在の称号に設定</string>
+	<string name="collectible_current_title">現在の称号</string>
+	<string name="collectible_set_title_done">称号を更新しました</string>
+	<string name="collectible_set_avatar">現在のアイコンに設定</string>
+	<string name="collectible_current_avatar">現在のアイコン</string>
+	<string name="collectible_set_avatar_done">アイコンを更新しました</string>
+	<string name="collectible_image_share_chooser">コレクション画像を共有</string>
 </resources>

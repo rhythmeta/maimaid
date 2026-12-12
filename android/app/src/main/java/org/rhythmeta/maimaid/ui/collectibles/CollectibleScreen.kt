@@ -1,5 +1,6 @@
 package org.rhythmeta.maimaid.ui.collectibles
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,11 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.res.stringResource
@@ -42,10 +49,16 @@ import org.rhythmeta.maimaid.ui.components.SortMenuAction
 import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.squircleShape
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.ListPopupColumn
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowListPopup
 
 private val categories = linkedMapOf(
     "title" to R.string.collectible_title,
@@ -92,6 +105,38 @@ internal fun CollectibleSortAction(model: CollectibleViewModel) {
 }
 
 @Composable
+internal fun CollectibleCategoryAction(model: CollectibleViewModel) {
+    val query by model.query.collectAsStateWithLifecycle()
+    var expanded by remember { mutableStateOf(false) }
+    val options = categories.entries.toList()
+    Box {
+        IconButton(onClick = { expanded = !expanded }) {
+            Icon(Icons.Rounded.Category, contentDescription = stringResource(R.string.collectible_category))
+        }
+        WindowListPopup(
+            show = expanded,
+            alignment = PopupPositionProvider.Align.End,
+            onDismissRequest = { expanded = false },
+        ) {
+            ListPopupColumn {
+                options.forEachIndexed { index, (kind, label) ->
+                    DropdownImpl(
+                        text = stringResource(label),
+                        optionSize = options.size,
+                        isSelected = query.kind == kind,
+                        index = index,
+                        onSelectedIndexChange = {
+                            model.update { copy(kind = kind, rarity = rarity?.takeIf { kind == "title" }) }
+                            expanded = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun CollectibleScreen(container: AppContainer, model: CollectibleViewModel, contentTopPadding: Dp, onOpen: (Collectible) -> Unit) {
     val query by model.query.collectAsStateWithLifecycle()
     val matches by model.results.collectAsStateWithLifecycle()
@@ -114,9 +159,6 @@ internal fun CollectibleScreen(container: AppContainer, model: CollectibleViewMo
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChoiceRow(categories, query.kind) { kind ->
-                    model.update { copy(kind = kind, rarity = rarity?.takeIf { kind == "title" }) }
-                }
                 if (query.kind == "title") {
                     ChoiceRow(tiers, query.rarity) { model.update { copy(rarity = it) } }
                 }
@@ -204,7 +246,7 @@ internal fun Metadata(item: Collectible) {
 }
 
 @Composable
-internal fun Artwork(item: Collectible, container: AppContainer, large: Boolean = false) {
+internal fun Artwork(item: Collectible, container: AppContainer, large: Boolean = false, onLongPress: (() -> Unit)? = null) {
     val missing = stringResource(R.string.collectible_missing)
     if (item.image == null) {
         Text(missing)
@@ -218,11 +260,23 @@ internal fun Artwork(item: Collectible, container: AppContainer, large: Boolean 
     val model = remember(item) {
         container.collectibleImageStore.fileFor(CachedCollectibleImage(item.image)) ?: CachedCollectibleImage(item.image)
     }
+    val actionsLabel = stringResource(R.string.song_jacket_actions)
+    val artworkModifier = Modifier.then(
+        if (large && ratio == 1f) Modifier.size(210.dp) else Modifier.fillMaxWidth().aspectRatio(ratio),
+    ).then(
+        if (onLongPress == null) Modifier else Modifier
+            .semantics {
+                onLongClick(actionsLabel) {
+                    onLongPress()
+                    true
+                }
+            }
+            .pointerInput(item, onLongPress) {
+                detectTapGestures(onLongPress = { onLongPress() })
+            },
+    )
     var failed by remember(model) { mutableStateOf(false) }
-    Box(
-        modifier = Modifier.then(if (large && ratio == 1f) Modifier.size(210.dp) else Modifier.fillMaxWidth().aspectRatio(ratio)),
-        contentAlignment = Alignment.Center,
-    ) {
+    Box(modifier = artworkModifier, contentAlignment = Alignment.Center) {
         AsyncImage(
             model = model,
             contentDescription = null,

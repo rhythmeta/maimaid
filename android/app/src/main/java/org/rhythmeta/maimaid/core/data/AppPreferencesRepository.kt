@@ -373,6 +373,16 @@ class AppPreferencesRepository(
         dataStore.edit { it[PlateProgressRemainingOnlyKey] = remainingOnly }
     }
 
+    /** Drops the stored version so the calculator falls back to its default group. */
+    suspend fun resetPlateProgressFilters() {
+        dataStore.edit {
+            it.remove(PlateProgressGroupKey)
+            it[PlateProgressDifficultyKey] = "master"
+            it[PlateProgressTypeKey] = PlateType.Sho.name
+            it[PlateProgressRemainingOnlyKey] = false
+        }
+    }
+
     suspend fun setConstantTableSettings(settings: ConstantTableSettings) {
         dataStore.edit { preferences ->
             preferences[ConstantTableSettingsKey] = preferencesJson.encodeToString(settings.normalized())

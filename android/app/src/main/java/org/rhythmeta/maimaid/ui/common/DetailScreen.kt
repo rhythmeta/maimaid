@@ -123,6 +123,7 @@ internal fun DetailScreen(
     scoreQuerySearchExpanded: Boolean,
     showScoreQueryFilter: Boolean,
     showConstantTableFilter: Boolean = false,
+    showPlateProgressFilter: Boolean = false,
     profileCreateRequested: Boolean,
     bestTableExportAction: Best50ExportAction?,
     bestTableFilterRequested: Boolean = false,
@@ -140,6 +141,7 @@ internal fun DetailScreen(
     onRandomSongFilterActiveChanged: (Boolean) -> Unit,
     onDismissScoreQueryFilter: () -> Unit,
     onDismissConstantTableFilter: () -> Unit = {},
+    onDismissPlateProgressFilter: () -> Unit = {},
     onOpenSong: (String, String?) -> Unit,
     onOpenDanCategory: (String, String) -> Unit,
     onOpenCommunityAliases: () -> Unit,
@@ -289,6 +291,7 @@ internal fun DetailScreen(
             container = container,
             route = requireNotNull(collectible),
             onOpenUnlisted = onOpenUnlisted,
+            onOpenCollectible = onOpenCollectible,
             songs = state.songs,
             sheets = state.sheets,
             scores = state.scores,
@@ -360,6 +363,8 @@ internal fun DetailScreen(
         AppDetail.PlateProgress -> PlateProgressScreen(
             container = container,
             contentTopPadding = songContentTopPadding,
+            showFilterDialog = showPlateProgressFilter,
+            onDismissFilter = onDismissPlateProgressFilter,
             onOpenSong = openSong,
         )
         AppDetail.Dan -> DanListScreen(

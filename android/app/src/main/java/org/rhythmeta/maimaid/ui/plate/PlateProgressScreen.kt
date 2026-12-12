@@ -38,7 +38,9 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.AppContainer
+import org.rhythmeta.maimaid.core.data.CachedCollectibleImage
 import org.rhythmeta.maimaid.core.data.PlateChartEntry
+import org.rhythmeta.maimaid.core.data.PlateCollectibleMatcher
 import org.rhythmeta.maimaid.core.data.PlateLevelSection
 import org.rhythmeta.maimaid.core.data.PlateProgressCalculator
 import org.rhythmeta.maimaid.core.data.PlateProgressResponse
@@ -46,6 +48,7 @@ import org.rhythmeta.maimaid.core.data.StaticAssetUrls
 import org.rhythmeta.maimaid.core.data.PlateType
 import org.rhythmeta.maimaid.core.data.ScoreRules
 import org.rhythmeta.maimaid.core.data.VersionPlateGroup
+import org.rhythmeta.maimaid.core.database.Collectible
 import org.rhythmeta.maimaid.ui.components.GridScoreBadge
 import org.rhythmeta.maimaid.ui.components.GridScoreBadgeLabel
 import org.rhythmeta.maimaid.ui.components.SongListScrollBar
@@ -60,10 +63,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -72,15 +72,30 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun PlateProgressScreen(
     container: AppContainer,
     contentTopPadding: Dp,
+    showFilterDialog: Boolean,
+    onDismissFilter: () -> Unit,
     onOpenSong: (String) -> Unit,
 ) {
     val viewModel = viewModel<PlateProgressViewModel>(factory = PlateProgressViewModel.Factory(container))
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val collectibles by container.collectibleRepository.items.collectAsStateWithLifecycle(emptyList())
     val response = state.response
     val remainingOnly = state.remainingOnly
+    val plateCollectible = remember(response.selectedGroup, response.plateType, collectibles) {
+        response.selectedGroup?.let { PlateCollectibleMatcher.match(it, response.plateType, collectibles) }
+    }
     val sections = remember(response.sections, remainingOnly) {
         if (remainingOnly) response.sections.filter { it.completedCount < it.charts.size } else response.sections
     }
+    val group = response.selectedGroup
+    val difficulties = remember(group) {
+        PlateProgressCalculator.difficulties.filter { it != "remaster" || group?.includeReMasterByDefault == true }
+    }
+    val plateTypes = remember(group) {
+        PlateType.entries.filter { it != PlateType.Sho || group?.hasSho == true }
+    }
+    val difficultyLabels = difficulties.map(::difficultyName)
+    val plateTypeLabels = plateTypes.map { plateTypeName(it) }
     val listState = rememberTopBarLazyListState()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -109,17 +124,7 @@ internal fun PlateProgressScreen(
             } else if (response.groups.isEmpty()) {
                 item(key = "unavailable") { PlateUnavailable() }
             } else {
-                item(key = "summary") { PlateSummary(response) }
-                item(key = "filters") {
-                    PlateFilters(
-                        response = response,
-                        remainingOnly = remainingOnly,
-                        onRemainingOnlyChange = viewModel::setRemainingOnly,
-                        onSelectGroup = viewModel::selectGroup,
-                        onSelectDifficulty = viewModel::selectDifficulty,
-                        onSelectPlateType = viewModel::selectPlateType,
-                    )
-                }
+                item(key = "summary") { PlateSummary(response, plateCollectible, container) }
                 if (sections.isEmpty()) {
                     item(key = "empty") { PlateUnavailable(allCompleted = response.sections.isNotEmpty()) }
                 } else {
@@ -142,10 +147,27 @@ internal fun PlateProgressScreen(
             trackPadding = PaddingValues(top = contentTopPadding + 12.dp, bottom = 36.dp),
         )
     }
+    if (response.groups.isNotEmpty()) {
+        PlateProgressFilterDialog(
+            show = showFilterDialog,
+            response = response,
+            remainingOnly = remainingOnly,
+            difficulties = difficulties,
+            difficultyLabels = difficultyLabels,
+            plateTypes = plateTypes,
+            plateTypeLabels = plateTypeLabels,
+            onRemainingOnlyChange = viewModel::setRemainingOnly,
+            onSelectGroup = viewModel::selectGroup,
+            onSelectDifficulty = viewModel::selectDifficulty,
+            onSelectPlateType = viewModel::selectPlateType,
+            onReset = viewModel::resetFilters,
+            onDismiss = onDismissFilter,
+        )
+    }
 }
 
 @Composable
-private fun PlateSummary(response: PlateProgressResponse) {
+private fun PlateSummary(response: PlateProgressResponse, plate: Collectible?, container: AppContainer) {
     val accent = plateColor(response.plateType)
     val group = response.selectedGroup
     Card(
@@ -193,6 +215,20 @@ private fun PlateSummary(response: PlateProgressResponse) {
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 )
             }
+            plate?.image?.let { path ->
+                val model = remember(path) {
+                    container.collectibleImageStore.fileFor(CachedCollectibleImage(path)) ?: CachedCollectibleImage(path)
+                }
+                AsyncImage(
+                    model = model,
+                    contentDescription = plate.name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(720f / 116f)
+                        .clip(squircleShape(10.dp)),
+                )
+            }
             LinearProgressIndicator(
                 progress = response.progress,
                 colors = ProgressIndicatorDefaults.progressIndicatorColors(
@@ -238,57 +274,6 @@ private fun PlateMetric(value: Int, label: String, color: Color, modifier: Modif
             fontWeight = FontWeight.Bold,
             color = color,
         )
-    }
-}
-
-@Composable
-private fun PlateFilters(
-    response: PlateProgressResponse,
-    remainingOnly: Boolean,
-    onRemainingOnlyChange: (Boolean) -> Unit,
-    onSelectGroup: (VersionPlateGroup) -> Unit,
-    onSelectDifficulty: (String) -> Unit,
-    onSelectPlateType: (PlateType) -> Unit,
-) {
-    val group = response.selectedGroup
-    val difficulties = PlateProgressCalculator.difficulties.filter { it != "remaster" || group?.includeReMasterByDefault == true }
-    val plateTypes = PlateType.entries.filter { it != PlateType.Sho || group?.hasSho == true }
-
-    SmallTitle(
-        text = stringResource(R.string.plate_filters),
-        insideMargin = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-    )
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
-        insideMargin = PaddingValues(0.dp),
-        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
-    ) {
-        Column {
-            WindowDropdownPreference(
-                items = response.groups.map(VersionPlateGroup::displayName),
-                selectedIndex = response.groups.indexOfFirst { it.id == group?.id }.coerceAtLeast(0),
-                title = stringResource(R.string.plate_version),
-                onSelectedIndexChange = { index -> onSelectGroup(response.groups[index]) },
-            )
-            WindowDropdownPreference(
-                items = difficulties.map(::difficultyName),
-                selectedIndex = difficulties.indexOf(response.difficulty).coerceAtLeast(0),
-                title = stringResource(R.string.plate_difficulty),
-                onSelectedIndexChange = { index -> onSelectDifficulty(difficulties[index]) },
-            )
-            WindowDropdownPreference(
-                items = plateTypes.map { plateTypeName(it) },
-                selectedIndex = plateTypes.indexOf(response.plateType).coerceAtLeast(0),
-                title = stringResource(R.string.plate_type),
-                onSelectedIndexChange = { index -> onSelectPlateType(plateTypes[index]) },
-            )
-            SwitchPreference(
-                title = stringResource(R.string.plate_remaining_only),
-                checked = remainingOnly,
-                onCheckedChange = onRemainingOnlyChange,
-            )
-        }
     }
 }
 
@@ -525,20 +510,12 @@ private fun difficultyName(difficulty: String): String = when (difficulty.lowerc
     else -> difficulty.uppercase()
 }
 
-private fun plateColor(type: PlateType): Color = when (type) {
+internal fun plateColor(type: PlateType): Color = when (type) {
     PlateType.Kiwami -> Color(0xFF36BF63)
     PlateType.Sho -> Color(0xFFFCA13B)
     PlateType.Shin -> Color(0xFFF7536A)
     PlateType.Maimai -> Color(0xFFA34EE4)
 }
 
-private fun plateTitlePrefix(group: VersionPlateGroup): String = PlatePrefixPattern
-    .find(group.platePrefix)
-    ?.groupValues
-    ?.getOrNull(1)
-    ?.trim()
-    ?.takeIf(String::isNotEmpty)
-    ?: group.platePrefix
-
-private val PlatePrefixPattern = Regex("\\(([^)]+)\\)")
+private fun plateTitlePrefix(group: VersionPlateGroup): String = PlateCollectibleMatcher.platePrefix(group)
 private const val GridColumns = 5

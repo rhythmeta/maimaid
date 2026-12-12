@@ -453,10 +453,6 @@
 	<string name="profile_server">服务器</string>
 	<string name="profile_section_basic">基本信息</string>
 	<string name="profile_change_avatar">更换头像</string>
-	<string name="profile_preset_avatar">预设头像</string>
-	<string name="profile_preset_avatar_title">选择预设头像</string>
-	<string name="profile_preset_avatar_search">搜索头像</string>
-	<string name="profile_preset_avatar_empty">没有找到预设头像</string>
 	<string name="profile_clear_avatar">清除</string>
 	<string name="avatar_editor_title">裁剪头像</string>
 	<string name="avatar_editor_hint">拖动、缩放以调整头像</string>
@@ -877,4 +873,15 @@
 	<string name="collectible_unlisted">当前曲库暂未收录</string>
 	<string name="collectible_related">关联收藏品</string>
 	<string name="collectible_original">原文</string>
+	<string name="collectible_image_saved">图片已保存到下载目录</string>
+	<string name="collectible_partners">关联搭档</string>
+	<string name="collectible_companions">关联旅行伙伴</string>
+	<string name="collectible_category">收藏品分类</string>
+	<string name="collectible_set_title">设为当前称号</string>
+	<string name="collectible_current_title">当前称号</string>
+	<string name="collectible_set_title_done">已更新当前称号</string>
+	<string name="collectible_set_avatar">设为当前头像</string>
+	<string name="collectible_current_avatar">当前头像</string>
+	<string name="collectible_set_avatar_done">已更新当前头像</string>
+	<string name="collectible_image_share_chooser">分享收藏品图片</string>
 </resources>

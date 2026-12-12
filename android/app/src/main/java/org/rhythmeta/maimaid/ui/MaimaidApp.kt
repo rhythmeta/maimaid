@@ -94,6 +94,7 @@ import org.rhythmeta.maimaid.ui.catalog.CatalogPhotoGridState
 import org.rhythmeta.maimaid.ui.catalog.CatalogSortTopBarAction
 import org.rhythmeta.maimaid.ui.catalog.CatalogFilterSettings
 import org.rhythmeta.maimaid.ui.catalog.CatalogSearchBar
+import org.rhythmeta.maimaid.ui.collectibles.CollectibleCategoryAction
 import org.rhythmeta.maimaid.ui.collectibles.CollectibleSortAction
 import org.rhythmeta.maimaid.ui.collectibles.CollectibleViewModel
 import org.rhythmeta.maimaid.ui.catalog.CatalogTopBarActions
@@ -295,6 +296,7 @@ fun MaimaidApp(
     var restoreCatalogSearchFocus by rememberSaveable { mutableStateOf(false) }
     var showCatalogFilter by rememberSaveable { mutableStateOf(false) }
     var showConstantTableFilter by rememberSaveable { mutableStateOf(false) }
+    var showPlateProgressFilter by rememberSaveable { mutableStateOf(false) }
     var showHomeProfileEditor by rememberSaveable { mutableStateOf(false) }
     var profileCreateRequested by rememberSaveable { mutableStateOf(false) }
     // One-shot exports must not replay a gallery save after the Activity is recreated.
@@ -976,7 +978,13 @@ fun MaimaidApp(
 									AppDetail.ConstantTable -> IconButton(onClick = { showConstantTableFilter = true }) {
 										Icon(Icons.Rounded.FilterList, contentDescription = stringResource(R.string.catalog_filter_title))
 									}
-									AppDetail.Collectibles if collectibleModel != null -> CollectibleSortAction(collectibleModel)
+									AppDetail.PlateProgress -> IconButton(onClick = { showPlateProgressFilter = true }) {
+										Icon(Icons.Rounded.FilterList, contentDescription = stringResource(R.string.plate_filters))
+									}
+									AppDetail.Collectibles if collectibleModel != null -> {
+										CollectibleCategoryAction(collectibleModel)
+										CollectibleSortAction(collectibleModel)
+									}
 									AppDetail.ScoreQuery if scoreQueryState != null -> ScoreQueryTopBarActions(
 										displayMode = scoreQueryState.displayMode,
 										sortMode = scoreQueryState.sortMode,
@@ -1116,6 +1124,7 @@ fun MaimaidApp(
                     scoreQuerySearchExpanded = scoreQuerySearchExpanded,
                     showScoreQueryFilter = showScoreQueryFilter,
                     showConstantTableFilter = showConstantTableFilter,
+                    showPlateProgressFilter = showPlateProgressFilter,
                     profileCreateRequested = profileCreateRequested,
                     bestTableExportAction = bestTableExportAction,
                     bestTableFilterRequested = bestTableFilterRequested,
@@ -1133,6 +1142,7 @@ fun MaimaidApp(
                     onRandomSongFilterActiveChanged = { randomSongFilterActive = it },
                     onDismissScoreQueryFilter = { showScoreQueryFilter = false },
                     onDismissConstantTableFilter = { showConstantTableFilter = false },
+                    onDismissPlateProgressFilter = { showPlateProgressFilter = false },
                     onOpenSong = openSongFromDetail,
                     onOpenDanCategory = { categoryId, categoryTitle ->
                         selectedDanCategoryId = categoryId
@@ -1552,7 +1562,7 @@ fun MaimaidApp(
         org.rhythmeta.maimaid.ui.update.AppUpdateHost(
             viewModel = appUpdateViewModel,
             blocked = detail != null || destination == RootDestination.Scanner || showHomeProfileEditor ||
-                showCatalogFilter || showConstantTableFilter || showScoreQueryFilter ||
+                showCatalogFilter || showConstantTableFilter || showScoreQueryFilter || showPlateProgressFilter ||
                 pendingCollectionImport != null,
         )
 

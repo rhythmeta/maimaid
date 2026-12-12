@@ -53,6 +53,10 @@ class PlateProgressViewModel(
         viewModelScope.launch { preferences.setPlateProgressRemainingOnly(remainingOnly) }
     }
 
+    fun resetFilters() {
+        viewModelScope.launch { preferences.resetPlateProgressFilters() }
+    }
+
     class Factory(private val container: AppContainer) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

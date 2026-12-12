@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -335,7 +334,6 @@ internal fun ProfileEditorSheet(
     var avatarUrl by remember { mutableStateOf<String?>(null) }
     var clearAvatar by remember { mutableStateOf(false) }
     var avatarEditorBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var showPresetAvatarPicker by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val photoLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
@@ -372,7 +370,6 @@ internal fun ProfileEditorSheet(
         stagedAvatarPath = null
         clearAvatar = false
         avatarEditorBitmap = null
-        showPresetAvatarPicker = false
     }
 
     val dismiss = {
@@ -478,7 +475,6 @@ internal fun ProfileEditorSheet(
                         avatarPath = null
                         clearAvatar = true
                     },
-                    onChoosePreset = { showPresetAvatarPicker = true },
                 )
             }
             item {
@@ -537,20 +533,6 @@ internal fun ProfileEditorSheet(
             },
         )
     }
-
-    PresetAvatarPickerDialog(
-        show = showPresetAvatarPicker,
-        repository = container.presetAvatarRepository,
-        onDismiss = { showPresetAvatarPicker = false },
-        onSelect = { presetAvatar ->
-            container.profileAvatarStore.discard(stagedAvatarPath)
-            stagedAvatarPath = null
-            avatarPath = null
-            avatarUrl = presetAvatar.imageUrl
-            clearAvatar = false
-            showPresetAvatarPicker = false
-        },
-    )
 }
 
 @Composable
@@ -560,7 +542,6 @@ private fun ProfileAvatarEditor(
     presetAvatarRepository: PresetAvatarRepository,
     onSelect: () -> Unit,
     onClear: () -> Unit,
-    onChoosePreset: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -580,22 +561,17 @@ private fun ProfileAvatarEditor(
             size = 84,
             presetAvatarRepository = presetAvatarRepository,
         )
-        Column(
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(onClick = onSelect, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onSelect, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(7.dp))
                 Text(stringResource(R.string.profile_change_avatar))
             }
-            Button(onClick = onChoosePreset, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Rounded.EmojiEmotions, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(7.dp))
-                Text(stringResource(R.string.profile_preset_avatar))
-            }
             if (avatarPath != null || avatarUrl != null) {
-                Button(onClick = onClear, modifier = Modifier.fillMaxWidth()) {
+                Button(onClick = onClear, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(7.dp))
                     Text(stringResource(R.string.profile_clear_avatar))

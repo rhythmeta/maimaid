@@ -103,6 +103,7 @@ private fun FilterChip(
     selected: Boolean,
     color: Color,
     onClick: () -> Unit,
+    role: Role = Role.Checkbox,
 ) {
     val background by animateColorAsState(
         if (selected) color else MiuixTheme.colorScheme.onSurface.copy(alpha = 0.06f),
@@ -122,13 +123,41 @@ private fun FilterChip(
             .border(1.dp, border, CircleShape)
             .toggleable(
                 value = selected,
-                role = Role.Checkbox,
+                role = role,
                 onValueChange = { onClick() },
             )
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = title, style = MiuixTheme.textStyles.footnote1, color = contentColor, maxLines = 1)
+    }
+}
+
+/**
+ * Single-choice chips: exactly one value stays selected, so tapping the selected chip keeps it
+ * instead of clearing the group.
+ */
+@Composable
+internal fun <T> SingleSelectFilterChipGroup(
+    values: List<T>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+    displayValue: @Composable (T) -> String = { it.toString() },
+    colorForValue: @Composable (T) -> Color = { MiuixTheme.colorScheme.primary },
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        values.forEach { value ->
+            FilterChip(
+                title = displayValue(value),
+                selected = value == selected,
+                color = colorForValue(value),
+                onClick = { onSelect(value) },
+                role = Role.RadioButton,
+            )
+        }
     }
 }
 

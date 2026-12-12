@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,6 +37,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.AppContainer
+import org.rhythmeta.maimaid.core.data.CachedCollectibleImage
+import org.rhythmeta.maimaid.core.data.PresetAvatarUrl
 import org.rhythmeta.maimaid.core.database.Collectible
 import org.rhythmeta.maimaid.core.database.GameVersionEntity
 import org.rhythmeta.maimaid.core.database.ScoreEntity
@@ -46,6 +50,8 @@ import org.rhythmeta.maimaid.ui.components.copyToClipboard
 import org.rhythmeta.maimaid.ui.components.fadingMarquee
 import org.rhythmeta.maimaid.ui.navigation.AppRoute
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
@@ -67,11 +73,25 @@ internal fun CollectibleDetailScreen(
     topPadding: Dp,
     onOpenSong: (String, String?) -> Unit,
     onOpenUnlisted: (AppRoute.UnlistedSong) -> Unit,
+    onOpenCollectible: (Collectible) -> Unit,
 ) {
     val record by remember(route) {
         container.collectibleRepository.observe(route.kind, route.id)
     }.collectAsStateWithLifecycle(null)
+    val allCollectibles by container.collectibleRepository.items.collectAsStateWithLifecycle(emptyList())
     val related = remember(record) { record?.relatedSongs().orEmpty() }
+    val relatedPartners = remember(record, allCollectibles) {
+        val condition = record?.condition?.takeIf { record?.kind == "title" }.orEmpty()
+        allCollectibles.filter { it.kind == "partner" && condition.contains(it.name) }
+    }
+    val relatedCompanions = remember(record, allCollectibles) {
+        val condition = record?.condition?.takeIf { record?.kind == "title" }.orEmpty()
+        if (!condition.contains("覚醒")) return@remember emptyList()
+        allCollectibles.filter { item ->
+            item.kind == "chara" && item.name.isNotEmpty() &&
+                Regex(Regex.escape(item.name) + "(?:のキャラクター)?を\\d+回覚醒").containsMatchIn(condition)
+        }
+    }
     val lookup = remember(songs, sheets) { SongLookup(songs, sheets) }
     val scoresBySheetKey = remember(scores) { scores.associateBy(ScoreEntity::sheetKey) }
     val locale = LocalConfiguration.current.locales[0]
@@ -83,6 +103,8 @@ internal fun CollectibleDetailScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var feedback by remember { mutableStateOf<Job?>(null) }
+    val activeProfile by container.profileRepository.activeProfile.collectAsStateWithLifecycle(null)
+    var imageMenuExpanded by remember { mutableStateOf(false) }
     val onCopy: (String) -> Unit = { value ->
         if (copyToClipboard(context, label, value)) {
             feedback?.cancel()
@@ -114,7 +136,21 @@ internal fun CollectibleDetailScreen(
                         val nameModifier = Modifier.copyOnTap(entry.name.ifEmpty { name }, onCopy)
                         if (entry.kind == "title") TitleRibbon(name, entry.rare, nameModifier)
                         else {
-                            Artwork(entry, container, large = true)
+                            Box {
+                                Artwork(entry, container, large = true, onLongPress = { imageMenuExpanded = true })
+                                CollectibleImageActionMenu(
+                                    expanded = imageMenuExpanded,
+                                    source = entry.image?.let { container.collectibleImageStore.fileFor(CachedCollectibleImage(it)) },
+                                    item = entry,
+                                    title = name,
+                                    onDismiss = { imageMenuExpanded = false },
+                                    onMessage = { message ->
+                                        feedback?.cancel()
+                                        feedback = scope.launch { snackbar.showSnackbar(message, duration = SnackbarDuration.Short) }
+                                    },
+                                    scope = scope,
+                                )
+                            }
                             Text(name, modifier = nameModifier, style = MiuixTheme.textStyles.title4)
                         }
                         Text(
@@ -127,8 +163,43 @@ internal fun CollectibleDetailScreen(
                 }
             }
             val translation = entry.translationFor(locale)
-            if (entry.kind == "title") item {
-                InfoCard(R.string.collectible_original, entry.displayName(), translation?.name, onCopy, entry.name)
+            if (entry.kind == "title") {
+                item {
+                    val selected = activeProfile?.plate == entry.name
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                val profile = container.profileRepository.ensureActiveProfile()
+                                container.profileRepository.save(profile.copy(plate = entry.name))
+                                snackbar.showSnackbar(context.getString(R.string.collectible_set_title_done), duration = SnackbarDuration.Short)
+                            }
+                        },
+                        enabled = !selected,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColorsPrimary(),
+                    ) {
+                        Text(stringResource(if (selected) R.string.collectible_current_title else R.string.collectible_set_title))
+                    }
+                }
+                item { InfoCard(R.string.collectible_original, entry.displayName(), translation?.name, onCopy, entry.name) }
+            }
+            if (entry.kind == "icon") item {
+                val avatarUrl = PresetAvatarUrl.forIcon(entry.id)
+                val selected = activeProfile?.avatarPath == null && activeProfile?.avatarUrl == avatarUrl
+                Button(
+                    onClick = {
+                        scope.launch {
+                            val profile = container.profileRepository.ensureActiveProfile()
+                            container.profileRepository.save(profile.copy(avatarPath = null, avatarUrl = avatarUrl))
+                            snackbar.showSnackbar(context.getString(R.string.collectible_set_avatar_done), duration = SnackbarDuration.Short)
+                        }
+                    },
+                    enabled = !selected,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Text(stringResource(if (selected) R.string.collectible_current_avatar else R.string.collectible_set_avatar))
+                }
             }
             val description = entry.descriptionText()
             if (description.isNotEmpty()) item {
@@ -136,6 +207,18 @@ internal fun CollectibleDetailScreen(
             }
             entry.condition?.takeIf { it.isNotBlank() }?.let { condition ->
                 item { InfoCard(R.string.collectible_condition, condition, translation?.condition, onCopy) }
+            }
+            if (relatedPartners.isNotEmpty()) {
+                item { SectionTitle(R.string.collectible_partners) }
+                items(relatedPartners, key = { "partner/${it.id}" }) { partner ->
+                    RelatedCollectibleCard(partner, container, onOpenCollectible)
+                }
+            }
+            if (relatedCompanions.isNotEmpty()) {
+                item { SectionTitle(R.string.collectible_companions) }
+                items(relatedCompanions, key = { "chara/${it.id}" }) { companion ->
+                    RelatedCollectibleCard(companion, container, onOpenCollectible)
+                }
             }
             if (related.isNotEmpty()) {
                 item { SectionTitle(R.string.collectible_songs) }
@@ -178,6 +261,28 @@ internal fun CollectibleDetailScreen(
             state = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp),
         )
+    }
+}
+
+@Composable
+private fun RelatedCollectibleCard(
+    item: Collectible,
+    container: AppContainer,
+    onOpen: (Collectible) -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        BasicComponent(
+            onClick = { onOpen(item) },
+            endActions = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(56.dp)) { Artwork(item, container) }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(item.displayName(), style = MiuixTheme.textStyles.body1)
+                    Metadata(item)
+                }
+            }
+        }
     }
 }
 

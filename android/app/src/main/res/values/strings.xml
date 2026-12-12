@@ -486,10 +486,6 @@
 	<string name="profile_server">Server</string>
 	<string name="profile_section_basic">Basic info</string>
 	<string name="profile_change_avatar">Change avatar</string>
-	<string name="profile_preset_avatar">Preset avatar</string>
-	<string name="profile_preset_avatar_title">Choose preset avatar</string>
-	<string name="profile_preset_avatar_search">Search avatars</string>
-	<string name="profile_preset_avatar_empty">No preset avatars found</string>
 	<string name="profile_clear_avatar">Clear</string>
 	<string name="avatar_editor_title">Crop Avatar</string>
 	<string name="avatar_editor_hint">Drag and zoom to adjust your avatar.</string>
@@ -932,4 +928,16 @@
 	<string name="collectible_unlisted">Not in the current catalog</string>
 	<string name="collectible_related">Related collectibles</string>
 	<string name="collectible_original">Original text</string>
+	<string name="collectible_image_saved">Image saved to Downloads</string>
+	<string name="collectible_partners">Related partners</string>
+	<string name="collectible_companions">Related travel companions</string>
+	<string name="collectible_category">Collectible category</string>
+	<string name="collectible_set_title">Set as current title</string>
+	<string name="collectible_current_title">Current title</string>
+	<string name="collectible_set_title_done">Title updated</string>
+	<string name="collectible_set_avatar">Set as current avatar</string>
+	<string name="collectible_current_avatar">Current avatar</string>
+	<string name="collectible_set_avatar_done">Avatar updated</string>
+
+	<string name="collectible_image_share_chooser">Share collectible image</string>
 </resources>
