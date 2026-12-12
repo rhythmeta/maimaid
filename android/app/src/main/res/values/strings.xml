@@ -900,4 +900,36 @@
 	<string name="constant_table_utage_empty">No matching Utage charts</string>
 	<string name="constant_table_utage_empty_description">Adjust filters or switch servers and try
 		again.</string>
+	<string name="home_collectibles">Collectible search</string>
+	<string name="home_collectibles_subtitle">Find titles, icons, nameplates and more by name or ID</string>
+	<string name="collectible_sort_id">ID</string>
+	<string name="collectible_sort_name">Name</string>
+	<string name="collectible_title">Titles</string>
+	<string name="collectible_icon">Icons</string>
+	<string name="collectible_plate">Nameplates</string>
+	<string name="collectible_frame">Frames</string>
+	<string name="collectible_chara">Travel companions</string>
+	<string name="collectible_partner">Partners</string>
+	<string name="collectible_search">Search by name or ID</string>
+	<string name="collectible_all">All</string>
+	<string name="collectible_normal">Normal</string>
+	<string name="collectible_bronze">Bronze</string>
+	<string name="collectible_silver">Silver</string>
+	<string name="collectible_gold">Gold</string>
+	<string name="collectible_rainbow">Rainbow</string>
+	<string name="collectible_unnamed">Unnamed</string>
+	<string name="collectible_count">%1$d items</string>
+	<string name="collectible_missing">Image unavailable</string>
+	<string name="collectible_loading">Loading collectibles…</string>
+	<string name="collectible_error">Could not update collectibles</string>
+	<string name="collectible_empty">No matching items</string>
+	<string name="collectible_blank">Blank title</string>
+	<string name="collectible_detail">Collectible details</string>
+	<string name="collectible_description">Description</string>
+	<string name="collectible_condition">How to unlock</string>
+	<string name="collectible_songs">Related songs</string>
+	<string name="collectible_song_detail">Song details</string>
+	<string name="collectible_unlisted">Not in the current catalog</string>
+	<string name="collectible_related">Related collectibles</string>
+	<string name="collectible_original">Original text</string>
 </resources>

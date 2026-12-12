@@ -1,5 +1,6 @@
 package org.rhythmeta.maimaid.core.data
 
+import org.rhythmeta.maimaid.BuildConfig
 import java.net.URI
 import java.net.URLEncoder
 
@@ -27,14 +28,15 @@ object StaticAssetUrls {
         add(appending(LEGACY_COVER_BASE_URL, imageName))
     }.distinct()
 
+    fun collectibleUrl(path: String): String =
+        "${BuildConfig.STATIC_ASSETS_URL.trimEnd('/')}/collections/$path"
+
     fun presetAvatarCandidates(
         id: Int,
         value: StaticAssetConfiguration? = configuration,
     ): List<String> = buildList {
         val name = "$id.png"
-        value?.presetAvatarBaseUrl?.let { add(appending(it, name)) }
-        value?.presetAvatarFallbackBaseUrl?.let { add(appending(it, name)) }
-        add(appending(LEGACY_PRESET_AVATAR_BASE_URL, name))
+        add(collectibleUrl("icon/$name"))
     }.distinct()
 
     fun presetAvatarId(url: String?): Int? {
@@ -44,7 +46,8 @@ object StaticAssetUrls {
         val path = uri.path.orEmpty()
         val isKnownSource =
             (uri.host == "assets2.lxns.net" && path.startsWith("/maimai/icon/")) ||
-                path.contains("/lxns-icons/")
+                path.contains("/lxns-icons/") ||
+                (uri.host == URI(BuildConfig.STATIC_ASSETS_URL).host && path.contains("/collections/icon/"))
         if (!isKnownSource) return null
         return path.substringAfterLast('/').removeSuffix(".png").toIntOrNull()
     }
@@ -63,5 +66,4 @@ object StaticAssetUrls {
         .replace("/cdn-cgi/image/f=webp/", "/cdn-cgi/image/format=png/")
 
     private const val LEGACY_COVER_BASE_URL = "https://dp4p6x0xfi5o9.cloudfront.net/maimai/img/cover/"
-    private const val LEGACY_PRESET_AVATAR_BASE_URL = "https://assets2.lxns.net/maimai/icon/"
 }

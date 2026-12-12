@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { collectStaticAssetCandidates } from "../src/assets.js";
 
 describe("static bundle asset collection", () => {
-	it("deduplicates covers and maps LXNS icon ids to upstream PNGs", () => {
+	it("deduplicates covers and maps preset icon ids to hosted PNGs", () => {
 		const assets = collectStaticAssetCandidates({
 			resources: {
 				data_json: {
@@ -34,12 +34,12 @@ describe("static bundle asset collection", () => {
 			{
 				kind: "presetAvatar",
 				name: "1.png",
-				sourceUrls: ["https://assets2.lxns.net/maimai/icon/1.png"],
+				sourceUrls: ["https://maimaid-assets.rhythmeta.org/collections/icon/1.png"],
 			},
 			{
 				kind: "presetAvatar",
 				name: "605905.png",
-				sourceUrls: ["https://assets2.lxns.net/maimai/icon/605905.png"],
+				sourceUrls: ["https://maimaid-assets.rhythmeta.org/collections/icon/605905.png"],
 			},
 		]);
 	});

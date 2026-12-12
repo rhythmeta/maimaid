@@ -24,7 +24,7 @@ class CatalogRepository(
     private val database: MaimaidDatabase,
     private val client: StaticBundleClient,
     private val syncStateStore: CatalogSyncStateStore,
-    private val presetAvatarRepository: PresetAvatarRepository,
+    private val collectibleRepository: CollectibleRepository,
     private val chartFitStore: ChartFitStore,
     private val danStore: DanStore,
 ) {
@@ -112,6 +112,7 @@ class CatalogRepository(
                 syncStateStore.isCurrentSchema() &&
                 chartFitStore.hasCache() &&
                 danStore.hasCache() &&
+                collectibleRepository.hasData() &&
                 !force
             ) {
                 mutableSyncStatus.value = CatalogSyncStatus.Ready(manifest.version, fromCache = true)
@@ -141,14 +142,9 @@ class CatalogRepository(
                 totalBytes = manifest.sizes?.bundleBytes,
             )
             applyBundle(bundle)
-            // Persist the avatar catalog only; the images themselves belong to the asset syncer.
-            try {
-                presetAvatarRepository.refresh(bundle.payload.resources.presetAvatars?.icons)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                // The avatar list is a nice-to-have for the asset sync; never fail the catalog on it.
-            }
+            // Collectible metadata is part of this same downloaded bundle and version check.
+            // The picker refreshes its avatar directory independently on demand.
+            bundle.payload.resources.collectibles?.let { collectibleRepository.apply(it) }
             // The catalog is committed at this point, so record it before any image work starts.
             // A failed image download must not force the whole catalog to be fetched again.
             syncStateStore.save(bundle.version, bundle.md5)

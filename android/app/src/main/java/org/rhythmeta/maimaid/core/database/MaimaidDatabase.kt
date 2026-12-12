@@ -18,14 +18,16 @@ import java.util.UUID
         GameVersionEntity::class,
         SongAliasEntity::class,
         PresetAvatarEntity::class,
+        Collectible::class,
         SongCollectionEntity::class,
         SongCollectionItemEntity::class,
     ],
-    version = 9,
+    version = 12,
     exportSchema = true,
 )
 @TypeConverters(DatabaseConverters::class)
 abstract class MaimaidDatabase : RoomDatabase() {
+    abstract fun collectibleDao(): CollectibleDao
     abstract fun catalogDao(): CatalogDao
     abstract fun presetAvatarDao(): PresetAvatarDao
     abstract fun profileDao(): ProfileDao
@@ -33,6 +35,29 @@ abstract class MaimaidDatabase : RoomDatabase() {
     abstract fun songCollectionDao(): SongCollectionDao
 
     companion object {
+        val Migration11To12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE collectibles ADD COLUMN translations TEXT NOT NULL DEFAULT '{}'")
+            }
+        }
+
+        val Migration10To11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE collectibles ADD COLUMN description TEXT")
+                db.execSQL("ALTER TABLE collectibles ADD COLUMN songs TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
+        val Migration9To10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE collectibles (" +
+                        "kind TEXT NOT NULL, id INTEGER NOT NULL, name TEXT NOT NULL, " +
+                        "rare TEXT, image TEXT, condition TEXT, genre TEXT, PRIMARY KEY(kind, id))",
+                )
+            }
+        }
+
         val Migration8To9 = object : Migration(8, 9) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // The China cabinet reports a per-chart play count. Existing rows have no

@@ -12,7 +12,6 @@ import org.rhythmeta.maimaid.core.data.CatalogSyncProgressReporter
 import org.rhythmeta.maimaid.core.data.CatalogSyncStage
 import org.rhythmeta.maimaid.core.data.CatalogSyncStateStore
 import org.rhythmeta.maimaid.core.data.CoverImageStore
-import org.rhythmeta.maimaid.core.data.PresetAvatarRepository
 import org.rhythmeta.maimaid.core.data.StaticAssetConfiguration
 import org.rhythmeta.maimaid.core.data.StaticAssetUrls
 import org.rhythmeta.maimaid.core.data.StaticManifestSizes
@@ -20,17 +19,15 @@ import org.rhythmeta.maimaid.core.database.MaimaidDatabase
 import org.rhythmeta.maimaid.core.network.StaticBundleClient
 
 /**
- * Warms the on-disk cover and preset-avatar caches.
+ * Downloads the missing cover cache after catalog synchronization.
  *
- * This is intentionally decoupled from [org.rhythmeta.maimaid.core.data.CatalogRepository.refresh]:
- * the catalog becomes usable as soon as the bundle is imported, while images are a best-effort
- * cache that the UI can always fall back to over the network.
+ * Preset avatars and all other images are deliberately not preloaded: their screens download and
+ * persist them only when requested.
  */
 class CatalogAssetSyncer(
     database: MaimaidDatabase,
     private val client: StaticBundleClient,
     private val coverImageStore: CoverImageStore,
-    private val presetAvatarRepository: PresetAvatarRepository,
     private val syncStateStore: CatalogSyncStateStore,
 ) {
     private val catalogDao = database.catalogDao()
@@ -62,8 +59,7 @@ class CatalogAssetSyncer(
             val assets = manifest?.assets ?: StaticAssetUrls.currentConfiguration()
             val sizes = manifest?.sizes
 
-            val coverReporter = downloadMissingCovers(assets, sizes)
-            downloadMissingPresetAvatars(assets, sizes, coverReporter.transferredBytes())
+            downloadMissingCovers(assets, sizes)
 
             reachedEnd = true
             true
@@ -100,28 +96,5 @@ class CatalogAssetSyncer(
         }
         reporter.complete()
         return reporter
-    }
-
-    private suspend fun downloadMissingPresetAvatars(
-        assets: StaticAssetConfiguration?,
-        sizes: StaticManifestSizes?,
-        coversTransferredBytes: Long,
-    ) {
-        val avatars = presetAvatarRepository.list()
-        val reporter = CatalogSyncProgressReporter(
-            stage = CatalogSyncStage.PresetAvatars,
-            overallStart = 0.85f,
-            overallEnd = 1f,
-            byteBudget = CatalogSyncByteBudget(
-                baselineBytes = coversTransferredBytes + presetAvatarRepository.installedBytes(avatars),
-                totalBytes = sizes?.totalBytes,
-            ),
-            onProgress = { mutableProgress.value = it },
-        )
-        reporter.start()
-        presetAvatarRepository.downloadMissing(avatars, reporter::onItemsProgress) { id, destination ->
-            client.downloadPresetAvatar(id, destination, assets, reporter::onTransfer)
-        }
-        reporter.complete()
     }
 }

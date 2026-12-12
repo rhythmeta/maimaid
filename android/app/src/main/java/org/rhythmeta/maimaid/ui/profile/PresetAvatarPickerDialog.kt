@@ -12,9 +12,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,11 +42,14 @@ internal fun PresetAvatarPickerDialog(
     onDismiss: () -> Unit,
     onSelect: (PresetAvatar) -> Unit,
 ) {
+    LaunchedEffect(show, repository) { if (show) repository.refresh() }
     val avatars by repository.avatars.collectAsStateWithLifecycle(emptyList())
-    var query by remember { mutableStateOf("") }
+    val search = rememberTextFieldState()
+    val query = search.text.toString().trim()
 
     val filteredAvatars = avatars.filter { avatar ->
-        query.isBlank() || avatar.name.contains(query, ignoreCase = true) || avatar.genre.contains(query, ignoreCase = true)
+        query.isBlank() || avatar.id.toString().contains(query) ||
+            avatar.name.contains(query, ignoreCase = true) || avatar.genre.contains(query, ignoreCase = true)
     }
 
     WindowDialog(
@@ -60,8 +63,8 @@ internal fun PresetAvatarPickerDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             TextField(
-                value = query,
-                onValueChange = { query = it },
+                state = search,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 label = stringResource(R.string.profile_preset_avatar_search),
                 useLabelAsPlaceholder = true,
                 modifier = Modifier.fillMaxWidth(),

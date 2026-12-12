@@ -13,6 +13,9 @@ enum class RootDestination {
 @Serializable
 enum class AppDetail {
     BestTable,
+    Collectibles,
+    CollectibleDetail,
+    UnlistedSong,
     RandomSong,
     Recommendations,
     ScoreQuery,

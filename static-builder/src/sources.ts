@@ -14,7 +14,7 @@ export const sources: StaticSourceTarget[] = [
 	{ category: "utage_note_json", activeUrl: new URL("../utage_chart_stats.json", import.meta.url).href, fallbackUrls: [] },
 	{ category: "lxns_aliases", activeUrl: "https://maimai.lxns.net/api/v0/maimai/alias/list", fallbackUrls: [] },
 	{ category: "lxns_song_list", activeUrl: "https://maimai.lxns.net/api/v0/maimai/song/list", fallbackUrls: [] },
-	{ category: "lxns_icon_list", activeUrl: "https://maimai.lxns.net/api/v0/maimai/icon/list", fallbackUrls: [] },
+	{ category: "collectible_index", activeUrl: "https://maimaid-assets.rhythmeta.org/collections/index.json", fallbackUrls: [] },
 	{
 		category: "chart_fit",
 		activeUrl: "https://www.diving-fish.com/api/maimaidxprober/chart_stats",

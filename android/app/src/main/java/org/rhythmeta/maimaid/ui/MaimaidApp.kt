@@ -94,6 +94,8 @@ import org.rhythmeta.maimaid.ui.catalog.CatalogPhotoGridState
 import org.rhythmeta.maimaid.ui.catalog.CatalogSortTopBarAction
 import org.rhythmeta.maimaid.ui.catalog.CatalogFilterSettings
 import org.rhythmeta.maimaid.ui.catalog.CatalogSearchBar
+import org.rhythmeta.maimaid.ui.collectibles.CollectibleSortAction
+import org.rhythmeta.maimaid.ui.collectibles.CollectibleViewModel
 import org.rhythmeta.maimaid.ui.catalog.CatalogTopBarActions
 import org.rhythmeta.maimaid.ui.catalog.CatalogContainerTransform
 import org.rhythmeta.maimaid.ui.catalog.CatalogCoverTransition
@@ -361,6 +363,7 @@ fun MaimaidApp(
     val danSwitcherVisibility = rememberSaveable { mutableStateOf(true) }
     var danSwitcherVisible by danSwitcherVisibility
     var danHasTruePage by rememberSaveable { mutableStateOf(false) }
+    var collectibleSearchExpanded by rememberSaveable { mutableStateOf(false) }
     var scoreQuerySearchExpanded by rememberSaveable { mutableStateOf(false) }
     val scoreQuerySearchVisibility = rememberSaveable { mutableStateOf(true) }
     var scoreQuerySearchVisible by scoreQuerySearchVisibility
@@ -871,6 +874,8 @@ fun MaimaidApp(
         routeDanCategoryIdOverride: String? = null,
         routeDanCategoryTitleOverride: String? = null,
         routeCollectionIdOverride: String? = null,
+        collectible: AppRoute.CollectibleDetail? = null,
+        unlisted: AppRoute.UnlistedSong? = null,
     ) {
         val entryKey = LocalNavTransitionScope.current.entryKey
         val backgroundColor = MiuixTheme.colorScheme.surface
@@ -895,6 +900,29 @@ fun MaimaidApp(
         } else {
             null
         }
+        val collectibleModel = if (activeDetail == AppDetail.Collectibles) {
+            composeViewModel { CollectibleViewModel(container.collectibleRepository, container.appPreferencesRepository) }
+        } else null
+        val collectibleSearching = collectibleModel != null && collectibleSearchExpanded
+        val collectibleSearchVisibility = rememberSaveable { mutableStateOf(true) }
+        val collectibleInteraction = remember { MutableInteractionSource() }
+        val collectibleFocused by collectibleInteraction.collectIsFocusedAsState()
+        val collectibleScroll = rememberScrollVisibilityConnection(
+            collectibleSearchVisibility, showControlsDistance, hideControlsDistance,
+            searchFocused = collectibleFocused,
+        )
+        val cancelCollectibleSearch: () -> Unit = {
+            collectibleSearchExpanded = false
+            collectibleSearchVisibility.value = true
+            collectibleModel?.setSearch("")
+            focusManager.clearFocus(force = true)
+            softwareKeyboardController?.hide()
+        }
+        BackHandler(
+            enabled = !LocalEnablePredictiveBack.current &&
+                detail == AppDetail.Collectibles && collectibleSearching,
+            onBack = cancelCollectibleSearch,
+        )
         val scoreQueryState = scoreQueryViewModel?.state?.collectAsStateWithLifecycle()?.value
         val scoreQueryText = scoreQueryViewModel?.query?.collectAsStateWithLifecycle()?.value.orEmpty()
         val scoreQuerySearching = activeDetail == AppDetail.ScoreQuery && scoreQuerySearchExpanded
@@ -935,7 +963,11 @@ fun MaimaidApp(
             progressiveBlurEnabled = enableTopBarProgressiveBlur,
             largeTitle = activeDetail != AppDetail.Song,
             smallTitleVisible = if (activeDetail == AppDetail.Song) routeSong == null || songDetailTitleHidden else null,
-            titleBarVisible = (!scoreQuerySearching).takeIf { activeDetail == AppDetail.ScoreQuery },
+            titleBarVisible = when (activeDetail) {
+                AppDetail.ScoreQuery -> !scoreQuerySearching
+                AppDetail.Collectibles -> !collectibleSearching
+                else -> null
+            },
             topBarScrollBehavior = detailScrollBehavior,
             modifier = Modifier.fillMaxSize().blockTouchesWhile { entryKey !in navBackStack },
             navigationIcon = detailNavigationIcon,
@@ -944,6 +976,7 @@ fun MaimaidApp(
 									AppDetail.ConstantTable -> IconButton(onClick = { showConstantTableFilter = true }) {
 										Icon(Icons.Rounded.FilterList, contentDescription = stringResource(R.string.catalog_filter_title))
 									}
+									AppDetail.Collectibles if collectibleModel != null -> CollectibleSortAction(collectibleModel)
 									AppDetail.ScoreQuery if scoreQueryState != null -> ScoreQueryTopBarActions(
 										displayMode = scoreQueryState.displayMode,
 										sortMode = scoreQueryState.sortMode,
@@ -981,6 +1014,23 @@ fun MaimaidApp(
                         visible = communityAliasSwitcherVisible,
                         onSelectedPageChange = { communityAliasSelectedPage = it },
                     )
+                    AppDetail.Collectibles -> if (collectibleModel != null) {
+                        val filter by collectibleModel.query.collectAsStateWithLifecycle()
+                        CatalogSearchBar(
+                            query = filter.text,
+                            onQueryChange = collectibleModel::setSearch,
+                            expanded = collectibleSearching,
+                            onExpandedChange = { expanded ->
+                                if (expanded) collectibleSearchExpanded = true else cancelCollectibleSearch()
+                            },
+                            visible = collectibleSearchVisibility.value || collectibleSearching,
+                            focusRequestToken = 0,
+                            backEnabled = detail == AppDetail.Collectibles,
+                            interactionSource = collectibleInteraction,
+                            labelResource = R.string.collectible_search,
+                            onCancelSearch = cancelCollectibleSearch,
+                        )
+                    }
                     AppDetail.ScoreQuery -> if (scoreQueryViewModel != null) {
                         CatalogSearchBar(
                             query = scoreQueryText,
@@ -1009,7 +1059,7 @@ fun MaimaidApp(
             Box(
                 modifier = Modifier.fillMaxSize()
                     .then(
-                        if (scoreQuerySearching) {
+                        if (scoreQuerySearching || collectibleSearching) {
                             Modifier
                         } else {
                             Modifier.nestedScroll(topBarScrollConnection).then(
@@ -1018,6 +1068,7 @@ fun MaimaidApp(
                                     AppDetail.DanDetail -> Modifier.nestedScroll(danSwitcherScrollConnection)
                                     AppDetail.BestTable -> Modifier.nestedScroll(bestTableSwitcherScrollConnection)
                                     AppDetail.CommunityAliases -> Modifier.nestedScroll(communityAliasSwitcherScrollConnection)
+                                    AppDetail.Collectibles -> Modifier.nestedScroll(collectibleScroll)
                                     AppDetail.ScoreQuery -> Modifier.nestedScroll(scoreQuerySearchScrollConnection)
                                     else -> Modifier
                                 },
@@ -1048,6 +1099,18 @@ fun MaimaidApp(
                     onTrueDanAvailabilityChanged = { hasTruePage ->
                         danHasTruePage = hasTruePage
                         if (!hasTruePage) danSelectedPage = DanRegularPage
+                    },
+                    collectibleModel = collectibleModel,
+                    collectible = collectible,
+                    unlisted = unlisted,
+                    onOpenUnlisted = { route ->
+                        if (navBackStack.lastOrNull() != route) navBackStack.add(route)
+                    },
+                    onOpenCollectible = { item ->
+                        focusManager.clearFocus(force = true)
+                        softwareKeyboardController?.hide()
+                        val route = AppRoute.CollectibleDetail(item.kind, item.id)
+                        if (navBackStack.lastOrNull() != route) navBackStack.add(route)
                     },
                     scoreQueryViewModel = scoreQueryViewModel,
                     scoreQuerySearchExpanded = scoreQuerySearchExpanded,
@@ -1353,6 +1416,15 @@ fun MaimaidApp(
             entry<AppRoute.BestTable>(transition = SettingsDetailTransition, swipeDismiss = if (predictiveBackEnabled) NavSwipeDirection.LeftToRight else NavSwipeDirection.None) {
                 DetailEntry(AppDetail.BestTable)
             }
+            entry<AppRoute.Collectibles>(transition = SettingsDetailTransition, swipeDismiss = if (predictiveBackEnabled && !collectibleSearchExpanded) NavSwipeDirection.LeftToRight else NavSwipeDirection.None) {
+                DetailEntry(AppDetail.Collectibles)
+            }
+            entry<AppRoute.CollectibleDetail>(transition = SettingsDetailTransition, swipeDismiss = if (predictiveBackEnabled) NavSwipeDirection.LeftToRight else NavSwipeDirection.None) { route ->
+                DetailEntry(AppDetail.CollectibleDetail, collectible = route)
+            }
+            entry<AppRoute.UnlistedSong>(transition = SettingsDetailTransition, swipeDismiss = if (predictiveBackEnabled) NavSwipeDirection.LeftToRight else NavSwipeDirection.None) { route ->
+                DetailEntry(AppDetail.UnlistedSong, unlisted = route)
+            }
             entry<AppRoute.RandomSong>(transition = SettingsDetailTransition, swipeDismiss = if (predictiveBackEnabled) NavSwipeDirection.LeftToRight else NavSwipeDirection.None) {
                 DetailEntry(AppDetail.RandomSong)
             }
@@ -1654,6 +1726,9 @@ private fun rootTitle(destination: RootDestination): String = when (destination)
 @Composable
 private fun detailTitle(detail: AppDetail): String = when (detail) {
     AppDetail.BestTable -> stringResource(R.string.detail_best_table)
+    AppDetail.Collectibles -> stringResource(R.string.home_collectibles)
+    AppDetail.UnlistedSong -> stringResource(R.string.collectible_song_detail)
+    AppDetail.CollectibleDetail -> stringResource(R.string.collectible_detail)
     AppDetail.RandomSong -> stringResource(R.string.detail_random_song)
     AppDetail.Recommendations -> stringResource(R.string.detail_recommendations)
     AppDetail.ScoreQuery -> stringResource(R.string.detail_score_query)

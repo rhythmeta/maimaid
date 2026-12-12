@@ -7,10 +7,13 @@ import org.junit.Test
 
 class PresetAvatarUrlTest {
     @Test
-    fun `builds and recognizes LXNS preset avatar urls`() {
+    fun `uses hosted PNGs and recognizes stored LXNS preset URLs`() {
         val url = PresetAvatarUrl.forIcon(123)
 
-        assertEquals("https://assets2.lxns.net/maimai/icon/123.png", url)
+        assertEquals("https://maimaid-assets.rhythmeta.org/collections/icon/123.png", url)
+        assertEquals(123, PresetAvatarUrl.iconId("https://assets2.lxns.net/maimai/icon/123.png"))
+        assertEquals(123, PresetAvatarUrl.iconId("https://maimaid-assets.rhythmeta.org/lxns-icons/123.png"))
+        assertFalse(PresetAvatarUrl.isPreset("https://other.example/collections/icon/123.png"))
         assertTrue(PresetAvatarUrl.isPreset(url))
         assertTrue(PresetAvatarUrl.isPreset("$url?v=2026"))
         assertEquals(123, PresetAvatarUrl.iconId(url))
@@ -43,8 +46,12 @@ class PresetAvatarUrlTest {
             )
             val avatarUrl = PresetAvatarUrl.forIcon(123)
             assertEquals(
-                "https://static.example.com/cdn-cgi/image/format=png/static-assets/lxns-icons/123.png",
-                avatarUrl,
+                listOf(
+                    "https://maimaid-assets.rhythmeta.org/collections/icon/123.png",
+                    "https://static.example.com/cdn-cgi/image/format=png/static-assets/lxns-icons/123.png",
+                    "https://static.example.com/static-assets/lxns-icons/123.png",
+                ),
+                StaticAssetUrls.presetAvatarCandidates(123),
             )
             assertTrue(PresetAvatarUrl.isPreset(avatarUrl))
             assertEquals(123, PresetAvatarUrl.iconId(avatarUrl))

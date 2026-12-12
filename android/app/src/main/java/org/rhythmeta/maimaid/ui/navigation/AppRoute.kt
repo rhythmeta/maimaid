@@ -12,6 +12,15 @@ sealed interface AppRoute : NavKey {
     data object BestTable : AppRoute
 
     @Serializable
+    data object Collectibles : AppRoute
+
+    @Serializable
+    data class CollectibleDetail(val kind: String, val id: Int) : AppRoute
+
+    @Serializable
+    data class UnlistedSong(val title: String, val id: Int?) : AppRoute
+
+    @Serializable
     data object RandomSong : AppRoute
 
     @Serializable
@@ -99,8 +108,13 @@ fun AppDetail.toRoute(
     danCategoryTitle: String? = null,
     collectionId: String? = null,
     chartSheetKey: String? = null,
+    collectible: AppRoute.CollectibleDetail? = null,
+    unlisted: AppRoute.UnlistedSong? = null,
 ): AppRoute = when (this) {
     AppDetail.BestTable -> AppRoute.BestTable
+    AppDetail.Collectibles -> AppRoute.Collectibles
+    AppDetail.CollectibleDetail -> requireNotNull(collectible)
+    AppDetail.UnlistedSong -> requireNotNull(unlisted)
     AppDetail.RandomSong -> AppRoute.RandomSong
     AppDetail.Recommendations -> AppRoute.Recommendations
     AppDetail.ScoreQuery -> AppRoute.ScoreQuery
@@ -131,6 +145,9 @@ val AppRoute.appDetail: AppDetail?
     get() = when (this) {
         AppRoute.Home -> null
         AppRoute.BestTable -> AppDetail.BestTable
+        AppRoute.Collectibles -> AppDetail.Collectibles
+        is AppRoute.CollectibleDetail -> AppDetail.CollectibleDetail
+        is AppRoute.UnlistedSong -> AppDetail.UnlistedSong
         AppRoute.RandomSong -> AppDetail.RandomSong
         AppRoute.Recommendations -> AppDetail.Recommendations
         AppRoute.ScoreQuery -> AppDetail.ScoreQuery

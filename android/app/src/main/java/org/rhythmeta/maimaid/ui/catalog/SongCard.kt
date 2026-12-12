@@ -94,6 +94,7 @@ internal fun SongCard(
         onClick = onClick,
         cornerRadius = 12.dp,
         key = song.imageName,
+        preferredChartType = chartType,
         cardColor = cardColor,
         cardBorderColor = accentColor.copy(alpha = 0.12f),
         cardBorderWidth = 1.dp,

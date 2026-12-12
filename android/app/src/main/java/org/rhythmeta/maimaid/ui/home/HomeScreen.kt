@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -175,7 +176,11 @@ fun HomeScreen(
             )
         }
 
-        items(tools, key = HomeTool::detail) { tool ->
+        items(
+            items = tools,
+            key = HomeTool::detail,
+            span = { GridItemSpan(if (it.detail == AppDetail.Collectibles) maxLineSpan else 1) },
+        ) { tool ->
             FunctionCard(
                 tool = tool,
                 onClick = { onOpenDetail(tool.detail) },
@@ -666,6 +671,12 @@ private fun homeTools(): List<HomeTool> = listOf(
         subtitle = R.string.home_collections_subtitle,
         icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
         detail = AppDetail.Collections,
+    ),
+    HomeTool(
+        title = R.string.home_collectibles,
+        subtitle = R.string.home_collectibles_subtitle,
+        icon = Icons.Rounded.CollectionsBookmark,
+        detail = AppDetail.Collectibles,
     ),
 )
 

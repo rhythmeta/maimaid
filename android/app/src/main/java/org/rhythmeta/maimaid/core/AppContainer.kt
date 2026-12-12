@@ -17,6 +17,7 @@ import org.rhythmeta.maimaid.core.data.CatalogSyncStateStore
 import org.rhythmeta.maimaid.core.data.ChartFitStore
 import org.rhythmeta.maimaid.core.data.CoverImageStore
 import org.rhythmeta.maimaid.core.data.ConstantTableRepository
+import org.rhythmeta.maimaid.core.data.CollectibleImageStore
 import org.rhythmeta.maimaid.core.data.CommunityAliasService
 import org.rhythmeta.maimaid.core.data.CollectionSharingService
 import org.rhythmeta.maimaid.core.data.DanRepository
@@ -66,6 +67,9 @@ class AppContainer(context: Context) {
         MaimaidDatabase.Migration6To7,
         MaimaidDatabase.Migration7To8,
         MaimaidDatabase.Migration8To9,
+        MaimaidDatabase.Migration9To10,
+        MaimaidDatabase.Migration10To11,
+        MaimaidDatabase.Migration11To12,
     )
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
         .build()
@@ -97,6 +101,8 @@ class AppContainer(context: Context) {
     )
     val onnxSessionFactory = OnnxSessionFactory(remoteModelStore)
     val coverImageStore = CoverImageStore(applicationContext)
+    val collectibleImageStore = CollectibleImageStore(applicationContext)
+    val collectibleImageStoreFetcherFactory = CollectibleImageStore.Factory(collectibleImageStore)
     val presetAvatarImageStore = PresetAvatarImageStore(applicationContext)
     /** Static bundle and optional chart preview asset client. */
     val staticBundleClient = StaticBundleClient(BuildConfig.STATIC_ASSETS_URL, json)
@@ -161,9 +167,11 @@ class AppContainer(context: Context) {
         onProfileChanged = widgetUpdateCoordinator::requestUpdate,
     )
 
+    val collectibleRepository = org.rhythmeta.maimaid.core.data.CollectibleRepository(
+        database.collectibleDao(), staticBundleClient,
+    )
     val presetAvatarRepository = PresetAvatarRepository(
-        apiClient = backendApiClient,
-        json = json,
+        client = staticBundleClient,
         database = database,
         avatarDao = database.presetAvatarDao(),
         imageStore = presetAvatarImageStore,
@@ -180,7 +188,7 @@ class AppContainer(context: Context) {
         database = database,
         client = staticBundleClient,
         syncStateStore = catalogSyncStateStore,
-        presetAvatarRepository = presetAvatarRepository,
+        collectibleRepository = collectibleRepository,
         chartFitStore = chartFitStore,
         danStore = DanStore(applicationContext, json),
     )
@@ -189,7 +197,6 @@ class AppContainer(context: Context) {
         database = database,
         client = staticBundleClient,
         coverImageStore = coverImageStore,
-        presetAvatarRepository = presetAvatarRepository,
         syncStateStore = catalogSyncStateStore,
     )
 

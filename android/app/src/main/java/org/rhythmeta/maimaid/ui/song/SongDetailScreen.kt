@@ -2,7 +2,6 @@ package org.rhythmeta.maimaid.ui.song
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.Toast
@@ -149,6 +148,8 @@ import org.rhythmeta.maimaid.ui.components.ExpandableBottomSheet
 import org.rhythmeta.maimaid.ui.components.ScoreRankBadge
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
 import org.rhythmeta.maimaid.ui.components.appTextFieldColors
+import org.rhythmeta.maimaid.ui.components.copyToClipboard
+import org.rhythmeta.maimaid.ui.components.setClipboardPrimaryClip
 import org.rhythmeta.maimaid.ui.components.dashedSquircleBorder
 import org.rhythmeta.maimaid.ui.community.CommunityAliasMessage
 import org.rhythmeta.maimaid.ui.community.SongCommunityAliasUiState
@@ -248,21 +249,6 @@ private fun buildDisplayAliases(
 }
 
 private fun normalizedAliasKey(alias: String): String = alias.trim().lowercase()
-
-@Suppress("UsePropertyAccessSyntax")
-private fun setClipboardPrimaryClip(clipboard: ClipboardManager, clip: ClipData) {
-    clipboard.setPrimaryClip(clip)
-}
-
-private fun copyToClipboard(
-    context: Context,
-    label: String,
-    value: String,
-): Boolean {
-    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
-    setClipboardPrimaryClip(clipboard, ClipData.newPlainText(label, value))
-    return true
-}
 
 private const val ClipboardSnackbarDurationMillis = 3_000L
 private val LockRequiredLightColor = Color(0xFFB45F62)

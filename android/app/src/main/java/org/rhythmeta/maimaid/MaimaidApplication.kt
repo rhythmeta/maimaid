@@ -37,6 +37,7 @@ class MaimaidApplication : Application(), ImageLoaderFactory {
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        .components { add(container.collectibleImageStoreFetcherFactory) }
         .okHttpClient {
             OkHttpClient.Builder()
                 .addInterceptor { chain ->

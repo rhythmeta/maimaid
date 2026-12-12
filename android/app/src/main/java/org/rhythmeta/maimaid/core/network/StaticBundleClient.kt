@@ -1,6 +1,7 @@
 package org.rhythmeta.maimaid.core.network
 
 import android.graphics.BitmapFactory
+import org.rhythmeta.maimaid.core.data.CollectibleIndex
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,12 @@ class StaticBundleClient(
         val bundleUrl = URL(URL("${baseUrl.trimEnd('/')}/"), manifest.bundle).toString()
         return getUrl<StaticBundleResponse>(bundleUrl, onTransfer).validatedAgainst(manifest)
     }
+
+    suspend fun fetchCollectibles(): CollectibleIndex =
+        getUrl("${baseUrl.trimEnd('/')}/collections/index.json")
+
+    suspend fun fetchPresetAvatars(): StaticBundleResponse.PresetAvatarPayload =
+        getUrl("${baseUrl.trimEnd('/')}/collections/icons.json")
 
     suspend fun fetchChartAssetIndex(): ChartAssetIndex =
         getUrl("${baseUrl.trimEnd('/')}/chart-assets/index.json")

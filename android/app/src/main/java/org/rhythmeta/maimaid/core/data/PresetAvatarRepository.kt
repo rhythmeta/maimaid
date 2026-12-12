@@ -1,14 +1,14 @@
 package org.rhythmeta.maimaid.core.data
 
 import androidx.room.withTransaction
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import org.rhythmeta.maimaid.core.database.MaimaidDatabase
 import org.rhythmeta.maimaid.core.database.PresetAvatarDao
 import org.rhythmeta.maimaid.core.database.PresetAvatarEntity
-import org.rhythmeta.maimaid.core.network.BackendApiClient
+import org.rhythmeta.maimaid.core.network.StaticBundleClient
 import java.io.File
 
 @Serializable
@@ -22,8 +22,7 @@ data class PresetAvatar(
 }
 
 class PresetAvatarRepository(
-    private val apiClient: BackendApiClient,
-    private val json: Json,
+    private val client: StaticBundleClient,
     private val database: MaimaidDatabase,
     private val avatarDao: PresetAvatarDao,
     private val imageStore: PresetAvatarImageStore,
@@ -36,11 +35,28 @@ class PresetAvatarRepository(
     }
 
     suspend fun refresh(bundledAvatars: List<PresetAvatar>? = null): List<PresetAvatar> {
-        val avatars = bundledAvatars
-            ?.takeIf { it.isNotEmpty() }
-            ?: list().takeIf { it.isNotEmpty() }
-            ?: fetchRemoteAvatars()
-        if (avatars.isEmpty()) return list()
+        // A catalog import must never wait on a second request. The picker refreshes
+        // from the hosted list independently, including on devices with an older bundle.
+        if (!bundledAvatars.isNullOrEmpty()) {
+            val existing = list()
+            if (existing.size > bundledAvatars.size) return existing
+            return store(bundledAvatars)
+        }
+        val avatars = try {
+            client.fetchPresetAvatars().icons.also { icons ->
+                require(icons.isNotEmpty() && icons.all { it.id > 0 })
+                require(icons.distinctBy { it.id }.size == icons.size)
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            return list()
+        }
+        if (avatars != list()) store(avatars)
+        return avatars
+    }
+
+    private suspend fun store(avatars: List<PresetAvatar>): List<PresetAvatar> {
         database.withTransaction {
             avatarDao.deleteAll()
             avatarDao.upsertAll(avatars.map(PresetAvatar::toEntity))
@@ -61,21 +77,6 @@ class PresetAvatarRepository(
         onProgress: (completedItems: Int, totalItems: Int) -> Unit = { _, _ -> },
         download: suspend (id: Int, destination: File) -> Unit,
     ) = imageStore.downloadMissing(avatars, onProgress, download)
-
-    private suspend fun fetchRemoteAvatars(): List<PresetAvatar> {
-        return runCatching {
-            apiClient.requestAbsolute(LXNS_ICON_LIST_URL).toAvatars()
-        }.getOrDefault(emptyList())
-    }
-
-    private fun kotlinx.serialization.json.JsonElement.toAvatars(): List<PresetAvatar> =
-        json.decodeFromJsonElement(PresetAvatarResponse.serializer(), this)
-            .icons
-            .sortedBy(PresetAvatar::id)
-
-    private companion object {
-        const val LXNS_ICON_LIST_URL = "https://maimai.lxns.net/api/v0/maimai/icon/list"
-    }
 }
 
 object PresetAvatarUrl {
@@ -89,8 +90,3 @@ object PresetAvatarUrl {
 private fun PresetAvatarEntity.toPresetAvatar() = PresetAvatar(id, name, genre)
 
 private fun PresetAvatar.toEntity() = PresetAvatarEntity(id, name, genre)
-
-@Serializable
-private data class PresetAvatarResponse(
-    val icons: List<PresetAvatar> = emptyList(),
-)

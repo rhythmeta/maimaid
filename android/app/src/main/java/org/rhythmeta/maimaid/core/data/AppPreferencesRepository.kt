@@ -22,6 +22,7 @@ import org.rhythmeta.maimaid.ui.theme.AppThemeSettings
 import org.rhythmeta.maimaid.ui.theme.ColorMode
 import org.rhythmeta.maimaid.ui.theme.DefaultAppThemeSettings
 import org.rhythmeta.maimaid.ui.theme.effectiveFor
+import org.rhythmeta.maimaid.ui.collectibles.CollectibleQuery
 
 internal val Context.appPreferencesDataStore by preferencesDataStore(
     name = "app_preferences",
@@ -67,6 +68,7 @@ class AppPreferencesRepository(
         "score_query_sort_ascending" to "bool",
         "score_query_filter_settings" to "string",
         "score_query_summary_tab" to "int",
+        "collectible_query" to "string",
         "best50_constant_mode" to "string",
         "best50_filter_settings" to "string",
         "best50_theoretical" to "bool",
@@ -304,6 +306,13 @@ class AppPreferencesRepository(
         preferences[ScoreQuerySummaryTabKey] ?: 0
     }
 
+    /** Collectible category, search, rarity filter and sort survive navigation and restarts. */
+    internal val collectibleQuery: Flow<CollectibleQuery> = dataStore.data.map { preferences ->
+        preferences[CollectibleQueryKey]?.let { encoded ->
+            runCatching { preferencesJson.decodeFromString<CollectibleQuery>(encoded) }.getOrNull()
+        } ?: CollectibleQuery()
+    }.distinctUntilChanged()
+
     val best50ConstantMode: Flow<Best50ConstantMode> = dataStore.data.map { preferences ->
         preferences[Best50ConstantModeKey]
             ?.let { stored -> Best50ConstantMode.entries.firstOrNull { it.name == stored } }
@@ -447,6 +456,12 @@ class AppPreferencesRepository(
         }
     }
 
+    internal suspend fun setCollectibleQuery(query: CollectibleQuery) {
+        dataStore.edit { preferences ->
+            preferences[CollectibleQueryKey] = preferencesJson.encodeToString(query)
+        }
+    }
+
     suspend fun setBest50ConstantMode(mode: Best50ConstantMode) {
         dataStore.edit { preferences ->
             preferences[Best50ConstantModeKey] = mode.name
@@ -494,6 +509,7 @@ class AppPreferencesRepository(
         val ScoreQuerySortAscendingKey = booleanPreferencesKey("score_query_sort_ascending")
         val ScoreQueryFilterSettingsKey = stringPreferencesKey("score_query_filter_settings")
         val ScoreQuerySummaryTabKey = intPreferencesKey("score_query_summary_tab")
+        val CollectibleQueryKey = stringPreferencesKey("collectible_query")
         val Best50ConstantModeKey = stringPreferencesKey("best50_constant_mode")
         val Best50FilterSettingsKey = stringPreferencesKey("best50_filter_settings")
         val Best50TheoreticalKey = booleanPreferencesKey("best50_theoretical")

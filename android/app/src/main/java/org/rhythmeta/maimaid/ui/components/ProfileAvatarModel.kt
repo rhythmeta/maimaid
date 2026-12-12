@@ -3,6 +3,7 @@ package org.rhythmeta.maimaid.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import java.io.File
+import org.rhythmeta.maimaid.core.data.PresetAvatarUrl
 import org.rhythmeta.maimaid.core.data.PresetAvatarRepository
 
 /**
@@ -24,5 +25,6 @@ fun rememberProfileAvatarModel(
         ?.let(::File)
         ?.takeIf(File::isFile)
         ?: presetAvatarRepository.imageFileFor(avatarUrl)
+        ?: PresetAvatarUrl.iconId(avatarUrl)?.let(PresetAvatarUrl::forIcon)
         ?: avatarUrl?.takeIf(String::isNotBlank)
 }

@@ -91,6 +91,12 @@ import org.rhythmeta.maimaid.ui.theme.ColorMode
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import org.rhythmeta.maimaid.ui.collections.SongCollectionsScreen
+import org.rhythmeta.maimaid.ui.collectibles.CollectibleScreen
+import org.rhythmeta.maimaid.ui.collectibles.CollectibleDetailScreen
+import org.rhythmeta.maimaid.ui.collectibles.UnlistedSongScreen
+import org.rhythmeta.maimaid.core.database.Collectible
+import org.rhythmeta.maimaid.ui.navigation.AppRoute
+import org.rhythmeta.maimaid.ui.collectibles.CollectibleViewModel
 import org.rhythmeta.maimaid.ui.catalog.CatalogDisplayMode
 import org.rhythmeta.maimaid.ui.catalog.CatalogCoverTransition
 import org.rhythmeta.maimaid.core.data.CatalogSortOption
@@ -108,6 +114,11 @@ internal fun DetailScreen(
     recommendationSelectedPage: Int,
     danSelectedPage: Int,
     onTrueDanAvailabilityChanged: (Boolean) -> Unit = {},
+    collectibleModel: CollectibleViewModel?,
+    collectible: AppRoute.CollectibleDetail?,
+    unlisted: AppRoute.UnlistedSong?,
+    onOpenUnlisted: (AppRoute.UnlistedSong) -> Unit,
+    onOpenCollectible: (Collectible) -> Unit,
     scoreQueryViewModel: ScoreQueryViewModel?,
     scoreQuerySearchExpanded: Boolean,
     showScoreQueryFilter: Boolean,
@@ -270,6 +281,23 @@ internal fun DetailScreen(
         AppDetail.StaticData -> StaticDataDetail(
             state = state,
             container = container,
+        )
+        AppDetail.Collectibles -> CollectibleScreen(
+            container, requireNotNull(collectibleModel), songContentTopPadding, onOpenCollectible,
+        )
+        AppDetail.CollectibleDetail -> CollectibleDetailScreen(
+            container = container,
+            route = requireNotNull(collectible),
+            onOpenUnlisted = onOpenUnlisted,
+            songs = state.songs,
+            sheets = state.sheets,
+            scores = state.scores,
+            versions = state.gameVersions,
+            topPadding = songContentTopPadding,
+            onOpenSong = onOpenSong,
+        )
+        AppDetail.UnlistedSong -> UnlistedSongScreen(
+            container, requireNotNull(unlisted), songContentTopPadding, onOpenCollectible,
         )
         AppDetail.RandomSong -> RandomSongScreen(
             songs = state.songs,
