@@ -5,7 +5,12 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,6 +24,62 @@ import org.junit.runner.RunWith
 class ChartStreamingTrackTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context get() = instrumentation.targetContext
+
+    @Test
+    fun closingDuringPlaybackDoesNotWaitForTheRestOfTheDownload() = runBlocking {
+        val bytes = instrumentation.context.assets.open("audio/probe.mp3").use { it.readBytes() }
+        val finish = CompletableDeferred<Unit>()
+        val stopped = CompletableDeferred<Unit>()
+        val track = ChartStreamingTrack(bytes.size.toLong()) { sink ->
+            try {
+                sink.onChunk(bytes, 0, 64 * 1_024)
+                finish.await()
+            } finally {
+                stopped.complete(Unit)
+            }
+        }
+        try {
+            track.start()
+            assertTrue(track.awaitReady())
+            val start = SystemClock.uptimeMillis()
+            track.close()
+            val elapsed = SystemClock.uptimeMillis() - start
+            assertTrue("close blocked for ${elapsed}ms", elapsed < 200)
+            withTimeout(1_000) { stopped.await() }
+        } finally {
+            finish.complete(Unit)
+            track.close()
+        }
+    }
+
+    @Test
+    fun cancellingPreparationStopsTheDownloadBeforeTheFirstFrame() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val stopped = CompletableDeferred<Unit>()
+        val track = ChartStreamingTrack(1_024) {
+            started.complete(Unit)
+            try {
+                finish.await()
+            } finally {
+                stopped.complete(Unit)
+            }
+        }
+        val engine = PcmChartAudioEngine(context)
+        val preparing = launch(Dispatchers.Main) { engine.prepare(track, "pending") }
+        try {
+            withTimeout(2_000) { started.await() }
+            withTimeout(1_000) {
+                preparing.cancelAndJoin()
+                stopped.await()
+            }
+            assertTrue(!engine.isReady && !engine.preparing.value)
+        } finally {
+            finish.complete(Unit)
+            preparing.cancelAndJoin()
+            engine.release()
+        }
+    }
 
     @Test
     fun decodesWhileTheStreamIsStillArriving() {

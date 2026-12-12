@@ -1,6 +1,5 @@
 package org.rhythmeta.maimaid.ui.song
 
-import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
@@ -8,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -234,25 +234,23 @@ class ChartPreviewViewModel(
         audioPrepareJob = viewModelScope.launch {
             val cached = ChartTrackCache.cachedFile(container.applicationContext, audio)
             val prepared = if (cached != null) {
-                runCatching { pcmEngine.prepare(cached, audio.sha256) }.getOrDefault(false)
+                pcmEngine.prepare(cached, audio.sha256)
             } else {
                 // Nothing cached yet: play straight from the network. Decoding starts on the first
                 // received bytes, so the preview no longer waits for the whole MP3 to download.
-                val streamed = runCatching {
-                    pcmEngine.prepare(
-                        trackSource = ChartStreamingTrack(totalBytes = audio.size) { sink ->
-                            ChartTrackCache.stream(
-                                context = container.applicationContext,
-                                asset = audio,
-                                client = container.staticBundleClient,
-                                onChunk = { bytes, offset, length ->
-                                    sink.onChunk(bytes, offset, length)
-                                },
-                            )
-                        },
-                        key = "stream:${audio.sha256}",
-                    )
-                }.getOrDefault(false)
+                // prepare returns false for playback failures. Let cancellation propagate so
+                // leaving the preview never starts a second, full-file download.
+                val streamed = pcmEngine.prepare(
+                    trackSource = ChartStreamingTrack(totalBytes = audio.size) { sink ->
+                        ChartTrackCache.stream(
+                            context = container.applicationContext,
+                            asset = audio,
+                            client = container.staticBundleClient,
+                            onChunk = sink::onChunk,
+                        )
+                    },
+                    key = "stream:${audio.sha256}",
+                )
                 if (streamed) {
                     true
                 } else {
@@ -274,7 +272,7 @@ class ChartPreviewViewModel(
                         audioPrepareJob = null
                         return@launch
                     }
-                    runCatching { pcmEngine.prepare(file, audio.sha256) }.getOrDefault(false)
+                    pcmEngine.prepare(file, audio.sha256)
                 }
             }
             mutableAudioState.value = if (prepared) {
@@ -407,9 +405,16 @@ class ChartPreviewViewModel(
 
     fun setPlaybackSpeed(speed: Float) = pcmEngine.setPlaybackSpeed(speed)
 
-    @SuppressLint("EmptySuperCall")
-		override fun onCleared() {
-        pcmEngine.release()
+    override fun onCleared() {
+        // viewModelScope is already cancelled. Stop playback now, then let preparation
+        // unwind before joining the mixer and releasing AudioTrack off the UI thread.
+        val engine = pcmEngine
+        val preparation = audioPrepareJob
+        engine.pause()
+        CoroutineScope(Dispatchers.IO).launch {
+            preparation?.join()
+            engine.release()
+        }
         super.onCleared()
     }
 

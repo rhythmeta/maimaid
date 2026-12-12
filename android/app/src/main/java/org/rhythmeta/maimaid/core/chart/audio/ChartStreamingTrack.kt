@@ -7,8 +7,11 @@ import java.nio.ByteOrder
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -53,11 +56,7 @@ class ChartStreamingTrack(
     @Volatile
     private var channelCount = 2
 
-    @Volatile
-    private var downloadThread: Thread? = null
-
-    @Volatile
-    private var decodeThread: Thread? = null
+    private var downloadJob: Job? = null
 
     private var framesSeen = 0L
 
@@ -110,27 +109,25 @@ class ChartStreamingTrack(
         buffer.readFrames(startFrame, out, outOffset, frames)
 
     override fun start() {
-        if (downloadThread != null) return
-        decodeThread = Thread({ decodeLoop() }, "ChartStreamDecode").apply {
+        if (closed || downloadJob != null) return
+        Thread({ decodeLoop() }, "ChartStreamDecode").apply {
             priority = Thread.NORM_PRIORITY
             isDaemon = true
             start()
         }
-        downloadThread = Thread({ downloadLoop() }, "ChartStreamDownload").apply {
-            isDaemon = true
-            start()
-        }
+        downloadJob = CoroutineScope(Dispatchers.IO).launch { downloadLoop() }
     }
 
     override suspend fun awaitReady(): Boolean = withContext(Dispatchers.IO) {
         val deadline = System.currentTimeMillis() + READY_TIMEOUT_MS
         while (true) {
-            if (failure != null) return@withContext false
+            ensureActive()
+            if (closed || failure != null) return@withContext false
             val rate = sampleRate
             if (rate > 0 && buffer.availableFrames() >= rate.toLong() * PREROLL_MS / 1_000) {
                 return@withContext true
             }
-            if (complete || closed) return@withContext buffer.availableFrames() > 0
+            if (complete) return@withContext buffer.availableFrames() > 0
             if (System.currentTimeMillis() >= deadline) {
                 // A slow network may not deliver a full preroll in time; start with what we have
                 // rather than failing the preview.
@@ -143,54 +140,49 @@ class ChartStreamingTrack(
     }
 
     override fun close() {
-        closed = true
-        synchronized(lock) { lock.notifyAll() }
-        offerEos()
-        downloadThread?.let { runCatching { it.join(500) } }
-        decodeThread?.let { runCatching { it.join(1_000) } }
-        downloadThread = null
-        decodeThread = null
-        buffer.clear()
+        synchronized(lock) {
+            if (closed) return
+            closed = true
+            buffer.clear()
+            lock.notifyAll()
+        }
+        // The decoder stops consuming as soon as it sees closed. Never wait for a slot
+        // in a full queue here. Discard pending frames and wake either blocked worker.
+        downloadJob?.cancel()
+        frames.clear()
+        frames.offer(EOS)
     }
 
-    private fun downloadLoop() {
+    private suspend fun downloadLoop() {
         val parser = Mp3FrameParser { frame ->
             framesSeen++
             // Blocking offer: back-pressures the download instead of growing without bound.
-            while (!closed) {
-                if (frames.offer(frame, 100, TimeUnit.MILLISECONDS)) break
-            }
-            synchronized(lock) { lock.notifyAll() }
+            enqueueFrame(frame)
         }
         try {
-            runBlocking {
-                onDownload { bytes, offset, length ->
-                    // Abort the transfer as soon as the preview is gone instead of downloading a
-                    // whole track nobody will hear.
-                    if (closed) throw CancellationException("Chart stream closed")
-                    receivedBytes += length
-                    parser.consume(bytes, offset, length)
-                }
+            onDownload { bytes, offset, length ->
+                if (closed) throw CancellationException("Chart stream closed")
+                receivedBytes += length
+                parser.consume(bytes, offset, length)
             }
             downloadDone = true
+            // Only a completed download needs to drain every queued frame before EOS.
+            enqueueFrame(EOS)
         } catch (error: Throwable) {
-            if (!closed) failure = error
-            Log.w(TAG, "stream download failed", error)
+            if (!closed && failure == null) {
+                failure = error
+                Log.w(TAG, "stream download failed", error)
+            }
         } finally {
-            offerEos()
             synchronized(lock) { lock.notifyAll() }
         }
     }
 
-    /**
-     * Queues end-of-stream, waiting for space: the queue is usually full at that moment, and a plain
-     * `offer` would silently drop the marker so the decoder would never finish.
-     */
-    private fun offerEos() {
-        var attempts = 0
-        while (attempts++ < 100) {
-            if (frames.offer(EOS, 50, TimeUnit.MILLISECONDS)) return
+    private fun enqueueFrame(frame: ByteArray) {
+        while (!closed && failure == null) {
+            if (frames.offer(frame, 100, TimeUnit.MILLISECONDS)) return
         }
+        throw CancellationException("Chart stream stopped")
     }
 
     private fun decodeLoop() {
@@ -198,14 +190,14 @@ class ChartStreamingTrack(
         try {
             // Wait for the first frame so the decoder can be configured with the real format.
             var firstFrame: ByteArray? = null
-            while (firstFrame == null && !closed) {
+            while (firstFrame == null && !closed && failure == null) {
                 val frame = frames.poll(100, TimeUnit.MILLISECONDS)
                 if (frame === EOS) break
                 firstFrame = frame
             }
             val head = firstFrame
             if (head == null) {
-                if (!closed) failure = IllegalStateException("No MP3 frames in the stream")
+                if (!closed && failure == null) failure = IllegalStateException("No MP3 frames in the stream")
                 return
             }
             val parsedFormat = probeFormat(head) ?: error("Unable to parse the MP3 header")
@@ -230,7 +222,7 @@ class ChartStreamingTrack(
             var presentationUs = frameDurationUs
             var idleLoops = 0
 
-            while (!closed) {
+            while (!closed && failure == null) {
                 var progressed = false
                 // Dequeue an input buffer only while a frame is ready: a dequeued buffer that is
                 // never queued back is lost by the codec, which then stalls forever.
@@ -275,7 +267,6 @@ class ChartStreamingTrack(
                             output.position(info.offset)
                             output.limit(info.offset + info.size)
                             appendStereo(output, channelCount)
-                            synchronized(lock) { lock.notifyAll() }
                         }
                         created.releaseOutputBuffer(outputIndex, false)
                         if (endOfStream) {
@@ -334,7 +325,10 @@ class ChartStreamingTrack(
                 stereo[frame * 2 + 1] = sample
             }
         }
-        buffer.append(stereo, 0, stereo.size)
+        synchronized(lock) {
+            if (!closed) buffer.append(stereo, 0, stereo.size)
+            lock.notifyAll()
+        }
     }
 
     private companion object {
