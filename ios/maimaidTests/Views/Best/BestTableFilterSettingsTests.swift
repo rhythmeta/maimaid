@@ -24,12 +24,12 @@ struct BestTableFilterSettingsTests {
     @Test("Star selections match exact counts", arguments: [
         (0, 0), (2_549, 0), (2_550, 1), (2_699, 1),
         (2_700, 2), (2_789, 2), (2_790, 3), (2_849, 3),
-        (2_850, 4), (2_909, 4), (2_910, 5), (3_000, 5)
+        (2_850, 4), (2_909, 4), (2_910, 5), (3_000, 6)
     ])
     func exactStarCounts(dxScore: Int, expectedStars: Int) {
         let entry = entry(dxScore: dxScore)
 
-        for stars in 0...5 {
+        for stars in 0...6 {
             let settings = BestTableFilterSettings(selectedDXStars: [stars])
             #expect(settings.isEmpty == false)
             #expect(settings.matches(entry: entry, songCategory: nil) == (stars == expectedStars))

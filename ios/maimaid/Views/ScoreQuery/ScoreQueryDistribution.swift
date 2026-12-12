@@ -1,6 +1,6 @@
 import Foundation
 
-/// 成绩查询顶部汇总卡的分布维度，分档数与游戏内档位一致（评级 5 档、星数 6 档、连击 5 档、同步 6 档）。
+/// 成绩查询顶部汇总卡的分布维度，分档数与游戏内档位一致（评级 5 档、星数 7 档、连击 5 档、同步 6 档）。
 enum ScoreQueryDistributionDimension: Int, CaseIterable, Sendable {
     case rank
     case dxStar
@@ -10,11 +10,12 @@ enum ScoreQueryDistributionDimension: Int, CaseIterable, Sendable {
     var bucketCount: Int {
         switch self {
         case .rank, .combo: return 5
-        case .dxStar, .sync: return 6
+        case .dxStar: return DXScoreStars.levels.count
+        case .sync: return 6
         }
     }
 
-    /// 分档顺序：评级 SSS+/SSS/SS+/SS/S+以下；星数 5★→0★；连击 AP+/AP/FC+/FC/无；
+    /// 分档顺序：评级 SSS+/SSS/SS+/SS/S+以下；星数 6★→0★；连击 AP+/AP/FC+/FC/无；
     /// 同步 FDX+/FDX/FS+/FS/SYNC/无。
     func bucketIndex(entry: ScoreQueryView.ScoreEntry) -> Int {
         switch self {
@@ -28,7 +29,7 @@ enum ScoreQueryDistributionDimension: Int, CaseIterable, Sendable {
             }
         case .dxStar:
             let stars = RatingUtils.dxStars(dxScore: entry.dxScore, maxDxScore: entry.maxDxScore)
-            return min(max(5 - stars, 0), 5)
+            return bucketCount - 1 - stars
         case .combo:
             guard let fc = entry.fc, !fc.isEmpty else { return 4 }
             switch ThemeUtils.normalizeFC(fc) {

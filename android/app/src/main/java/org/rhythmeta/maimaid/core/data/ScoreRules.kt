@@ -17,7 +17,8 @@ enum class ScoreValidationError {
 }
 
 object ScoreRules {
-    private val dxStarPercentages = intArrayOf(0, 85, 90, 93, 95, 97)
+    private val dxStarPercentages = intArrayOf(0, 85, 90, 93, 95, 97, 99)
+    val dxStarLevels = dxStarPercentages.indices
 
     fun dxStars(dxScore: Int, maxDxScore: Int): Int {
         if (maxDxScore <= 0) return 0
@@ -46,14 +47,8 @@ object ScoreRules {
         ((maxDxScore.toLong() * dxStarPercentages[stars] + 99) / 100).toInt()
 
     /** The same DX star thresholds, for an already-averaged achievement rate. */
-    fun dxStarsForRate(rate: Double): Int = when {
-        rate >= 0.97 -> 5
-        rate >= 0.95 -> 4
-        rate >= 0.93 -> 3
-        rate >= 0.90 -> 2
-        rate >= 0.85 -> 1
-        else -> 0
-    }
+    fun dxStarsForRate(rate: Double): Int =
+        dxStarPercentages.indexOfLast { rate >= it / 100.0 }.coerceAtLeast(0)
 
     fun effectiveMaxDxScore(sheetTotal: Int?, override: Int? = null): Int =
 			override?.takeIf { it > 0 } ?: ((sheetTotal ?: 0) * 3)

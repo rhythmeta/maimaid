@@ -11,12 +11,12 @@ class ScoreRulesTest {
     fun `DX star progress reports the margin above and gap below thresholds`() {
         assertEquals(DxStarProgress(2, 50, 10), ScoreRules.dxStarProgress(1850, 2000))
         assertEquals(DxStarProgress(0, 1000, 700), ScoreRules.dxStarProgress(1000, 2000))
-        assertEquals(DxStarProgress(5, 60, null), ScoreRules.dxStarProgress(2000, 2000))
+        assertEquals(DxStarProgress(6, 20, null), ScoreRules.dxStarProgress(2000, 2000))
     }
 
     @Test
     fun `DX star thresholds round up to whole scores`() {
-        val minimums = listOf(0, 1701, 1801, 1861, 1901, 1941)
+        val minimums = listOf(0, 1701, 1801, 1861, 1901, 1941, 1981)
         minimums.forEachIndexed { stars, minimum ->
             assertEquals(
                 DxStarProgress(stars, 0, minimums.getOrNull(stars + 1)?.minus(minimum)),
@@ -40,7 +40,7 @@ class ScoreRulesTest {
     @Test
     fun `DX star threshold arithmetic does not overflow`() {
         assertEquals(
-            DxStarProgress(5, 64_424_509, null),
+            DxStarProgress(6, 21_474_836, null),
             ScoreRules.dxStarProgress(Int.MAX_VALUE, Int.MAX_VALUE),
         )
     }

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.rhythmeta.maimaid.core.data.ScoreRules
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.data.ScoreQueryDistribution
 import org.rhythmeta.maimaid.core.data.ScoreQueryDistributionCalculator
@@ -222,7 +223,7 @@ private fun bucketLabels(dimension: ScoreQueryDistributionDimension): List<Strin
         "SS",
         stringResource(R.string.score_query_summary_rank_below),
     )
-    ScoreQueryDistributionDimension.DxStar -> listOf("5★", "4★", "3★", "2★", "1★", "0★")
+    ScoreQueryDistributionDimension.DxStar -> ScoreRules.dxStarLevels.reversed().map { "$it★" }
     ScoreQueryDistributionDimension.Combo -> listOf(
         "AP+",
         "AP",
@@ -260,8 +261,9 @@ private val RankBucketColors = listOf(
     Color(0xFFFF9900),
 )
 
-/** 5★ 金、4★/3★ 两种橙、2★/1★ 两种绿、0★ 灰。 */
+/** 6★/5★ 金、4★/3★ 两种橙、2★/1★ 两种绿、0★ 灰。 */
 private val DxStarBucketColors = listOf(
+    Color(0xFFFFD700),
     Color(0xFFFFD700),
     Color(0xFFFF9900),
     Color(0xFFFFB340),

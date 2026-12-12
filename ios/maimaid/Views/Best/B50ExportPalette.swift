@@ -20,7 +20,7 @@ struct B50ExportPalette {
         "c28a9e", "c3a164", "a08abb", "829fc0", "74a79d", "94a57b", "b39c83",
         "9d99ad", "879aa8", "a3978f", "99929e", "878592", "7d8087", "686c74"
     ].map(color)
-    static let starColors = ["8a909b", "829eb9", "77a8ac", "a1ad7c", "c4a465", "cb936e"].map(color)
+    static let starColors = ["8a909b", "829eb9", "77a8ac", "a1ad7c", "c4a465", "cb936e", "cb936e"].map(color)
 
     init(dark: Bool) {
         self.dark = dark

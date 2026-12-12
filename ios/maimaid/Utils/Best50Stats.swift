@@ -36,19 +36,11 @@ enum Best50StatsCalculator {
 extension RatingUtils {
     /// In-game DX star count for a chart's DX score.
     static func dxStars(dxScore: Int, maxDxScore: Int) -> Int {
-        guard maxDxScore > 0 else { return 0 }
-        return dxStars(rate: Double(dxScore) / Double(maxDxScore))
+        DXScoreStars.count(score: dxScore, maximum: maxDxScore)
     }
 
     /// The same DX star thresholds for an already averaged achievement rate (0...1).
     static func dxStars(rate: Double) -> Int {
-        switch rate {
-        case 0.97...: return 5
-        case 0.95...: return 4
-        case 0.93...: return 3
-        case 0.90...: return 2
-        case 0.85...: return 1
-        default: return 0
-        }
+        DXScoreStars.count(rate: rate)
     }
 }

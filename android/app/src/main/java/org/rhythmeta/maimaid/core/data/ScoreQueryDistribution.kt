@@ -2,11 +2,11 @@ package org.rhythmeta.maimaid.core.data
 
 /**
  * 成绩查询顶部汇总卡的分布维度。各维度的分档数与游戏内的档位一致：
- * 评级 5 档、星数 6 档、连击 5 档、同步 6 档。
+ * 评级 5 档、星数 7 档、连击 5 档、同步 6 档。
  */
 enum class ScoreQueryDistributionDimension(val bucketCount: Int) {
     Rank(5),
-    DxStar(6),
+    DxStar(ScoreRules.dxStarLevels.count()),
     Combo(5),
     Sync(6),
 }
@@ -28,7 +28,7 @@ object ScoreQueryDistributionCalculator {
     /**
      * 分档规则：
      * - 评级：SSS+ / SSS / SS+ / SS / S+ 及以下
-     * - 星数：5★ / 4★ / 3★ / 2★ / 1★ / 0★
+     * - 星数：6★ / 5★ / 4★ / 3★ / 2★ / 1★ / 0★
      * - 连击：AP+ / AP / FC+ / FC / 无
      * - 同步：FDX+ / FDX / FS+ / FS / SYNC / 无
      */
@@ -63,8 +63,8 @@ object ScoreQueryDistributionCalculator {
         else -> 4
     }
 
-    /** 5★ 排在最前，0★ 落到最后一档。 */
-    private fun dxStarBucket(stars: Int): Int = (5 - stars).coerceIn(0, 5)
+    /** 6★ 排在最前，0★ 落到最后一档。 */
+    private fun dxStarBucket(stars: Int): Int = ScoreRules.dxStarLevels.last - stars
 
     private fun comboBucket(canonicalFc: String?): Int = when (canonicalFc) {
         "app" -> 0

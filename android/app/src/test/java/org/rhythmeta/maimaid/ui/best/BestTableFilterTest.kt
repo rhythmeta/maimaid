@@ -95,7 +95,8 @@ class BestTableFilterTest {
             listOf("90", "92"),
             listOf("93", "94"),
             listOf("95", "96"),
-            listOf("97", "100"),
+            listOf("97"),
+            listOf("100"),
         )
 
         expected.forEachIndexed { index, keys ->
@@ -203,7 +204,7 @@ class BestTableFilterTest {
                 selectedCategories = setOf("maimai"),
                 selectedTypes = setOf("dx"),
                 selectedRanks = setOf("SSS+"),
-                selectedDxStars = setOf(5),
+                selectedDxStars = setOf(6),
                 selectedFc = setOf("AP+"),
                 selectedFs = setOf("FDX+"),
             ),

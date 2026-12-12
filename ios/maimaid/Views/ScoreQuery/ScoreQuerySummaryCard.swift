@@ -168,7 +168,7 @@ private enum ScoreQuerySummaryPalette {
         case .rank:
             return ["SSS+", "SSS", "SS+", "SS", String(localized: "scoreQuery.summary.rankBelow")]
         case .dxStar:
-            return ["5★", "4★", "3★", "2★", "1★", "0★"]
+            return DXScoreStars.levels.reversed().map { "\($0)★" }
         case .combo:
             return ["AP+", "AP", "FC+", "FC", String(localized: "scoreQuery.summary.none")]
         case .sync:
@@ -189,6 +189,7 @@ private enum ScoreQuerySummaryPalette {
             ]
         case .dxStar:
             return [
+                Color(hex: "#FFD700"),
                 Color(hex: "#FFD700"),
                 Color(hex: "#FF9900"),
                 Color(hex: "#FFB340"),

@@ -1,7 +1,12 @@
 import Foundation
 
 enum DXScoreStars {
-    private static let percentages = [0, 85, 90, 93, 95, 97]
+    private static let percentages = [0, 85, 90, 93, 95, 97, 99]
+    static let levels = percentages.indices
+
+    static func count(rate: Double) -> Int {
+        percentages.lastIndex { rate >= Double($0) / 100 } ?? 0
+    }
 
     static func count(score: Int, maximum: Int) -> Int {
         guard maximum > 0 else { return 0 }

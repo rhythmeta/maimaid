@@ -132,7 +132,7 @@ internal object Best50ExportFilterSummary {
             })
         }),
         Group("rank", values(filters.selectedRanks, RankOrder) { Value(it.uppercase(Locale.ROOT)) }),
-        Group("stars", filters.selectedDxStars.filter { it in 0..5 }.sorted().map { Value("$it ★") }),
+        Group("stars", filters.selectedDxStars.filter { it in ScoreRules.dxStarLevels }.sorted().map { Value("$it ★") }),
         Group("fc", values(filters.selectedFc, listOf("AP+", "AP", "FC+", "FC"), ::fc)),
         Group("fs", values(filters.selectedFs, listOf("FDX+", "FDX", "FS+", "FS", "SYNC"), ::fs)),
     ).filter { it.values.isNotEmpty() }

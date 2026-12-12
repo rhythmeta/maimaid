@@ -22,7 +22,7 @@ class ScoreQueryDistributionCalculatorTest {
     }
 
     @Test
-    fun `star buckets run from five stars down to zero`() {
+    fun `star buckets run from six stars down to zero`() {
         // 97 / 95 / 93 / 90 / 85 / 10 percent of the max DX score → 5 / 4 / 3 / 2 / 1 / 0 stars.
         val entries = listOf(97, 95, 93, 90, 85, 10).map { dxScore ->
             entry(dxScore = dxScore, maxDxScore = 100)
@@ -31,7 +31,7 @@ class ScoreQueryDistributionCalculatorTest {
         val distribution = ScoreQueryDistributionCalculator.build(entries)
 
         assertEquals(
-            listOf(1, 1, 1, 1, 1, 1),
+            listOf(0, 1, 1, 1, 1, 1, 1),
             distribution.counts(ScoreQueryDistributionDimension.DxStar),
         )
     }

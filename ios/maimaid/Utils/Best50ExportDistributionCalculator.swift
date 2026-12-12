@@ -1,7 +1,7 @@
 /// Presentation aggregates for the exported selection, independent of B15/B35 calculation.
 enum Best50ExportDistributionCalculator {
     static let rankOrder = RatingUtils.rankThresholds.reversed().map(\.rank)
-    private static let starOrder = (0...5).map(String.init)
+    private static let starOrder = DXScoreStars.levels.map(String.init)
 
     static func calculate(_ entries: [RatingUtils.RatingEntry]) -> Best50ExportDistributions {
         let rankCounts = entries.reduce(into: [String: Int]()) { counts, entry in

@@ -6,7 +6,7 @@ struct DXStarFilterSection: View {
     var body: some View {
         Section("bestTable.stats.stars") {
             FlowLayout {
-                ForEach(0...5, id: \.self) { stars in
+                ForEach(DXScoreStars.levels, id: \.self) { stars in
                     FilterChip(
                         title: "\(stars)★",
                         isSelected: selection.contains(stars),

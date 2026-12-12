@@ -1046,6 +1046,7 @@ internal object Best50ImageExporter {
         "#77a8ac",
         "#a1ad7c",
         "#c4a465",
+        "#cb936e",
         "#cb936e"
     ).map(::color)
 }

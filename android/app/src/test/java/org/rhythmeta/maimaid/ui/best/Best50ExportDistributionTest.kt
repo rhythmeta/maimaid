@@ -52,8 +52,8 @@ class Best50ExportDistributionTest {
             scores.map { score -> entry(dxScore = score, maxDxScore = 10_000) },
         ).dxStars
 
-        assertEquals((0..5).map(Int::toString), result.buckets.map(Best50ExportBucket::key))
-        assertEquals(List(6) { 2 }, result.buckets.map(Best50ExportBucket::count))
+        assertEquals((0..6).map(Int::toString), result.buckets.map(Best50ExportBucket::key))
+        assertEquals(listOf(2, 2, 2, 2, 2, 1, 1), result.buckets.map(Best50ExportBucket::count))
         assertEquals(12, result.total)
     }
 

@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.rhythmeta.maimaid.core.data.ScoreRules
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.Card
@@ -187,7 +188,7 @@ internal fun Float.toSteppedLevel(): Double = kotlin.math.round(this * 10f).toIn
 
 private val DifficultyOptions = listOf("basic", "advanced", "expert", "master", "remaster")
 internal val RankOptions = listOf("SSS+", "SSS", "SS+", "SS", "S+", "S", "AAA", "AA", "A", "BBB", "BB", "B", "C", "D")
-internal val DxStarOptions = (0..5).toList()
+internal val DxStarOptions = ScoreRules.dxStarLevels.toList()
 internal val FcOptions = listOf("AP+", "AP", "FC+", "FC")
 internal val FsOptions = listOf("FDX+", "FDX", "FS+", "FS")
 internal val ChartTypeOptions = listOf("dx", "std")

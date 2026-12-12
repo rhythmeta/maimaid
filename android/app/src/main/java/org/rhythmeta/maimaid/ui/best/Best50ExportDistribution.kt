@@ -4,7 +4,7 @@ import org.rhythmeta.maimaid.core.data.RatingUtils
 import org.rhythmeta.maimaid.core.data.ScoreRules
 
 internal data class Best50ExportBucket(
-    /** A rank or a DX star count ("0" through "5"). */
+    /** A rank or a DX star count ("0" through "6"). */
     val key: String,
     val count: Int,
     val proportion: Float,
@@ -23,7 +23,7 @@ internal data class Best50ExportDistributions(
 /** Presentation aggregates for the exported selection, independent of B15/B35 calculation. */
 internal object Best50ExportDistributionCalculator {
     val rankOrder = RatingUtils.rankThresholds.asReversed().map(RatingUtils.RankThreshold::rank)
-    private val starOrder = (0..5).map(Int::toString)
+    private val starOrder = ScoreRules.dxStarLevels.map(Int::toString)
 
     fun calculate(entries: List<RatingUtils.Entry>): Best50ExportDistributions {
         val rankCounts = entries.groupingBy { RatingUtils.rank(it.achievement) }.eachCount()

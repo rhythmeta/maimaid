@@ -88,7 +88,7 @@ class Best50CalculatorTest {
             selectedCategories = setOf("maimai"),
             selectedTypes = setOf("dx"),
             selectedRanks = setOf("SSS"),
-            selectedDxStars = setOf(5),
+            selectedDxStars = setOf(5, 6),
             selectedFc = setOf("AP+"),
             selectedFs = setOf("FDX+"),
         )

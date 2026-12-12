@@ -53,10 +53,10 @@ struct Best50ExportDistributionTests {
         ).dxStars
 
         #expect(result.total == 12)
-        #expect(result.buckets.map(\.key) == ["0", "1", "2", "3", "4", "5"])
-        #expect(result.buckets.map(\.count) == Array(repeating: 2, count: 6))
+        #expect(result.buckets.map(\.key) == ["0", "1", "2", "3", "4", "5", "6"])
+        #expect(result.buckets.map(\.count) == [2, 2, 2, 2, 2, 1, 1])
         for bucket in result.buckets {
-            #expect(abs(bucket.proportion - 1.0 / 6) < 0.000001)
+            #expect(abs(bucket.proportion - Double(bucket.count) / 12) < 0.000001)
         }
     }
 

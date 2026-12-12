@@ -95,7 +95,7 @@ enum B50ExportFilterSummary {
             Group(key: "rank", values: values(filters.selectedRanks, order: rankOrder) {
                 Value(text: $0.uppercased())
             }),
-            Group(key: "stars", values: filters.selectedDXStars.filter { (0...5).contains($0) }.sorted().map {
+            Group(key: "stars", values: filters.selectedDXStars.filter(DXScoreStars.levels.contains).sorted().map {
                 Value(text: "\($0) ★")
             }),
             Group(key: "fc", values: values(filters.selectedFC, order: ["AP+", "AP", "FC+", "FC"], transform: fc)),

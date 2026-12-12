@@ -94,7 +94,7 @@ struct Best50StatsTests {
         (rate: 0.93, stars: 3),
         (rate: 0.95, stars: 4),
         (rate: 0.97, stars: 5),
-        (rate: 1.0, stars: 5)
+        (rate: 1.0, stars: 6)
     ])
     func averageDxStarThresholds(rate: Double, stars: Int) {
         #expect(RatingUtils.dxStars(rate: rate) == stars)
