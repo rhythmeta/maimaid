@@ -35,8 +35,6 @@ internal class CatalogCoverTransition(
     private val isReturning: () -> Boolean,
     private val navigationOrigin: () -> Offset,
 ) {
-    var isPresented by mutableStateOf(true)
-        private set
     var genericSource by mutableStateOf<SongCoverSource?>(null)
     private var navigation by mutableStateOf<NavTransitionScope?>(null)
     private var detailRoot: LayoutCoordinates? = null
@@ -56,7 +54,7 @@ internal class CatalogCoverTransition(
         private set
 
     val hidesSource: Boolean
-        get() = isPresented && navigation?.let { catalogContainerProgress(it.relativeDepth) > 0f } == true
+        get() = navigation?.let { catalogContainerProgress(it.relativeDepth) > 0f } == true
 
     val detailCoverAlpha: Float
         get() {
@@ -118,7 +116,6 @@ internal class CatalogCoverTransition(
     }
 
     fun detach() {
-        isPresented = false
         navigation = null
         detailRoot = null
         detailCover = null

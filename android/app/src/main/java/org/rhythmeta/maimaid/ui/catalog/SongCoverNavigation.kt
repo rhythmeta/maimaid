@@ -121,10 +121,13 @@ internal fun rememberSongCoverNavigation(
 ): SongCoverNavigation {
     val host = LocalSongNavigationHost.current.takeIf { enabled }
     val identity = "${currentCompositeKeyHashCode}:$songId:$key"
-    val localSource = remember(identity, preferredChartType) {
-        SongCoverSource(songId, identity, cornerRadius, preferredChartType)
+    val source = remember(identity, preferredChartType) {
+        // A card recreated after chart preview loads its painter into the returning source.
+        // Keep that same source when the transition ends, even if the image never reloads.
+        host?.active?.genericSource?.takeIf {
+            it.identity == identity && it.preferredChartType == preferredChartType
+        } ?: SongCoverSource(songId, identity, cornerRadius, preferredChartType)
     }
-    val source = host?.active?.genericSource?.takeIf { it.identity == identity } ?: localSource
     SideEffect {
         source.cardColor = cardColor
         source.cardBorderColor = cardBorderColor
