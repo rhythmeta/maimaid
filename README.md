@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-MIT-blue?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPLv3-blue?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: GPLv3"></a>
   <a href="https://github.com/rhythmeta/maimaid/actions/workflows/build-ipa.yml"><img src="https://github.com/rhythmeta/maimaid/actions/workflows/build-ipa.yml/badge.svg?branch=main" alt="iOS build status"></a>
   <a href="https://github.com/rhythmeta/maimaid/actions/workflows/build-apk.yml"><img src="https://github.com/rhythmeta/maimaid/actions/workflows/build-apk.yml/badge.svg?branch=main" alt="Android build status"></a>
   <a href="https://github.com/rhythmeta/maimaid/releases"><img src="https://img.shields.io/github/v/release/rhythmeta/maimaid?label=release&style=flat-square&color=2ea44f&sort=semver" alt="Latest release"></a>
@@ -251,9 +251,11 @@ cd android
 
 ## 📄 License
 
-本项目以 **MIT License** 发布，详见 [LICENSE](LICENSE)。
+Copyright (c) 2026 Rhythmeta
 
-maimai 及其游戏素材、商标归 SEGA 及各自权利人所有。本项目是独立社区项目，与 SEGA 无官方关联；曲绘、谱面、音频等游戏素材不在 MIT 授权范围内。使用导入、上传或机台相关功能时，请遵守对应平台的服务条款。
+本项目以 **GNU GPL v3** 发布，详见 [LICENSE](LICENSE)。
+
+maimai 及其游戏素材、商标归 SEGA 及各自权利人所有。本项目是独立社区项目，与 SEGA 无官方关联。曲绘、谱面、音频等游戏素材不在 GPLv3 授权范围内。使用导入、上传或机台相关功能时，请遵守对应平台的服务条款。
 
 ## 💖 支持开发
 
