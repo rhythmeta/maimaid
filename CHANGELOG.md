@@ -1,5 +1,75 @@
 # Changelog
 
+## 1.5.0
+
+### 中文
+
+#### 新增
+
+- 首页新增「收藏品查询」。可按名称或 ID 查找称号、头像、姓名框、背景、旅行伙伴和搭档，按稀有度筛选称号，查看获取条件、译文和关联歌曲。
+- 在收藏品详情中可直接为当前档案设置称号或头像，长按图片可复制、保存或分享。图片按需下载并缓存，更新曲库时不再批量下载预设头像。
+- 国际服档案支持通过 SDGA 导入成绩。可输入实体卡 IDm 或 Access Code，选择机台地区和机厅，并为当前档案保存凭据以便下次快速导入。Android 还支持 NFC 读卡。
+- 支持从 AstroDX 存档导入最佳成绩，仅导入能唯一匹配的官方谱面，保留已有的更好成绩。iOS 从「文件」选择 `cache`，Android 可在 Shizuku 授权后读取本机存档或手动选择文件。
+- 首页支持快速切换档案：点击切换按钮，或长按当前档案卡片，拖到目标档案后松手。
+- DX Score 达到满分的 99% 时显示六星。歌曲详情的难度卡会显示当前星级超出门槛的分数，以及距下一星还差多少分。
+- 社区别名新增「已通过」列表，按通过时间倒序排列并标记自己的投稿。管理员可直接通过或拒绝候选别名。
+- Android 支持分别设置拉丁字体和中日韩字体，新增顶栏渐进式模糊开关。
+
+#### 变更
+
+- 成绩查询新增版本、分类、谱面类型和 DX 星筛选，选定难度后还可限定定数区间。汇总卡可切换查看评级、星数、连击和同步状态分布。
+- Best 表支持按定数区间筛选，先筛选再选取 B35 / B15。单曲 Rating 相同时，依次按达成率、DX Score 得分率从高到低排序。新版导出图片列出筛选条件、计算配置、评级和 DX 星分布。
+- 定数表采用新的导出模板，可单独导出宴谱定数表。筛选时可分别设置「仅显示可玩歌曲」和「隐藏删除曲」。
+- 牌子进度新增「只看未完成」，版本按完成度从高到低排列。进度卡展示对应的姓名框，iOS 可点击查看收藏品详情。筛选设置会自动保留，并可通过备份跨端恢复。
+- 第三方导入页面明确显示目标档案和操作步骤。国服 SGWCMAID 导入的谱面游玩次数会显示在难度卡上，并随成绩一起备份。
+- 统一成绩查询、Best 表和吃分推荐的成绩卡片，更新网格角标。收藏夹歌曲卡片显示全部难度的进度点，歌曲详情的 Rating 表可切换「附近」和「全部」。
+- Android 谱面预览改用系统分享菜单，可直接分享 `.adx` 或 `.zip` 谱面包。
+- 曲库从 arcade-songs 补充缺失的歌曲和谱面，跳过已下架的宴谱。
+- iOS 的 main 分支 CI 构建现将 IPA 和更新清单发布到 R2。
+
+#### 修复
+
+- 修复部分国服谱面误用首发版本定数的问题，纠正定数表、B50 和理论 B50 的计算结果。
+- 修复 iOS 与 Android 之间恢复备份时丢失部分筛选条件、排序设置和网格列数的问题。
+- 修复 iOS 打开 Otogame 授权页时可能卡死，以及深色模式下定数表设置卡片背景显示为纯黑色的问题。
+- 修复 Android 进入歌曲详情时选错 DX / STD 谱面、下载音乐时退出谱面预览卡顿，以及返回详情页后封面转场失效的问题。
+- 修复 Android 切换底部标签页或在列表与网格之间切换时丢失滚动位置的问题。
+- 修复 Android 的 SDGA 导入页未正确计算 Rating，以及桌面小组件将单曲 Rating 误乘以 50 的问题。
+
+### English
+
+#### Added
+
+- Search collectibles from Home by name or ID across titles, icons, nameplates, frames, travel companions, and partners. Filter titles by rarity and see unlock conditions, translations, and related songs.
+- Apply a title or icon to the active profile from collectible details. Long-press an image to copy, save, or share it. Images are cached on demand instead of downloading all preset icons during catalog updates.
+- International profiles can import scores through SDGA. Enter a card IDm or Access Code, choose a region and arcade, and save credentials for quick imports on that profile. Android also supports reading cards via NFC.
+- Import personal bests from an AstroDX save. Only uniquely matched official charts are imported, and better local scores are kept. On iOS, select the `cache` file in Files. On Android, grant Shizuku access, then load the local save or choose a file manually.
+- Switch profiles from Home using the switch button, or long-press the current profile card, drag to another profile, and release.
+- A DX Score of at least 99% of the maximum now earns six stars. Difficulty cards show how many points you are above the current threshold and how many more you need for the next star.
+- Community Aliases now lists approved aliases with the newest approvals first and highlights your submissions. Admins can approve or reject candidates directly.
+- Android now offers separate Latin and CJK font settings and an option for progressive top bar blur.
+
+#### Changed
+
+- Score Query adds filters for version, category, chart type, and DX stars. Select a difficulty to narrow the chart constant range. Switch the summary between rank, star, combo, and sync distributions.
+- Best 50 now supports a chart constant range and applies filters before selecting B35 and B15. Ties in rating are broken by higher achievement, then higher DX Score percentage. The new export shows filters, calculation settings, and rank and DX star distributions.
+- Constant Table has a new image layout and can export a separate table for Utage charts. Playable-only and hide-removed filters can now be set independently.
+- Plate Progress adds an “Incomplete Only” filter and lists versions by completion percentage, highest first. The summary shows the matching nameplate. On iOS, tap it to open collectible details. Filter settings persist and transfer across platforms via backups.
+- Third-party import screens show the target profile and steps. Chart play counts imported through SGWCMAID appear on difficulty cards and are included in backups.
+- Score Query, Best 50, and rating recommendations now share a score card layout. Grid badges have been updated, song collections show progress dots for all difficulties, and the rating table in song details can show nearby thresholds or all rows.
+- Android chart preview now opens the system share sheet for `.adx` or `.zip` chart packages instead of downloading them directly.
+- The catalog now fills in missing songs and charts from arcade-songs, skipping retired Utage charts.
+- iOS CI now publishes main-branch IPAs and the update manifest to R2.
+
+#### Fixed
+
+- Corrected CN charts that used their original release constants instead of current values, affecting Constant Table, B50, and theoretical B50.
+- Fixed filters, sort preferences, and grid column counts being lost when restoring backups between iOS and Android.
+- Fixed a freeze when opening Otogame authorization on iOS and a black background on the Constant Table settings card in dark mode.
+- Fixed Android opening the wrong DX or STD chart, freezing when leaving chart preview during a music download, and losing the cover transition after returning to song details.
+- Fixed Android losing the scroll position when switching tabs or moving between list and grid views.
+- Fixed incorrect Rating calculations on the Android SDGA import screen and a home screen widget that multiplied a single chart’s rating by 50.
+
 ## 1.4.0
 
 ### 中文
