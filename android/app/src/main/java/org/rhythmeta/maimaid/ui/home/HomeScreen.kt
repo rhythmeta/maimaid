@@ -176,11 +176,7 @@ fun HomeScreen(
             )
         }
 
-        items(
-            items = tools,
-            key = HomeTool::detail,
-            span = { GridItemSpan(if (it.detail == AppDetail.Collectibles) maxLineSpan else 1) },
-        ) { tool ->
+        items(items = tools, key = HomeTool::detail) { tool ->
             FunctionCard(
                 tool = tool,
                 onClick = { onOpenDetail(tool.detail) },

@@ -1,0 +1,15 @@
+{
+	"$schema": "../static-builder/node_modules/wrangler/config-schema.json",
+	"name": "maimaid-collections",
+	"compatibility_date": "2026-08-21",
+	"workers_dev": false,
+	"preview_urls": false,
+	"routes": [
+		{ "pattern": "maimaid-assets.rhythmeta.org/collections/*", "zone_name": "rhythmeta.org" }
+	],
+	"assets": {
+		"directory": "./public",
+		"html_handling": "none",
+		"not_found_handling": "none"
+	}
+}
