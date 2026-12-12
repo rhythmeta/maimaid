@@ -124,7 +124,6 @@ struct MainTabView: View {
             updateRemoteData: true,
             updateAliases: true,
             updateCovers: false,
-            updateIcons: false,
             updateDanData: false,
             updateChartStats: false,
             updateUtageChartStats: false
@@ -151,6 +150,7 @@ struct MainTabView: View {
             name: config.userName ?? String(localized: "userProfile.defaultName"),
             server: "jp", // Default to JP server
             avatarData: config.avatarData,
+            avatarUrl: config.avatarUrl,
             isActive: true,
             dfUsername: config.dfUsername,
             playerRating: config.playerRating,

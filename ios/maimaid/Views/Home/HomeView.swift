@@ -13,7 +13,6 @@ struct HomeView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var configs: [SyncConfig]
     @Query(Self.prefetchedSongsDescriptor) private var songs: [Song]
-    @Query(sort: \MaimaiIcon.id) private var icons: [MaimaiIcon]
     @Query(sort: \UserProfile.createdAt) private var profiles: [UserProfile]
     @Query private var allScores: [Score]
     @AppStorage(UserDefaultsKeys.didPerformInitialSync) private var didPerformInitialSync = false
@@ -132,6 +131,7 @@ struct HomeView: View {
                     }
                 }
             )
+            .homeDestinations()
             .onChange(of: isSwitchingProfile) { _, isSwitching in
                 if isSwitching {
                     b50UpdateTask?.cancel()
@@ -241,7 +241,7 @@ struct HomeView: View {
     // MARK: - Subviews
 
     private var bestTableButton: some View {
-        NavigationLink(destination: BestTableView()) {
+        NavigationLink(value: HomeDestination.best) {
             HStack {
                 Image(systemName: "trophy.fill")
                     .font(.system(size: 20))
@@ -274,7 +274,7 @@ struct HomeView: View {
 
     private var functionGrid: some View {
         LazyVGrid(columns: columns, spacing: 16) {
-            NavigationLink(destination: RandomSongView()) {
+            NavigationLink(value: HomeDestination.random) {
                 functionCard(
                     icon: "dice.fill",
                     title: "home.randomSong.title",
@@ -284,7 +284,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            NavigationLink(destination: RecommendationListView()) {
+            NavigationLink(value: HomeDestination.recommendations) {
                 functionCard(
                     icon: "sparkles",
                     title: "home.recommendation.title",
@@ -294,7 +294,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            NavigationLink(destination: ScoreQueryView()) {
+            NavigationLink(value: HomeDestination.scoreQuery) {
                 functionCard(
                     icon: "list.bullet.rectangle.portrait.fill",
                     title: "home.scoreQuery.title",
@@ -304,7 +304,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            NavigationLink(destination: ConstantTableExportView()) {
+            NavigationLink(value: HomeDestination.constantTable) {
                 functionCard(
                     icon: "square.and.arrow.up.on.square.fill",
                     title: "home.constantTableExport.title",
@@ -314,7 +314,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            NavigationLink(destination: PlateProgressView()) {
+            NavigationLink(value: HomeDestination.plates) {
                 functionCard(
                     icon: "chart.bar.xaxis",
                     title: "home.plateProgress.title",
@@ -324,7 +324,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            NavigationLink(destination: DanListView()) {
+            NavigationLink(value: HomeDestination.dan) {
                 functionCard(
                     icon: "checkmark.seal.fill",
                     title: "home.dan.title",
@@ -334,7 +334,7 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            NavigationLink(destination: CommunityAliasVotingBoardView()) {
+            NavigationLink(value: HomeDestination.aliases) {
                 functionCard(
                     icon: "person.3.sequence.fill",
                     title: "home.communityAlias.title",
@@ -344,12 +344,22 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            NavigationLink(destination: SongCollectionsView()) {
+            NavigationLink(value: HomeDestination.collections) {
                 functionCard(
                     icon: "rectangle.stack.fill",
                     title: "home_collections",
                     subtitle: "home_collections_subtitle",
                     gradient: [Color.orange, Color.green]
+                )
+            }
+            .buttonStyle(.plain)
+
+            NavigationLink(value: HomeDestination.collectibles) {
+                functionCard(
+                    icon: "rectangle.stack.badge.person.crop.fill",
+                    title: "home_collectibles",
+                    subtitle: "home_collectibles_subtitle",
+                    gradient: [.cyan, .indigo]
                 )
             }
             .buttonStyle(.plain)

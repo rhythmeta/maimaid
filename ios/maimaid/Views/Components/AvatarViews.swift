@@ -20,17 +20,17 @@ struct AvatarImageView: View {
     }
 
     var body: some View {
-        let presetID = avatarURL.flatMap { StaticAssetURL.presetAvatarID(from: $0) }
+        let presetID = StaticAssetURL.presetAvatarID(from: avatarURL)
         let source = LocalSource(data: imageData, presetID: presetID)
-        let urls = remoteURLs
+        let remoteURL = presetID == nil ? avatarURL.flatMap { URL(string: $0) } : nil
 
         Group {
             if let localImage, resolvedSource == source {
                 Image(uiImage: localImage).resizable().scaledToFill()
             } else if source.needsLoading && resolvedSource != source {
-                placeholderView(showsProgress: false)
-            } else if !urls.isEmpty {
-                RemoteImage(urls: urls) {
+                placeholderView(showsProgress: presetID != nil)
+            } else if let remoteURL {
+                RemoteImage(urls: [remoteURL]) {
                     placeholderView(showsProgress: true)
                 } failure: {
                     placeholderView(showsProgress: false)
@@ -48,14 +48,6 @@ struct AvatarImageView: View {
             localImage = image
             resolvedSource = source
         }
-    }
-
-    private var remoteURLs: [URL] {
-        guard let avatarURL else { return [] }
-        if let iconID = StaticAssetURL.presetAvatarID(from: avatarURL) {
-            return StaticAssetURL.presetAvatarURLs(for: iconID)
-        }
-        return URL(string: avatarURL).map { [$0] } ?? []
     }
 
     @ViewBuilder

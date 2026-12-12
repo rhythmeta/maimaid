@@ -217,7 +217,6 @@ struct FirstLaunchView: View {
             updateRemoteData: true,
             updateAliases: true,
             updateCovers: true,
-            updateIcons: true,
             updateDanData: true,
             updateChartStats: true,
             updateUtageChartStats: true

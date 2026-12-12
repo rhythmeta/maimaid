@@ -137,7 +137,7 @@ struct StaticDataUpdateView: View {
             }
             let manifest = try BackendAPIClient.decoder.decode(StaticManifestSummary.self, from: data)
 
-            if UserDefaults.app.staticBundleMd5 == manifest.md5 {
+            if fetcher.isCurrentBundle(md5: manifest.md5) {
                 updateState = .upToDate(manifest: manifest)
             } else {
                 updateState = .available(manifest: manifest)

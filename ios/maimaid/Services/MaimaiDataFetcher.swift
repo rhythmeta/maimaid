@@ -36,17 +36,6 @@ struct LxnsSongListResponse: Decodable {
     let songs: [LxnsSong]
 }
 
-struct LxnsPresetIconListResponse: Decodable {
-    let icons: [LxnsPresetIcon]
-}
-
-struct LxnsPresetIcon: Decodable {
-    let id: Int
-    let name: String
-    let description: String
-    let genre: String
-}
-
 struct LxnsSong: Decodable {
     let id: Int
     let title: String
@@ -79,12 +68,12 @@ private struct BackendStaticBundlePayload: Decodable {
     let resources: BackendStaticBundleResources
 }
 
-private struct BackendStaticBundleResources: Decodable {
+struct BackendStaticBundleResources: Decodable {
     let dataJSON: RemoteDataResponse?
     let songIDJSON: [SongIdItem]?
     let utageNoteJSON: [UtageChartStatsItem]?
     let lxnsAliases: AliasListResponse?
-    let lxnsIconList: LxnsPresetIconListResponse?
+    let collectibleIndex: CollectibleIndex?
     let chartFit: ChartStatsResponse?
     let legacyChartFit: ChartStatsResponse?
     let danInfo: [DanCategory]?
@@ -98,7 +87,7 @@ private struct BackendStaticBundleResources: Decodable {
         case songIDJSON = "songid_json"
         case utageNoteJSON = "utage_note_json"
         case lxnsAliases = "lxns_aliases"
-        case lxnsIconList = "lxns_icon_list"
+        case collectibleIndex = "collectible_index"
         case chartFit = "chart_fit"
         case legacyChartFit = "df_chart_fit"
         case danInfo = "dan_info"
@@ -175,7 +164,7 @@ struct RemoteNoteCounts: Decodable {
 // swiftlint:disable:next type_body_length
 class MaimaiDataFetcher {
     static let shared = MaimaiDataFetcher()
-    private static let currentStaticBundleSchemaVersion = 2
+    private static let currentStaticBundleSchemaVersion = 3
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "maimaid",
         category: "MaimaiDataFetcher"
@@ -187,10 +176,8 @@ class MaimaiDataFetcher {
         case idle = "data.sync.stage.idle"
         case fetchingRemoteData = "data.sync.stage.fetchingRemoteData"
         case fetchingAliases = "data.sync.stage.fetchingAliases"
-        case fetchingIcons = "data.sync.stage.fetchingIcons"
         case processingSongs = "data.sync.stage.processingSongs"
         case downloadingImages = "data.sync.stage.downloadingImages"
-        case downloadingIcons = "data.sync.stage.downloadingIcons"
         case fetchingDanData = "data.sync.stage.fetchingDanData"
         case fetchingChartStats = "data.sync.stage.fetchingChartStats"
         case fetchingUtageChartStats = "data.sync.stage.fetchingUtageChartStats"
@@ -207,7 +194,7 @@ class MaimaiDataFetcher {
     var estimatedTimeRemaining: TimeInterval?
 
     private(set) var manifestSizes: StaticManifestSizes?
-    /// Bytes pulled by the current run: the JSON bundle plus every cover and preset avatar.
+    /// Bytes pulled by the current run: the JSON bundle and any missing covers.
     private(set) var downloadedBytes: Int64 = 0
     /// Whole first-run download size from the manifest; nil when the manifest publishes no sizes.
     private(set) var totalDownloadBytes: Int64?
@@ -257,19 +244,10 @@ class MaimaiDataFetcher {
         self.log(message)
     }
 
-    /// Switches stage without moving the bar backwards, only catching it up to `minimum`.
-    private func updateStagePreservingProgress(_ stage: SyncStage, minimum: Double, message: String) {
-        self.currentStage = stage
-        self.progress = max(self.progress, minimum)
-        self.statusMessage = message
-        self.log(message)
-    }
-
     nonisolated struct SyncOptions: Sendable {
         var updateRemoteData = true
         var updateAliases = true
         var updateCovers = true
-        var updateIcons = true
         var updateDanData = true
         var updateChartStats = true
         var updateUtageChartStats = true
@@ -296,6 +274,11 @@ class MaimaiDataFetcher {
         await CommunityAliasService.shared.syncApprovedAliasesIntoSongs(modelContext: modelContext, force: true)
     }
 
+    func isCurrentBundle(md5: String) -> Bool {
+        UserDefaults.app.staticBundleMd5 == md5
+            && UserDefaults.app.staticBundleSchemaVersion >= Self.currentStaticBundleSchemaVersion
+    }
+
     private func fetchBackendStaticBundleIfNeeded(forceApply: Bool = false) async throws -> (
         bundle: StaticBundleResponse?, isUpToDate: Bool
     ) {
@@ -313,9 +296,7 @@ class MaimaiDataFetcher {
         totalDownloadBytes = manifest.sizes.flatMap { $0.totalBytes > 0 ? $0.totalBytes : nil }
         StaticAssetURL.update(manifest.assets)
 
-        if !forceApply,
-           UserDefaults.app.staticBundleMd5 == manifest.md5,
-           UserDefaults.app.staticBundleSchemaVersion >= Self.currentStaticBundleSchemaVersion {
+        if !forceApply, isCurrentBundle(md5: manifest.md5) {
             return (nil, true)
         }
 
@@ -433,7 +414,6 @@ class MaimaiDataFetcher {
             var hasFreshAliasSnapshot = false
             var titleToSongId: [String: Int] = [:]
             var titleToSongIdByNormalized: [String: Int] = [:]
-            var lxnsIcons: [LxnsPresetIcon] = []
             var nameToProviderIds: [String: [Int]] = [:]
             var nameToProviderIdsByNormalized: [String: [Int]] = [:]
             var utageStatsById: [Int: UtageChartStatsItem] = [:]
@@ -444,6 +424,13 @@ class MaimaiDataFetcher {
                 message: String(localized: "data.sync.status.fetchingData"))
             let staticBundle = try? await fetchBackendStaticBundleIfNeeded(forceApply: forceBundleApply)
             let bundleResources = staticBundle?.bundle?.payload.resources
+            if let index = bundleResources?.collectibleIndex {
+                try await CollectibleStore.shared.apply(index)
+            } else {
+                // A pre-collections bundle, or a missing index after a restore. Recover independently
+                // of the catalog MD5; the worker being unavailable must not prevent song imports.
+                await CollectibleStore.shared.load()
+            }
 
             if staticBundle?.isUpToDate == true {
                 updateStage(.completed, base: 1.0, message: String(localized: "data.sync.status.noUpdate"))
@@ -605,21 +592,7 @@ class MaimaiDataFetcher {
                 }
             }
 
-            // --- 阶段 3: Icons ---
-            if options.updateIcons {
-                updateStage(.fetchingIcons, base: 0.45, message: String(localized: "data.sync.status.fetchingIcons"))
-                if let bundledIcons = bundleResources?.lxnsIconList {
-                    lxnsIcons = bundledIcons.icons
-                    log(String(localized: "data.sync.log.fetchedIcons \(lxnsIcons.count)"))
-                } else if let iconUrl = URL(string: "https://maimai.lxns.net/api/v0/maimai/icon/list") {
-                    let (data, _) = try await URLSession.shared.data(from: iconUrl)
-                    let response = try JSONDecoder().decode(LxnsPresetIconListResponse.self, from: data)
-                    lxnsIcons = response.icons
-                    log(String(localized: "data.sync.log.fetchedIcons \(lxnsIcons.count)"))
-                }
-            }
-
-            // --- Stage 3.5: Dan Data ---
+            // --- Stage 3: Dan Data ---
             if options.updateDanData {
                 updateStage(
                     .fetchingDanData, base: 0.50, message: String(localized: "data.sync.status.fetchingDanData"))
@@ -668,7 +641,6 @@ class MaimaiDataFetcher {
             // --- 阶段 4: 合并数据入库 ---
             if options.updateRemoteData
                 || options.updateAliases
-                || options.updateIcons
                 || options.updateUtageChartStats {
                 updateStage(.processingSongs, base: 0.55, message: String(localized: "data.sync.status.processing"))
 
@@ -943,40 +915,9 @@ class MaimaiDataFetcher {
                 nameToProviderIdsByNormalized = [:]
                 songsToProcess = []
                 existingSongMap = [:]
-
-                if options.updateIcons && !lxnsIcons.isEmpty {
-                    let existingIcons = try modelContext.fetch(FetchDescriptor<MaimaiIcon>())
-                    var existingIconMap: [Int: MaimaiIcon] = [:]
-                    for icon in existingIcons {
-                        existingIconMap[icon.id] = icon
-                    }
-
-                    for lxIcon in lxnsIcons {
-                        if let existing = existingIconMap[lxIcon.id] {
-                            existing.name = lxIcon.name
-                            existing.descriptionText = lxIcon.description
-                            existing.genre = lxIcon.genre
-                        } else {
-                            let newIcon = MaimaiIcon(
-                                id: lxIcon.id,
-                                name: lxIcon.name,
-                                descriptionText: lxIcon.description,
-                                genre: lxIcon.genre
-                            )
-                            modelContext.insert(newIcon)
-                        }
-                    }
-                    lxnsIcons = []
-                }
             }
 
-            // --- 阶段 5: 下载图片资源 ---
-            // With byte sizes the two image stages share one continuous range so the bar keeps
-            // climbing into the avatars; without them each stage keeps its own item-based slice.
-            let hasImageByteSizes = (manifestSizes?.imageBytes ?? 0) > 0
-            let coversSpan = hasImageByteSizes ? 0.20 : 0.15
-            let iconsBase = hasImageByteSizes ? 0.75 : 0.90
-            let iconsSpan = hasImageByteSizes ? 0.20 : 0.05
+            // --- 阶段 5: 下载曲绘，收藏品图片（含头像）仅按需加载 ---
             if options.updateCovers {
                 updateStage(
                     .downloadingImages, base: 0.75, message: String(localized: "data.sync.status.scanningCovers"))
@@ -1019,7 +960,7 @@ class MaimaiDataFetcher {
                                     )
                                     updateProgress(
                                         imageDownloadFraction(itemFraction: Double(completed) / max(totalCovers, 1)),
-                                        totalForStage: coversSpan,
+                                        totalForStage: 0.20,
                                         baseForStage: 0.75,
                                         status: status
                                     )
@@ -1030,69 +971,7 @@ class MaimaiDataFetcher {
                 }
             }
 
-            // --- 阶段 6: 下载预设头像 ---
-            if options.updateIcons {
-                // Covers and avatars share one byte range, so the bar keeps climbing into this stage
-                // instead of jumping back to its own base.
-                updateStagePreservingProgress(
-                    .downloadingIcons,
-                    minimum: iconsBase,
-                    message: String(localized: "data.sync.status.downloadingIcons")
-                )
-                let descriptor = FetchDescriptor<MaimaiIcon>()
-                let allIcons = try modelContext.fetch(descriptor)
-                var iconDownloadTasks: [([URL], Int)] = []
-                for icon in allIcons where !ImageDownloader.shared.iconExists(iconId: icon.id) {
-                    iconDownloadTasks.append((StaticAssetURL.presetAvatarURLs(for: icon.id), icon.id))
-                }
-
-                if !iconDownloadTasks.isEmpty {
-                    log(String(localized: "data.sync.log.downloadingIcons \(iconDownloadTasks.count)"))
-                    let totalCount = iconDownloadTasks.count
-                    let total = Double(totalCount)
-                    var completed = 0
-
-                    let batchSize = 30
-                    for chunk in stride(from: 0, to: iconDownloadTasks.count, by: batchSize) {
-                        let endIndex = min(chunk + batchSize, iconDownloadTasks.count)
-                        let subTasks = iconDownloadTasks[chunk..<endIndex]
-
-                        await withTaskGroup(of: Int64.self) { group in
-                            for task in subTasks {
-                                group.addTask {
-                                    do {
-                                        let url = try await ImageDownloader.shared.downloadIcon(
-                                            from: task.0, id: task.1
-                                        )
-                                        return Self.fileSize(of: url)
-                                    } catch {
-                                        print("Failed to download icon \(task.1): \(error)")
-                                        return 0
-                                    }
-                                }
-                            }
-
-                            for await size in group {
-                                imageBytesDownloaded += size
-                                publishByteProgress()
-                                completed += 1
-                                if completed % 10 == 0 || completed == iconDownloadTasks.count {
-                                    updateProgress(
-                                        imageDownloadFraction(itemFraction: Double(completed) / max(total, 1)),
-                                        totalForStage: iconsSpan,
-                                        baseForStage: iconsBase,
-                                        status: String(
-                                            localized:
-                                                "data.sync.status.downloadingIconsProgress \(completed) \(totalCount)")
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // --- 阶段 7: 持久化 ---
+            // --- 阶段 6: 持久化 ---
             updateStage(.saving, base: 0.95, message: String(localized: "data.sync.status.saving"))
             try modelContext.save()
 

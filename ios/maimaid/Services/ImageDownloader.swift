@@ -11,8 +11,8 @@ class ImageDownloader {
         cache.countLimit = 128
         return cache
     }()
-    private let avatarCache: NSCache<AnyObject, UIImage> = {
-        let cache = NSCache<AnyObject, UIImage>()
+    private let avatarCache: NSCache<NSData, UIImage> = {
+        let cache = NSCache<NSData, UIImage>()
         cache.countLimit = 32
         cache.totalCostLimit = 24 * 1024 * 1024
         return cache
@@ -25,19 +25,9 @@ class ImageDownloader {
         return dir
     }()
 
-    private lazy var iconsDirectory: URL = {
-        let dir = URL.documentsDirectory.appending(path: "Icons", directoryHint: .isDirectory)
-        ensureDirectoryExists(at: dir)
-        return dir
-    }()
-
     func getCoverUrl(for imageName: String) -> URL {
         let cleanName = imageName.trimmingCharacters(in: .whitespacesAndNewlines)
         return coversDirectory.appending(path: cleanName)
-    }
-
-    func getIconUrl(for iconId: Int) -> URL {
-        iconsDirectory.appending(path: "\(iconId).png")
     }
 
     private func isValidImageName(_ name: String) -> Bool {
@@ -54,22 +44,12 @@ class ImageDownloader {
         return fileManager.fileExists(atPath: url.path)
     }
 
-    func iconExists(iconId: Int) -> Bool {
-        let url = getIconUrl(for: iconId)
-        return fileManager.fileExists(atPath: url.path)
-    }
-
     func downloadImage(from urls: [URL], as imageName: String) async throws -> URL {
         guard isValidImageName(imageName) else {
             throw URLError(.badURL)
         }
 
         let destinationUrl = getCoverUrl(for: imageName)
-        return try await downloadAndSave(from: urls, to: destinationUrl)
-    }
-
-    func downloadIcon(from urls: [URL], id: Int) async throws -> URL {
-        let destinationUrl = getIconUrl(for: id)
         return try await downloadAndSave(from: urls, to: destinationUrl)
     }
 
@@ -171,32 +151,25 @@ class ImageDownloader {
         return UIImage(contentsOfFile: url.path)
     }
 
-    func loadImage(iconId: Int) -> UIImage? {
-        let url = getIconUrl(for: iconId)
-        return UIImage(contentsOfFile: url.path)
-    }
-
     func preparedAvatar(imageData: Data?, presetID: Int?) async -> UIImage? {
-        if let imageData, let photo = await preparedAvatar(key: imageData as NSData, data: imageData, file: nil) {
-            return photo
+        if let imageData {
+            let key = imageData as NSData
+            if let cached = avatarCache.object(forKey: key) { return cached }
+            if let photo = await Self.decodeAvatar(imageData), !Task.isCancelled {
+                let cost = photo.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
+                avatarCache.setObject(photo, forKey: key, cost: cost)
+                return photo
+            }
         }
         guard let presetID, !Task.isCancelled else { return nil }
-        let file = getIconUrl(for: presetID)
-        return await preparedAvatar(key: file as NSURL, data: nil, file: file)
-    }
-
-    private func preparedAvatar(key: AnyObject, data: Data?, file: URL?) async -> UIImage? {
-        if let cached = avatarCache.object(forKey: key) { return cached }
-        guard let image = await Self.decodeAvatar(data: data, file: file), !Task.isCancelled else { return nil }
-        let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
-        avatarCache.setObject(image, forKey: key, cost: cost)
-        return image
+        let path = StaticAssetURL.presetAvatarPath(for: presetID)
+        guard let image = try? await CollectibleImageStore.shared.image(for: path) else { return nil }
+        return UIImage(cgImage: image)
     }
 
     @concurrent
-    private static func decodeAvatar(data: Data?, file: URL?) async -> UIImage? {
-        let bytes = data ?? file.flatMap { try? Data(contentsOf: $0) }
-        guard let bytes, let image = UIImage(data: bytes) else { return nil }
+    private static func decodeAvatar(_ data: Data) async -> UIImage? {
+        guard let image = UIImage(data: data) else { return nil }
         return await image.byPreparingForDisplay() ?? image
     }
 

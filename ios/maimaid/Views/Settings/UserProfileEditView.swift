@@ -57,26 +57,6 @@ struct UserProfileEditView: View {
                         Text(server.displayName).tag(server)
                     }
                 }
-
-            }
-
-            Section("profile.edit.presetIcon") {
-                NavigationLink {
-                    MaimaiIconPicker(avatarUrl: $avatarUrl, selectedImageData: $selectedImageData)
-                } label: {
-                    HStack {
-                        Text("profile.edit.presetIcon.select")
-                        Spacer()
-                        if selectedImageData != nil || avatarUrl != nil {
-                            AvatarImageView(
-                                imageData: selectedImageData,
-                                avatarURL: avatarUrl,
-                                size: 30,
-                                placeholderSystemName: "photo.circle.fill"
-                            )
-                        }
-                    }
-                }
             }
         }
         .navigationTitle(isEditing ? "userProfile.editTitle" : "userProfile.createTitle")

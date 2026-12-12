@@ -46,7 +46,10 @@ enum UserProfileMutationService {
         }
 
         profile.name = values.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        profile.plate = values.plate.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        // A collectible title can be an intentional full-width space. Preserve it on unrelated edits.
+        if profile.plate != values.plate {
+            profile.plate = values.plate.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        }
         profile.server = values.server.rawValue
         profile.avatarData = values.avatarData
         profile.avatarUrl = values.avatarURL
@@ -56,6 +59,26 @@ enum UserProfileMutationService {
         try context.save()
 
         ScoreService.shared.notifyActiveProfileChanged()
+    }
+
+    static func apply(_ item: Collectible, context: ModelContext) throws {
+        guard item.kind == .title || item.kind == .icon else { return }
+        guard let profile = ScoreService.shared.currentActiveProfile(context: context) else {
+            throw UserProfileMutationError.profileNotFound
+        }
+        let previous = (profile.plate, profile.avatarData, profile.avatarUrl)
+        if item.kind == .title {
+            profile.plate = item.name
+        } else {
+            profile.avatarData = nil
+            profile.avatarUrl = MaimaiIcon.avatarURL(for: item.id)
+        }
+        do {
+            try context.save()
+        } catch {
+            (profile.plate, profile.avatarData, profile.avatarUrl) = previous
+            throw error
+        }
     }
 
     static func activate(profileId: UUID, context: ModelContext) throws {

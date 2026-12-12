@@ -3,8 +3,8 @@ import Foundation
 /// Byte sizes published by the static-asset build in `manifest.json`.
 ///
 /// Measured from the bytes stored in the published tree, so they describe a whole first-run
-/// download: the JSON bundle plus every cover and preset-avatar image. Covers are fetched through
-/// the CDN image transform, so the bytes a device receives differ slightly from these.
+/// download: the JSON bundle plus every cover. Collectible images are fetched on demand, and
+/// the CDN image transform can change the number of cover bytes a device receives.
 struct StaticManifestSizes: Decodable {
     let bundleBytes: Int64
     let imageBytes: Int64

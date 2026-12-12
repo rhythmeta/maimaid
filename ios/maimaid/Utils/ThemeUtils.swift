@@ -13,7 +13,7 @@ enum AppStorageKeys {
     static let syncUpdateRemoteData = "syncUpdateRemoteData"
     static let syncUpdateAliases = "syncUpdateAliases"
     static let syncUpdateCovers = "syncUpdateCovers"
-    static let syncUpdateIcons = "syncUpdateIcons"
+    static let collectibleQuery = "collectibles.query"
     static let syncUpdateDanData = "syncUpdateDanData"
     static let syncUpdateChartStats = "syncUpdateChartStats"
     static let syncUpdateUtageChartStats = "syncUpdateUtageChartStats"

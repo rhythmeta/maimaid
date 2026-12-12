@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 
+/// Retained in the SwiftData schema for existing installations. New metadata lives in CollectibleStore.
 @Model
 final class MaimaiIcon {
     @Attribute(.unique) var id: Int
@@ -20,7 +21,7 @@ final class MaimaiIcon {
     }
 
     static func avatarURL(for id: Int) -> String {
-        StaticAssetURL.presetAvatarURL(for: id)?.absoluteString ?? "https://assets2.lxns.net/maimai/icon/\(id).png"
+        StaticAssetURL.presetAvatarURL(for: id)?.absoluteString ?? ""
     }
 
     static func isPresetAvatarURL(_ avatarURL: String?) -> Bool {

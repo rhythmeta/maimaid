@@ -10,7 +10,6 @@ struct SongDetailView: View {
 
     @State private var selectedSheet: Sheet?
     @State private var selectedType: String = ""
-    @State private var toastMessage: String?
     @State private var statsService = ChartStatsService.shared
 
     init(song: Song, preferredType: String? = nil) {
@@ -40,7 +39,7 @@ struct SongDetailView: View {
 
     var body: some View {
         SongDetailContent(
-            song: song, selectedType: $selectedType, selectedSheet: $selectedSheet, toastMessage: $toastMessage)
+            song: song, selectedType: $selectedType, selectedSheet: $selectedSheet)
     }
 }
 
@@ -65,7 +64,7 @@ struct SongDetailContent: View {
     let song: Song
     @Binding var selectedType: String
     @Binding var selectedSheet: Sheet?
-    @Binding var toastMessage: String?
+    @State private var toast = DetailToast()
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.modelContext) private var modelContext
     @Query(filter: #Predicate<UserProfile> { $0.isActive }) private var activeProfiles: [UserProfile]
@@ -239,19 +238,7 @@ struct SongDetailContent: View {
         .sheet(item: $selectedSheet) { sheet in
             ScoreEntryView(sheet: sheet)
         }
-        .overlay(alignment: .bottom) {
-            if let message = toastMessage {
-                Text(message)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(.black.opacity(0.8), in: Capsule())
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .padding(.bottom, 24)
-                    .zIndex(100)
-            }
-        }
+        .modifier(DetailToastModifier(toast: toast))
         .task(id: song.songIdentifier) {
             await loadInitialState()
         }
@@ -298,28 +285,11 @@ struct SongDetailContent: View {
     }
 
     private func showToast(message: String) {
-        // Haptic feedback
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurred()
-
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-            toastMessage = message
-        }
-
-        // Hide toast after delay
-        Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.5))
-            if toastMessage == message {
-                withAnimation {
-                    toastMessage = nil
-                }
-            }
-        }
+        toast.show(message)
     }
 
     private func copyToClipboard(_ text: String, label: String) {
-        UIPasteboard.general.string = text
-        showToast(message: String(localized: "song.detail.copy.success \(label)"))
+        toast.copy(text, label: label)
     }
 
     private func loadInitialState() async {

@@ -33,11 +33,7 @@
 "profile.edit.changeAvatar" = "Change Avatar";
 "profile.edit.clearAvatar" = "Clear Avatar";
 "profile.edit.titleName" = "Title";
-"profile.edit.presetIcon" = "Preset Avatars";
-"profile.edit.presetIcon.select" = "Select Preset Avatar";
 "profile.edit.cancel" = "Cancel";
-"profile.picker.title" = "Select Avatar";
-"profile.picker.search" = "Search avatar or category";
 
 // MARK: - Scanner
 "scanner.processing" = "Recognizing photo...";
@@ -417,11 +413,9 @@
 "data.sync.stage.idle" = "Idle";
 "data.sync.stage.fetchingRemoteData" = "Fetching data.json...";
 "data.sync.stage.fetchingAliases" = "Fetching aliases...";
-"data.sync.stage.fetchingIcons" = "Fetching icons...";
 "data.sync.stage.fetchingDanData" = "Syncing Dan songs...";
 "data.sync.stage.processingSongs" = "Analyzing data...";
 "data.sync.stage.downloadingImages" = "Downloading covers...";
-"data.sync.stage.downloadingIcons" = "Downloading icons...";
 "data.sync.stage.fetchingChartStats" = "Fetching chart stats...";
 "data.sync.stage.fetchingUtageChartStats" = "Fetching utage note statistics...";
 "data.sync.stage.saving" = "Saving database...";
@@ -437,8 +431,6 @@
 "data.sync.log.fetchedData %lld" = "Fetched %lld songs";
 "data.sync.status.fetchingAliases" = "Fetching aliases from LXNS...";
 "data.sync.status.fetchingDanData" = "Processing Dan data...";
-"data.sync.status.fetchingIcons" = "Fetching icon list...";
-"data.sync.log.fetchedIcons %lld" = "Fetched %lld icons from LXNS";
 "data.sync.log.fetchedDanData %lld" = "Successfully downloaded Dan data, %lld categories";
 "data.sync.log.fetchedProviderIds %lld" = "Fetched %lld IDs from provider";
 "data.sync.log.providerIdError %@" = "Failed to decode provider IDs: %@";
@@ -449,9 +441,6 @@
 "data.sync.status.processingSong %@" = "Processing: %@";
 "data.sync.status.scanningCovers" = "Scanning covers...";
 "data.sync.status.downloadingCovers %lld %lld" = "Downloding covers (%lld/%lld)";
-"data.sync.status.downloadingIcons" = "Downloading icons...";
-"data.sync.status.downloadingIconsProgress %lld %lld" = "Downloading icons (%lld/%lld)";
-"data.sync.log.downloadingIcons %lld" = "Downloading %lld icons...";
 "data.sync.status.saving" = "Saving data...";
 "data.sync.status.completed" = "Update completed!";
 "data.sync.status.failed %@" = "Error: %@";
@@ -920,3 +909,48 @@
 "import.sdga.result.noChanges" = "No changes";
 "import.sdga.egress.refresh" = "Refresh";
 "import.sdga.egress.hint" = "The international server filters by region. Check this before retrying.";
+
+// MARK: - Collectibles
+"home_collectibles" = "Collectible search";
+"home_collectibles_subtitle" = "Find titles, icons, nameplates and more by name or ID";
+"collectible_sort_id" = "ID";
+"collectible_sort_name" = "Name";
+"collectible_title" = "Titles";
+"collectible_icon" = "Icons";
+"collectible_plate" = "Nameplates";
+"collectible_frame" = "Frames";
+"collectible_chara" = "Travel companions";
+"collectible_partner" = "Partners";
+"collectible_search" = "Search by name or ID";
+"collectible_all" = "All";
+"collectible_normal" = "Normal";
+"collectible_bronze" = "Bronze";
+"collectible_silver" = "Silver";
+"collectible_gold" = "Gold";
+"collectible_rainbow" = "Rainbow";
+"collectible_unnamed" = "Unnamed";
+"collectible_count %lld" = "%lld items";
+"collectible_missing" = "Image unavailable";
+"collectible_loading" = "Loading collectibles…";
+"collectible_error" = "Could not update collectibles";
+"collectible_empty" = "No matching items";
+"collectible_blank" = "Blank title";
+"collectible_detail" = "Collectible details";
+"collectible_description" = "Description";
+"collectible_condition" = "How to unlock";
+"collectible_songs" = "Related songs";
+"collectible_song_detail" = "Song details";
+"collectible_unlisted" = "Not in the current catalog";
+"collectible_related" = "Related collectibles";
+"collectible_original" = "Original text";
+"collectible_partners" = "Related partners";
+"collectible_companions" = "Related travel companions";
+"collectible_category" = "Collectible category";
+"collectible_set_title" = "Set as current title";
+"collectible_current_title" = "Current title";
+"collectible_set_title_done" = "Title updated";
+"collectible_set_avatar" = "Set as current avatar";
+"collectible_current_avatar" = "Current avatar";
+"collectible_set_avatar_done" = "Avatar updated";
+"collectible_copy" = "Copy";
+"collectible_rarity" = "Rarity";

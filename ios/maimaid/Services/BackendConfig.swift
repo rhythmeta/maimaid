@@ -34,7 +34,7 @@ enum BackendConfig {
         return URL(string: "https://dash.rhythmeta.org")
     }
 
-    static var staticAssetsBaseURL: URL? {
+    nonisolated static var staticAssetsBaseURL: URL? {
         guard let value = AppInfo.configuredString(for: BundleInfoKeys.staticAssetsURL) else {
             return nil
         }

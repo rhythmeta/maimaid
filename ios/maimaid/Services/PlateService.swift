@@ -9,6 +9,10 @@ enum PlateType: String, CaseIterable, Identifiable {
 
     var id: String { self.rawValue }
 
+    var localizedName: String {
+        String(localized: LocalizedStringResource(stringLiteral: rawValue))
+    }
+
     var shortName: String {
         switch self {
         case .kiwami: return "极"
@@ -57,6 +61,10 @@ struct VersionPlateGroup: Identifiable, Hashable {
     // Re:MASTER is the official chart difficulty name.
     // swiftlint:disable:next inclusive_language
     let includeReMasterByDefault: Bool
+
+    var displayName: String {
+        name == "舞代" ? name : platePrefix
+    }
 
     var preferenceID: String {
         name == "舞代" ? "old-frame" : "\(platePrefix):\(versions.first ?? "")"

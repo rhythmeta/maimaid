@@ -3,17 +3,12 @@ import Foundation
 enum StaticAssetURL {
     nonisolated private static let legacyCoverBaseURL = URL(
         string: "https://dp4p6x0xfi5o9.cloudfront.net/maimai/img/cover/")
-    nonisolated private static let legacyPresetAvatarBaseURL = URL(string: "https://assets2.lxns.net/maimai/icon/")
     nonisolated private static let coverBaseURLKey = "static.assets.coverBaseURL"
     nonisolated private static let coverFallbackBaseURLKey = "static.assets.coverFallbackBaseURL"
-    nonisolated private static let presetAvatarBaseURLKey = "static.assets.presetAvatarBaseURL"
-    nonisolated private static let presetAvatarFallbackBaseURLKey = "static.assets.presetAvatarFallbackBaseURL"
 
     nonisolated static func update(_ configuration: StaticAssetConfiguration?) {
         update(configuration?.coverBaseUrl, for: coverBaseURLKey)
         update(configuration?.coverFallbackBaseUrl, for: coverFallbackBaseURLKey)
-        update(configuration?.presetAvatarBaseUrl, for: presetAvatarBaseURLKey)
-        update(configuration?.presetAvatarFallbackBaseUrl, for: presetAvatarFallbackBaseURLKey)
     }
 
     nonisolated static func coverURL(for imageName: String) -> URL? {
@@ -29,36 +24,24 @@ enum StaticAssetURL {
         )
     }
 
+    nonisolated static func presetAvatarPath(for id: Int) -> String {
+        "icon/\(id).png"
+    }
+
     nonisolated static func presetAvatarURL(for id: Int) -> URL? {
-        presetAvatarURLs(for: id).first
+        CollectibleAssets.url(for: presetAvatarPath(for: id))
     }
 
-    nonisolated static func presetAvatarURLs(for id: Int) -> [URL] {
-        let urls = candidateURLs(
-            name: "\(id).png",
-            primaryKey: presetAvatarBaseURLKey,
-            fallbackKey: presetAvatarFallbackBaseURLKey,
-            legacyBaseURL: legacyPresetAvatarBaseURL
-        )
-        // The optional image-transform endpoint can reject the assets origin
-        // (Cloudflare error 9401). Try the direct asset paths first so a
-        // misconfigured transform never turns a preset avatar into a
-        // placeholder, and keep the transformed URL as a last resort.
-        let direct = urls.filter { !$0.path.contains("/cdn-cgi/") }
-        let transformed = urls.filter { $0.path.contains("/cdn-cgi/") }
-        return direct + transformed
-    }
-
+    /// Normalize previously saved URLs on read, including Cloudflare transforms and backup restores.
     nonisolated static func presetAvatarID(from avatarURL: String?) -> Int? {
-        guard let avatarURL, let url = URL(string: avatarURL), url.scheme == "https" else {
-            return nil
-        }
-        let isLXNS = url.host == "assets2.lxns.net" && url.path.hasPrefix("/maimai/icon/")
-        let isStaticWorker = url.path.contains("/lxns-icons/")
-        guard isLXNS || isStaticWorker else { return nil }
-        let fileName = url.lastPathComponent
-        guard fileName.hasSuffix(".png") else { return nil }
-        return Int(fileName.dropLast(4))
+        guard let avatarURL, let url = URL(string: avatarURL), url.scheme == "https",
+              let host = url.host(), let match = url.path().firstMatch(of: /\/([0-9]+)\.png$/),
+              let id = Int(match.1), id > 0 else { return nil }
+        let directory = url.path().dropLast(match.0.count)
+        let isLXNS = host == "assets2.lxns.net" && directory == "/maimai/icon"
+        let isLegacyWorker = directory.hasSuffix("/lxns-icons")
+        let isCurrentWorker = host == presetAvatarURL(for: id)?.host() && directory.hasSuffix("/collections/icon")
+        return isLXNS || isLegacyWorker || isCurrentWorker ? id : nil
     }
 
     nonisolated private static func candidateURLs(

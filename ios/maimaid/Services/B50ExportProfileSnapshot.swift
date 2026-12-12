@@ -8,7 +8,7 @@ struct B50ExportProfileSnapshot {
     let server: String
     let avatarData: Data?
 
-    init(profile: UserProfile?, config: SyncConfig?) {
+    init(profile: UserProfile?, config: SyncConfig?, images: CollectibleImageStore = .shared) {
         let storedAvatarData: Data?
         let avatarURL: String?
         if let profile {
@@ -23,27 +23,15 @@ struct B50ExportProfileSnapshot {
             avatarURL = config?.avatarUrl
         }
 
-        avatarData = Self.availableAvatarData(storedData: storedAvatarData, avatarURL: avatarURL)
-    }
-
-    private static func availableAvatarData(storedData: Data?, avatarURL: String?) -> Data? {
-        if let storedData, UIImage(data: storedData) != nil {
-            return storedData
+        if let storedAvatarData, UIImage(data: storedAvatarData) != nil {
+            avatarData = storedAvatarData
+        } else if let id = StaticAssetURL.presetAvatarID(from: avatarURL),
+                  let cached = images.cachedAvatarData(id: id) {
+            avatarData = cached
+        } else if let avatarURL, let url = URL(string: avatarURL) {
+            avatarData = ImageDownloader.shared.cachedImage(from: url)?.pngData()
+        } else {
+            avatarData = nil
         }
-
-        let downloader = ImageDownloader.shared
-        if let iconID = StaticAssetURL.presetAvatarID(from: avatarURL) {
-            if let image = downloader.loadImage(iconId: iconID) {
-                return image.pngData()
-            }
-            for url in StaticAssetURL.presetAvatarURLs(for: iconID) {
-                if let image = downloader.cachedImage(from: url) {
-                    return image.pngData()
-                }
-            }
-        }
-
-        guard let avatarURL, let url = URL(string: avatarURL) else { return nil }
-        return downloader.cachedImage(from: url)?.pngData()
     }
 }
