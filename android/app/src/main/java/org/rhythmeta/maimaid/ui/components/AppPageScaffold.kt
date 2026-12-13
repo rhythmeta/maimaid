@@ -100,10 +100,7 @@ fun AppPageScaffold(
     content: @Composable (PaddingValues, NestedScrollConnection) -> Unit,
 ) {
     val progressive = blurEnabled && progressiveBlurEnabled
-    val pageBackdrop = rememberLayerBackdrop {
-        drawRect(pageBackground)
-        drawContent()
-    }
+    val pageBackdrop = rememberLayerBackdrop(backgroundColor = pageBackground)
     val scrollState = topBarScrollBehavior.state
     val pageScroll = remember { PageContentScrollState() }
     val contentUnderTopBar by remember(pageScroll, scrollState) {

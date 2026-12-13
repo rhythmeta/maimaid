@@ -4,12 +4,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.text.format.Formatter
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,52 +15,52 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.delay
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.core.data.CatalogSyncStatus
 import org.rhythmeta.maimaid.ui.InitialCatalogState
 import org.rhythmeta.maimaid.ui.components.CatalogDownloadProgressContent
+import org.rhythmeta.maimaid.ui.components.SquircleExtension
 import org.rhythmeta.maimaid.ui.components.catalogSyncStageText
 import org.rhythmeta.maimaid.ui.components.squircleShape
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlin.time.Duration.Companion.milliseconds
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 @Composable
 fun InitialCatalogGate(
@@ -101,83 +97,66 @@ fun FirstLaunchScreen(
     isSyncRequested: Boolean,
     onStartDownload: () -> Unit,
 ) {
-    BackHandler { }
-    var showHero by remember { mutableStateOf(false) }
-    var showFeatures by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        showHero = true
-        delay(110.milliseconds)
-        showFeatures = true
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MiuixTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+    val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val sheetColor = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val accent = if (dark) Color(0xFF0091FF) else Color(0xFF007AFF)
+    val secondary = if (dark) Color(0xFF9A9AA1) else Color(0xFF636366)
+    WindowBottomSheet(
+        show = true,
+        allowDismiss = false,
+        backgroundColor = sheetColor,
+        dragHandleColor = sheetColor,
+        cornerRadius = 40.dp,
+        insideMargin = DpSize(16.dp, 0.dp),
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, top = 48.dp, end = 16.dp, bottom = 196.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            item {
-                AnimatedVisibility(
-                    visible = showHero,
-                    enter = fadeIn() + slideInVertically(initialOffsetY = { it / 6 }),
-                ) {
-                    OnboardingHero()
-                }
+        Column(Modifier.navigationBarsPadding()) {
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 38.dp, bottom = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                OnboardingHero(accent, secondary)
+                OnboardingFeatureList(accent, secondary, dark)
             }
-            item {
-                AnimatedVisibility(
-                    visible = showFeatures,
-                    enter = fadeIn() + slideInVertically(initialOffsetY = { it / 8 }),
-                ) {
-                    OnboardingFeatureList()
-                }
-            }
+            OnboardingBottomAction(
+                syncStatus = syncStatus,
+                totalDownloadBytes = totalDownloadBytes,
+                isSyncRequested = isSyncRequested,
+                onStartDownload = onStartDownload,
+            )
         }
-
-        OnboardingBottomAction(
-            syncStatus = syncStatus,
-            totalDownloadBytes = totalDownloadBytes,
-            isSyncRequested = isSyncRequested,
-            onStartDownload = onStartDownload,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
     }
 }
 
 @Composable
-private fun OnboardingHero() {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+private fun OnboardingHero(accent: Color, secondary: Color) {
+    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = stringResource(R.string.onboarding_title_prefix),
-                    style = MiuixTheme.textStyles.headline1,
+                    style = MiuixTheme.textStyles.title1.copy(lineHeight = 36.sp),
                     fontWeight = FontWeight.Black,
                 )
                 Text(
                     text = stringResource(R.string.app_name),
-                    style = MiuixTheme.textStyles.headline1,
+                    style = MiuixTheme.textStyles.title1.copy(lineHeight = 36.sp),
                     fontWeight = FontWeight.Black,
-                    color = MiuixTheme.colorScheme.primary,
+                    color = accent,
                 )
             }
             Spacer(Modifier.width(12.dp))
-            val iconShape = squircleShape(22.dp)
+            val iconShape = squircleShape(21.dp)
             Box(
                 modifier = Modifier
-                    .size(88.dp)
+                    .size(82.dp)
                     .clip(iconShape)
                     .background(Color(0xFFF5F7F8))
                     .border(1.dp, MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f), iconShape),
@@ -185,39 +164,48 @@ private fun OnboardingHero() {
                 Image(
                     painter = painterResource(R.drawable.ic_launcher_foreground_art),
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
+                    // The adaptive launcher artwork includes a wide transparent safe zone.
+                    modifier = Modifier.fillMaxSize().scale(1.45f),
                 )
             }
         }
         Text(
             text = stringResource(R.string.onboarding_subtitle),
-            style = MiuixTheme.textStyles.title3,
-            color = MiuixTheme.colorScheme.onBackgroundVariant,
+            style = MiuixTheme.textStyles.body1.copy(fontSize = 16.sp, lineHeight = 21.sp),
+            color = secondary,
+            fontWeight = FontWeight.Medium,
         )
     }
 }
 
 @Composable
-private fun OnboardingFeatureList() {
+private fun OnboardingFeatureList(accent: Color, secondary: Color, dark: Boolean) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 20.dp,
+        colors = CardDefaults.defaultColors(color = if (dark) Color(0xFF2C2C2E) else Color.White),
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Column {
             OnboardingFeatureRow(
+                accent = accent,
+                secondary = secondary,
                 icon = Icons.Rounded.Bolt,
                 title = stringResource(R.string.onboarding_feature_fast_scan),
                 detail = stringResource(R.string.onboarding_feature_fast_scan_detail),
             )
             OnboardingDivider()
             OnboardingFeatureRow(
+                accent = accent,
+                secondary = secondary,
                 icon = Icons.Rounded.Lock,
                 title = stringResource(R.string.onboarding_feature_local_offline),
                 detail = stringResource(R.string.onboarding_feature_local_offline_detail),
             )
             OnboardingDivider()
             OnboardingFeatureRow(
+                accent = accent,
+                secondary = secondary,
                 icon = Icons.Rounded.People,
                 title = stringResource(R.string.onboarding_feature_multi_user),
                 detail = stringResource(R.string.onboarding_feature_multi_user_detail),
@@ -228,6 +216,8 @@ private fun OnboardingFeatureList() {
 
 @Composable
 private fun OnboardingFeatureRow(
+    accent: Color,
+    secondary: Color,
     icon: ImageVector,
     title: String,
     detail: String,
@@ -235,21 +225,21 @@ private fun OnboardingFeatureRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 14.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
-                .clip(squircleShape(9.dp))
-                .background(MiuixTheme.colorScheme.primary),
+                .padding(top = 2.dp)
+                .size(26.dp)
+                .squircleSurface(accent, 8.dp, SquircleExtension),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(18.dp),
+                tint = Color.White,
+                modifier = Modifier.size(23.dp),
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -259,13 +249,14 @@ private fun OnboardingFeatureRow(
         ) {
             Text(
                 text = title,
-                style = MiuixTheme.textStyles.title4,
+                style = MiuixTheme.textStyles.headline1.copy(lineHeight = 21.sp),
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 text = detail,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = MiuixTheme.textStyles.body2.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                fontWeight = FontWeight.Medium,
+                color = secondary,
             )
         }
     }
@@ -276,8 +267,8 @@ private fun OnboardingDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 42.dp)
-            .height(1.dp)
+            .padding(start = 44.dp)
+            .height(0.5.dp)
             .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
     )
 }
@@ -288,7 +279,6 @@ private fun OnboardingBottomAction(
     totalDownloadBytes: Long?,
     isSyncRequested: Boolean,
     onStartDownload: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val isWorking = isSyncRequested ||
         syncStatus == CatalogSyncStatus.Checking ||
@@ -312,10 +302,7 @@ private fun OnboardingBottomAction(
         }
     }
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MiuixTheme.colorScheme.background)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (syncStatus is CatalogSyncStatus.Downloading) {

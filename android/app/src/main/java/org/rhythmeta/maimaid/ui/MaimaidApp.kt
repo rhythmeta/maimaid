@@ -230,14 +230,16 @@ fun MaimaidApp(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val initialCatalogState by viewModel.initialCatalogState.collectAsStateWithLifecycle()
-    if (initialCatalogState != InitialCatalogState.Ready) {
+    val catalogReady = initialCatalogState == InitialCatalogState.Ready
+    if (!catalogReady) {
         InitialCatalogGate(
             state = initialCatalogState,
             syncStatus = uiState.catalogSyncStatus,
             totalDownloadBytes = uiState.catalogDownloadTotalBytes,
             onStartDownload = viewModel::startInitialCatalogSync,
         )
-        return
+        // The modal sheet lives in its own window, with the real Home screen underneath.
+        if (initialCatalogState == InitialCatalogState.Determining) return
     }
     val themeSettings by viewModel.themeSettings.collectAsStateWithLifecycle()
     val enableBlur = LocalEnableBlur.current
@@ -324,7 +326,8 @@ fun MaimaidApp(
     var selectedCollectionId by rememberSaveable { mutableStateOf<String?>(null) }
     var collectionsRenameRequested by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(initialDetail, resetToHome) {
+    LaunchedEffect(catalogReady, initialDetail, resetToHome) {
+        if (!catalogReady) return@LaunchedEffect
         when {
             resetToHome -> {
                 navBackStack.clear()
@@ -341,7 +344,8 @@ fun MaimaidApp(
     }
     // A cabinet QR link ("open with" from WeChat) only prefills the import field. The hand-off is
     // consumed once the page owns the code, and the import itself always waits for the user.
-    LaunchedEffect(initialSgwcmaidCode) {
+    LaunchedEffect(catalogReady, initialSgwcmaidCode) {
+        if (!catalogReady) return@LaunchedEffect
         val requested = initialSgwcmaidCode ?: return@LaunchedEffect
         pendingSgwcmaidCode = requested.ifBlank { null }
         navBackStack.clear()
@@ -1559,6 +1563,8 @@ fun MaimaidApp(
         }
     }
     }
+        if (!catalogReady) return
+
         org.rhythmeta.maimaid.ui.update.AppUpdateHost(
             viewModel = appUpdateViewModel,
             blocked = detail != null || destination == RootDestination.Scanner || showHomeProfileEditor ||
