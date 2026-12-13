@@ -4,7 +4,6 @@ import SwiftData
 struct MainTabView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(CollectionImportCoordinator.self) private var collectionImportCoordinator
-    @State private var didScheduleSongsPreload = false
     @State private var songNavigation = SongNavigation()
     @Namespace private var songTransitionNamespace
 
@@ -88,9 +87,6 @@ struct MainTabView: View {
 
             // Reconnect orphaned scores due to Model relationship changes
             fixOrphanedScores()
-
-            scheduleSongsPreloadIfNeeded()
-
         }
         .task(id: BackendSessionManager.shared.currentUser?.id) {
             await refreshCommunityAliasSessionState()
@@ -269,13 +265,5 @@ struct MainTabView: View {
             print("MainTabView: Re-attached \(fixedCount) orphaned scores to their sheets.")
         }
         UserDefaults.app.didFixOrphanedScoresMigration = true
-    }
-
-    private func scheduleSongsPreloadIfNeeded() {
-        guard !didScheduleSongsPreload else { return }
-        didScheduleSongsPreload = true
-        // HomeView and SongsView now use @Query descriptors with Song.sheets prefetching.
-        // A detached background context does not warm the main-context cache, so we skip that work here.
-        print("MainTabView: Song preload handled by view query prefetch descriptors.")
     }
 }

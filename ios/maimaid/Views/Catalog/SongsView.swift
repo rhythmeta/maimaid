@@ -51,6 +51,8 @@ struct SongsView: View {
     @State private var displayedSongs: [Song] = []
     @State private var isSorting: Bool = false
     @State private var searchTask: Task<Void, Never>?
+    @State private var searchCache = CatalogSearchCache()
+    @State private var songsByIdentifier: [String: Song] = [:]
     @State private var snapshotCache: [SongFilterSnapshot] = []
 
     // Performance: Cache score map to avoid repeated lookups
@@ -61,57 +63,6 @@ struct SongsView: View {
 
     private var activeServer: GameServer {
         activeProfiles.first.flatMap { GameServer(rawValue: $0.server) } ?? .jp
-    }
-
-    private struct SongFilterSnapshot: Sendable {
-        struct SheetSnapshot: Sendable {
-            let type: String
-            let difficulty: String
-            let noteDesigner: String?
-            let ratingLevel: Double?
-            let isPlayable: Bool
-            let isPlayableOnActiveServer: Bool
-        }
-
-        let songIdentifier: String
-        let songId: Int
-        let category: String
-        let title: String
-        let artist: String
-        let version: String?
-        let releaseDate: String?
-        let sortOrder: Int
-        let isFavorite: Bool
-        let searchKeywords: String?
-        let aliases: [String]
-        let providerSongIds: Set<Int>
-        let sheets: [SheetSnapshot]
-        let maxDifficulty: Double
-    }
-
-    private struct SongSnapshotExtraction: Sendable {
-        struct SheetExtraction: Sendable {
-            let type: String
-            let difficulty: String
-            let noteDesigner: String?
-            let ratingLevel: Double?
-            let isPlayable: Bool
-            let isPlayableOnActiveServer: Bool
-        }
-
-        let songIdentifier: String
-        let songId: Int
-        let category: String
-        let title: String
-        let artist: String
-        let version: String?
-        let releaseDate: String?
-        let sortOrder: Int
-        let isFavorite: Bool
-        let searchKeywords: String?
-        let aliases: [String]
-        let providerSongIds: Set<Int>
-        let sheets: [SheetExtraction]
     }
 
     private func refreshScoreCache() {
@@ -178,200 +129,31 @@ struct SongsView: View {
         )
     }
 
-    nonisolated private static func makeSongSnapshot(from extraction: SongSnapshotExtraction) -> SongFilterSnapshot {
-        let sheetSnapshots = extraction.sheets.map { sheet in
-            SongFilterSnapshot.SheetSnapshot(
-                type: sheet.type.lowercased(),
-                difficulty: sheet.difficulty.lowercased(),
-                noteDesigner: sheet.noteDesigner,
-                ratingLevel: sheet.ratingLevel,
-                isPlayable: sheet.isPlayable,
-                isPlayableOnActiveServer: sheet.isPlayableOnActiveServer
-            )
-        }
-
-        let maxDifficulty = sheetSnapshots.filter(\.isPlayable).compactMap(\.ratingLevel).max() ?? 0.0
-
-        return SongFilterSnapshot(
-            songIdentifier: extraction.songIdentifier,
-            songId: extraction.songId,
-            category: extraction.category,
-            title: extraction.title,
-            artist: extraction.artist,
-            version: extraction.version,
-            releaseDate: extraction.releaseDate,
-            sortOrder: extraction.sortOrder,
-            isFavorite: extraction.isFavorite,
-            searchKeywords: extraction.searchKeywords,
-            aliases: extraction.aliases,
-            providerSongIds: extraction.providerSongIds,
-            sheets: sheetSnapshots,
-            maxDifficulty: maxDifficulty
-        )
-    }
-
-    // Combined filters intentionally remain in one pure function so background sorting is deterministic.
-    // swiftlint:disable:next cyclomatic_complexity function_body_length
-    nonisolated private static func filterAndSortSongIdentifiers(
-        from snapshots: [SongFilterSnapshot],
-        settings: FilterSettings,
-        searchText: String,
-        sortOption: SortOption,
-        sortAscending: Bool
-    ) -> [String] {
-        let normalizedSearch = SearchTextNormalizer.normalized(searchText)
-        let compactSearch = SearchTextNormalizer.compact(searchText)
-        let searchedSongId = Int(searchText.trimmingCharacters(in: .whitespacesAndNewlines))
-        let hasSearch = !searchText.isEmpty
-        let hasCategories = !settings.selectedCategories.isEmpty
-        let hasVersions = !settings.selectedVersions.isEmpty
-        let hasTypes = !settings.selectedTypes.isEmpty
-        let hasDifficulties = !settings.selectedDifficulties.isEmpty
-
-        let filtered = snapshots.filter { song in
-            if hasSearch {
-                let titleMatch = SearchTextNormalizer.matches(
-                    song.title,
-                    normalizedQuery: normalizedSearch,
-                    compactQuery: compactSearch,
-                )
-                let artistMatch = SearchTextNormalizer.matches(
-                    song.artist,
-                    normalizedQuery: normalizedSearch,
-                    compactQuery: compactSearch,
-                )
-                let keywordMatch = song.searchKeywords.map {
-                    SearchTextNormalizer.matches(
-                        $0,
-                        normalizedQuery: normalizedSearch,
-                        compactQuery: compactSearch,
-                    )
-                } ?? false
-                let aliasMatch = song.aliases.contains {
-                    SearchTextNormalizer.matches(
-                        $0,
-                        normalizedQuery: normalizedSearch,
-                        compactQuery: compactSearch,
-                    )
-                }
-                let designerMatch = song.sheets.contains {
-                    guard let noteDesigner = $0.noteDesigner else { return false }
-                    return SearchTextNormalizer.matches(
-                        noteDesigner,
-                        normalizedQuery: normalizedSearch,
-                        compactQuery: compactSearch,
-                    )
-                }
-                let idMatch = searchedSongId.map { songId in
-                    songId > 0 && (song.songId == songId || song.providerSongIds.contains(songId))
-                } ?? false
-
-                if !titleMatch && !artistMatch && !keywordMatch && !aliasMatch && !designerMatch && !idMatch {
-                    return false
-                }
-            }
-
-            if settings.showFavoritesOnly && !song.isFavorite {
-                return false
-            }
-
-            if hasCategories && !settings.selectedCategories.contains(song.category) {
-                return false
-            }
-
-            if hasVersions {
-                guard let version = song.version, settings.selectedVersions.contains(version) else {
-                    return false
-                }
-            }
-
-            if hasTypes || hasDifficulties || settings.hideDeletedSongs || settings.showOnlyPlayableSongs {
-                var hasMatchingType = !hasTypes
-                var hasMatchingDifficulty = !hasDifficulties
-                var isPlayable = !settings.hideDeletedSongs
-                var hasPlayableOnActiveServer = !settings.showOnlyPlayableSongs
-
-                for sheet in song.sheets {
-                    if hasTypes && settings.selectedTypes.contains(sheet.type) {
-                        hasMatchingType = true
-                    }
-
-                    if hasDifficulties && settings.selectedDifficulties.contains(sheet.difficulty) {
-                        let level = sheet.ratingLevel ?? 0.0
-                        if level >= settings.minLevel && level <= settings.maxLevel {
-                            hasMatchingDifficulty = true
-                        }
-                    }
-
-                    if settings.hideDeletedSongs && sheet.isPlayable {
-                        isPlayable = true
-                    }
-
-                    if settings.showOnlyPlayableSongs && sheet.isPlayableOnActiveServer {
-                        hasPlayableOnActiveServer = true
-                    }
-                }
-
-                if !hasMatchingType || !hasMatchingDifficulty || !isPlayable || !hasPlayableOnActiveServer {
-                    return false
-                }
-            }
-
-            return true
-        }
-
-        return filtered.sorted { firstSong, secondSong in
-            switch sortOption {
-            case .defaultOrder:
-                return sortAscending
-                    ? (firstSong.sortOrder < secondSong.sortOrder)
-                    : (firstSong.sortOrder > secondSong.sortOrder)
-            case .versionAndDate:
-                let orderA = ThemeUtils.versionSortOrder(firstSong.version ?? "")
-                let orderB = ThemeUtils.versionSortOrder(secondSong.version ?? "")
-
-                if orderA != orderB {
-                    return sortAscending ? (orderA < orderB) : (orderA > orderB)
-                }
-
-                let releaseA = firstSong.releaseDate ?? "0000-00-00"
-                let releaseB = secondSong.releaseDate ?? "0000-00-00"
-                if releaseA != releaseB {
-                    return sortAscending ? (releaseA < releaseB) : (releaseA > releaseB)
-                }
-                return firstSong.sortOrder < secondSong.sortOrder
-            case .difficulty:
-                if firstSong.maxDifficulty == secondSong.maxDifficulty {
-                    return firstSong.sortOrder < secondSong.sortOrder
-                }
-                return sortAscending
-                    ? (firstSong.maxDifficulty < secondSong.maxDifficulty)
-                    : (firstSong.maxDifficulty > secondSong.maxDifficulty)
-            }
-        }
-        .map(\.songIdentifier)
-    }
-
     private func updateDisplayedSongs(debounce: Duration? = nil, refreshSnapshots: Bool = false) {
         searchTask?.cancel()
+        if refreshSnapshots {
+            snapshotCache = []
+            searchCache = CatalogSearchCache()
+            songsByIdentifier = [:]
+        }
         isSorting = true
 
         searchTask = Task { @MainActor in
-            defer { isSorting = false }
+            defer { if !Task.isCancelled { isSorting = false } }
             if let debounce {
                 try? await Task.sleep(for: debounce)
             }
             guard !Task.isCancelled else { return }
 
-            let currentSongs = songs
-            let songsByIdentifier = Dictionary(uniqueKeysWithValues: currentSongs.map { ($0.songIdentifier, $0) })
             let snapshots: [SongFilterSnapshot]
-            if refreshSnapshots || snapshotCache.isEmpty {
+            if snapshotCache.isEmpty {
+                let currentSongs = songs
                 let extractions = currentSongs.map(extractSongSnapshot)
                 snapshots = await Task.detached(priority: .userInitiated) {
                     extractions.map(Self.makeSongSnapshot(from:))
                 }.value
                 guard !Task.isCancelled else { return }
+                songsByIdentifier = Dictionary(uniqueKeysWithValues: currentSongs.map { ($0.songIdentifier, $0) })
                 snapshotCache = snapshots
             } else {
                 snapshots = snapshotCache
@@ -382,17 +164,21 @@ struct SongsView: View {
             let currentSort = sortOption
             let currentAscending = sortAscending
 
-            let identifiers = await Task.detached(priority: .userInitiated) {
-                Self.filterAndSortSongIdentifiers(
+            let previousCache = searchCache
+            let (identifiers, updatedCache) = await Task.detached(priority: .userInitiated) {
+                var cache = previousCache
+                let results = Self.filterAndSortSongIdentifiers(
                     from: snapshots,
+                    cache: &cache,
                     settings: currentFilter,
                     searchText: currentSearch,
-                    sortOption: currentSort,
-                    sortAscending: currentAscending
+                    sort: (currentSort, currentAscending)
                 )
+                return (results, cache)
             }.value
 
             guard !Task.isCancelled else { return }
+            searchCache = updatedCache
             displayedSongs = identifiers.compactMap { songsByIdentifier[$0] }
         }
     }
@@ -488,6 +274,7 @@ struct SongsView: View {
         }
         // Use single onChange for profile changes
         .onChange(of: activeProfiles.first?.id) { _, _ in
+            scoreCache = [:]
             refreshScoreCache()
         }
         .onChange(of: activeProfiles.first?.server) { _, _ in
@@ -501,8 +288,10 @@ struct SongsView: View {
             refreshScoreCache()
         }
         .onChange(of: songs) { _, _ in updateDisplayedSongs(refreshSnapshots: true) }
-        // Alias mutations do not change the identity of `songs`, so the cached snapshots must be rebuilt
-        // explicitly; otherwise newly synced community aliases are not searchable until the view reloads.
+        // Catalog and alias updates can change fields without changing song identities.
+        .onReceive(NotificationCenter.default.publisher(for: .maimaiCatalogDidChange)) { _ in
+            updateDisplayedSongs(refreshSnapshots: true)
+        }
         .onReceive(NotificationCenter.default.publisher(for: .maimaiSongAliasesDidChange)) { _ in
             updateDisplayedSongs(refreshSnapshots: true)
         }
@@ -517,6 +306,9 @@ struct SongsView: View {
         .onDisappear {
             searchTask?.cancel()
             scoreCacheTask?.cancel()
+            isSorting = false
+            songsByIdentifier = [:]
+            searchCache = CatalogSearchCache()
             snapshotCache = []
         }
     }
@@ -584,75 +376,6 @@ extension View {
             transform(self)
         } else {
             self
-        }
-    }
-}
-
-// MARK: - Grid Cell
-
-struct SongGridCell: View {
-    let song: Song
-    var scoreCache: [String: Score] = [:]
-    var columnCount: Int = 4
-    var cellSize: CGFloat = 60
-    var cornerRadius: CGFloat = 6
-    var showDots: Bool = true
-    var actualSheet: Sheet?
-    var showActualDifficultyBorder: Bool = false
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.colorScheme) private var colorScheme
-
-    /// Height of the progress dots; the 宴 label is capped to it so utage badges match regular ones.
-    private static let progressDotHeight: CGFloat = 8
-
-    private static let utageLabelFontSize: CGFloat = 9
-
-    var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            SongJacketView(
-                imageName: song.imageName,
-                size: cellSize,
-                cornerRadius: cornerRadius,
-                useThumbnail: true
-            )
-            .overlay {
-                if showActualDifficultyBorder, let actualSheet {
-                    RoundedRectangle(cornerRadius: cornerRadius)
-                        .stroke(
-                            ThemeUtils.colorForDifficulty(actualSheet.difficulty, actualSheet.type, colorScheme),
-                            lineWidth: 2
-                        )
-                }
-            }
-
-            if showDots {
-                let isUtage = song.songId > 100000
-                let prioritizedSheets = song.progressDotSheets
-
-                HStack(spacing: 2) {
-                    if isUtage {
-                        Text("宴")
-                            .font(.system(size: Self.utageLabelFontSize, weight: .black))
-                            .foregroundStyle(ThemeUtils.utageColor())
-                            .frame(height: Self.progressDotHeight)
-                            .padding(.horizontal, 2)
-                    }
-
-                    ForEach(prioritizedSheets) { sheet in
-                        if scoreCache.isEmpty {
-                            SongRowView.ScoreProgressDot(sheet: sheet, context: modelContext)
-                        } else {
-                            ScoreProgressDotOptimized(sheet: sheet, scoreCache: scoreCache)
-                        }
-                    }
-                }
-                .padding(.horizontal, columnCount <= 3 ? 6 : 4)
-                .padding(.vertical, columnCount <= 3 ? 3 : 2)
-                .background(.ultraThickMaterial)
-                .environment(\.colorScheme, .light)
-                .clipShape(Capsule())
-                .padding(columnCount <= 3 ? 6 : 4)
-            }
         }
     }
 }

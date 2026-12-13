@@ -644,7 +644,9 @@ class MaimaiDataFetcher {
                 || options.updateUtageChartStats {
                 updateStage(.processingSongs, base: 0.55, message: String(localized: "data.sync.status.processing"))
 
-                let existingSongsFromDB = try modelContext.fetch(FetchDescriptor<Song>())
+                var descriptor = FetchDescriptor<Song>()
+                descriptor.relationshipKeyPathsForPrefetching = [\Song.sheets]
+                let existingSongsFromDB = try modelContext.fetch(descriptor)
                 var existingSongMap: [String: Song] = [:]
                 for existingSong in existingSongsFromDB {
                     existingSongMap[existingSong.songIdentifier] = existingSong
@@ -712,9 +714,8 @@ class MaimaiDataFetcher {
                     let normalizedSongTitle = Self.normalizeSongLookupTitle(song.title)
                     let trimmedSearch = song.title.trimmingCharacters(in: .whitespacesAndNewlines)
                     let searchTitle = trimmedSearch.isEmpty ? song.title : trimmedSearch
-                    let normalizedSearchTitle = Self.normalizeSongLookupTitle(searchTitle)
                     let titleProviderIds = nameToProviderIds[searchTitle]
-                        ?? nameToProviderIdsByNormalized[normalizedSearchTitle]
+                        ?? nameToProviderIdsByNormalized[normalizedSongTitle]
                         ?? []
                     let sheetProviderIds = remoteSong.sheets.compactMap {
                         ProviderSongIDResolver.resolve(internalID: $0.internalId, chartType: $0.type)
@@ -861,7 +862,6 @@ class MaimaiDataFetcher {
                                 for: sheet,
                                 songTitle: song.title,
                                 songIdentifier: song.songIdentifier,
-                                sheetLevel: sheet.level,
                                 statsById: utageStatsById,
                                 statsByKey: utageStatsByKey
                             )
@@ -1101,7 +1101,6 @@ class MaimaiDataFetcher {
         for sheet: Sheet,
         songTitle: String,
         songIdentifier: String,
-        sheetLevel: String,
         statsById: [Int: UtageChartStatsItem],
         statsByKey: [String: [UtageChartStatsItem]]
     ) -> UtageChartStatsItem? {
@@ -1128,7 +1127,7 @@ class MaimaiDataFetcher {
 
         for key in Set(candidateKeys) {
             guard let candidates = statsByKey[key], !candidates.isEmpty else { continue }
-            return selectUtageStatsCandidate(candidates, songIdentifier: songIdentifier, sheetLevel: sheetLevel)
+            return selectUtageStatsCandidate(candidates, songIdentifier: songIdentifier, sheetLevel: sheet.level)
         }
 
         return nil
@@ -1240,7 +1239,7 @@ class MaimaiDataFetcher {
         return stripped.replacingOccurrences(of: #"[[:space:]\[\]【】\(\)（）]+"#, with: "", options: .regularExpression)
     }
 
-    private static func normalizeSongLookupTitle(_ raw: String) -> String {
+    static func normalizeSongLookupTitle(_ raw: String) -> String {
         let normalized = raw
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .folding(
@@ -1248,11 +1247,12 @@ class MaimaiDataFetcher {
                 locale: Locale(identifier: "en_US_POSIX")
             )
             .lowercased()
-            .replacingOccurrences(of: #"\s+"#, with: "", options: .regularExpression)
+            .filter { !$0.isWhitespace }
         return normalized.isEmpty && !raw.isEmpty ? " " : normalized
     }
 
-    private static func mergingAliases(_ aliases: [String], into existing: [String]) -> [String] {
+    static func mergingAliases(_ aliases: [String], into existing: [String]) -> [String] {
+        guard !aliases.isEmpty else { return existing }
         var merged = existing
         var seen = Set(existing.map {
             $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()

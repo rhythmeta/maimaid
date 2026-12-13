@@ -4,15 +4,9 @@ import SwiftData
 // The dashboard coordinates all home sections and their shared navigation state.
 // swiftlint:disable:next type_body_length
 struct HomeView: View {
-    private static var prefetchedSongsDescriptor: FetchDescriptor<Song> {
-        var descriptor = FetchDescriptor<Song>()
-        descriptor.relationshipKeyPathsForPrefetching = [\Song.sheets]
-        return descriptor
-    }
-
     @Environment(\.modelContext) private var modelContext
     @Query private var configs: [SyncConfig]
-    @Query(Self.prefetchedSongsDescriptor) private var songs: [Song]
+    @Query private var songs: [Song]
     @Query(sort: \UserProfile.createdAt) private var profiles: [UserProfile]
     @Query private var allScores: [Score]
     @AppStorage(UserDefaultsKeys.didPerformInitialSync) private var didPerformInitialSync = false
@@ -205,17 +199,30 @@ struct HomeView: View {
         guard !Task.isCancelled, !isSwitchingProfile else { return }
 
         // Re-check after sleep in case state changed while this task was suspended.
-        let currentFingerprint = b50Fingerprint(scoreFingerprint: cachedScoreFingerprint)
-        guard currentFingerprint == fingerprint else { return }
+        guard b50Fingerprint(scoreFingerprint: cachedScoreFingerprint) == fingerprint else { return }
 
         let profileId = activeProfile?.id
         let server = activeProfile.flatMap { GameServer(rawValue: $0.server) }
         let scoreMap = await RatingUtils.fetchScoreMap(context: modelContext)
-        let input = await songs.toCalculationInput(userProfileId: profileId, server: server, preloadedScores: scoreMap)
+        guard !Task.isCancelled, b50Fingerprint(scoreFingerprint: cachedScoreFingerprint) == fingerprint else { return }
+        guard !scoreMap.isEmpty else {
+            standardB50Rating = nil
+            lastB50Fingerprint = fingerprint
+            hasComputedB50 = true
+            return
+        }
+
+        // Defer chart prefetching until there are scores to rate.
+        var descriptor = FetchDescriptor<Song>()
+        descriptor.relationshipKeyPathsForPrefetching = [\Song.sheets]
+        let catalog = (try? modelContext.fetch(descriptor)) ?? songs
+        let input = await catalog.toCalculationInput(
+            userProfileId: profileId, server: server, preloadedScores: scoreMap
+        )
 
         guard !Task.isCancelled else { return }
 
-        let serverVersion = activeServerLatestVersion
+        let serverVersion = server.flatMap { ServerVersionService.shared.latestVersion(for: $0, songs: catalog) }
 
         let total = await Task.detached(priority: .userInitiated) {
             await RatingUtils.calculateB50(
@@ -231,11 +238,6 @@ struct HomeView: View {
         standardB50Rating = profileId.map { HomeProfileRating(profileID: $0, total: total) }
         lastB50Fingerprint = fingerprint
         hasComputedB50 = true
-    }
-
-    private var activeServerLatestVersion: String? {
-        guard let profile = activeProfile, let server = GameServer(rawValue: profile.server) else { return nil }
-        return ServerVersionService.shared.latestVersion(for: server, songs: songs)
     }
 
     // MARK: - Subviews

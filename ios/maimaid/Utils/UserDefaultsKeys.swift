@@ -1,0 +1,17 @@
+enum UserDefaultsKeys {
+    static let maimaiVersionsData = "MaimaiVersionsData"
+    static let maimaiVersionSequence = "MaimaiVersionSequence"
+    static let maimaiCategorySequence = "MaimaiCategorySequence"
+    static let maimaiChartStatsData = "MaimaiChartStatsData"
+    static let didPerformInitialSync = "didPerformInitialSync"
+    static let hideDeletedSongs = "filter.hideDeletedSongs"
+    static let showOnlyPlayableSongs = "filter.showOnlyPlayableSongs"
+    static let didFixOrphanedScoresMigration = "migration.fixOrphanedScoresRelationships"
+    static let didForceRegionSyncMigration = "migration.forceRegionBackfillSync"
+    static let didImportVersionConstants = "migration.importVersionConstants"
+    static let didShowOnboarding = "onboarding.didShowOnboarding"
+    static let communityAliasApprovedSyncAt = "communityAlias.approvedSyncAt"
+    static let communityAliasLastPollAt = "communityAlias.lastPollAt"
+    static let staticBundleMd5 = "static.bundle.md5"
+    static let staticBundleSchemaVersion = "static.bundle.schemaVersion"
+}

@@ -20,27 +20,33 @@ final class ThumbnailCache {
         cache.totalCostLimit = 100 * 1024 * 1024 // ~100MB
     }
 
-    /// Returns a cached or freshly-downsampled thumbnail for the given image name.
-    /// Returns nil if the image hasn't been downloaded yet.
+    func cachedThumbnail(for imageName: String) -> UIImage? {
+        cache.object(forKey: imageName as NSString)
+    }
+
     func thumbnail(for imageName: String) -> UIImage? {
-        let key = imageName as NSString
+        if let cached = cachedThumbnail(for: imageName) { return cached }
+        guard let image = Self.readThumbnail(imageName, maxPixelSize: maxPixelSize) else { return nil }
+        cache.setObject(image, forKey: imageName as NSString, cost: estimatedCost(image))
+        return image
+    }
 
-        if let cached = cache.object(forKey: key) {
-            return cached
-        }
+    func prepareThumbnail(for imageName: String) async {
+        guard cachedThumbnail(for: imageName) == nil,
+              let image = await Self.decodeThumbnail(imageName, maxPixelSize: maxPixelSize),
+              !Task.isCancelled else { return }
+        cache.setObject(image, forKey: imageName as NSString, cost: estimatedCost(image))
+    }
 
-        guard let fileURL = localFileURL(for: imageName) else {
-            return nil
-        }
+    @concurrent
+    private static func decodeThumbnail(_ name: String, maxPixelSize: Int) async -> UIImage? {
+        guard !Task.isCancelled else { return nil }
+        return readThumbnail(name, maxPixelSize: maxPixelSize)
+    }
 
-        guard let thumbnail = downsample(fileURL: fileURL, maxPixelSize: maxPixelSize) else {
-            guard let fallback = UIImage(contentsOfFile: fileURL.path) else { return nil }
-            cache.setObject(fallback, forKey: key, cost: estimatedCost(fallback))
-            return fallback
-        }
-
-        cache.setObject(thumbnail, forKey: key, cost: estimatedCost(thumbnail))
-        return thumbnail
+    nonisolated private static func readThumbnail(_ name: String, maxPixelSize: Int) -> UIImage? {
+        guard let url = localFileURL(for: name) else { return nil }
+        return downsample(fileURL: url, maxPixelSize: maxPixelSize) ?? UIImage(contentsOfFile: url.path)
     }
 
     /// Evict all cached thumbnails (e.g. on memory warning).
@@ -50,7 +56,7 @@ final class ThumbnailCache {
 
     // MARK: - Private
 
-    private func localFileURL(for imageName: String) -> URL? {
+    nonisolated private static func localFileURL(for imageName: String) -> URL? {
         let clean = imageName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return nil }
 
@@ -67,7 +73,7 @@ final class ThumbnailCache {
 
     /// Use ImageIO to decode the image directly at the target size.
     /// Much faster and uses much less memory than decoding the full image then scaling.
-    private func downsample(fileURL: URL, maxPixelSize: Int) -> UIImage? {
+    nonisolated private static func downsample(fileURL: URL, maxPixelSize: Int) -> UIImage? {
         let sourceOptions: [CFString: Any] = [
             kCGImageSourceShouldCache: false
         ]
@@ -104,12 +110,15 @@ struct SongJacketView: View {
     var cornerRadius: CGFloat = 12
     /// When true, uses the downsampled thumbnail cache for better grid scrolling performance.
     var useThumbnail: Bool = true
+    @State private var visibleThumbnail: (name: String, image: UIImage?)?
 
     var body: some View {
         Group {
             if let uiImage = loadImage() {
                 Image(uiImage: uiImage)
                     .resizable().scaledToFill()
+            } else if useThumbnail && visibleThumbnail?.name != imageName {
+                Color.primary.opacity(0.05)
             } else if let url = StaticAssetURL.coverURL(for: imageName) {
                 RemoteImage(url: url) {
                     ZStack {
@@ -130,6 +139,13 @@ struct SongJacketView: View {
                 }
             }
         }
+        .task(id: useThumbnail ? imageName : nil) {
+            guard useThumbnail else { return }
+            await ThumbnailCache.shared.prepareThumbnail(for: imageName)
+            guard !Task.isCancelled else { return }
+            visibleThumbnail = (imageName, ThumbnailCache.shared.cachedThumbnail(for: imageName))
+        }
+        .onDisappear { visibleThumbnail = nil }
         .frame(width: size, height: size)
         .clipShape(.rect(cornerRadius: cornerRadius))
         .overlay(
@@ -140,8 +156,8 @@ struct SongJacketView: View {
 
     private func loadImage() -> UIImage? {
         if useThumbnail {
-            // Fast path: use downsampled cached thumbnail
-            return ThumbnailCache.shared.thumbnail(for: imageName)
+            if visibleThumbnail?.name == imageName, let image = visibleThumbnail?.image { return image }
+            return ThumbnailCache.shared.cachedThumbnail(for: imageName)
         }
 
         // Original path: full-resolution image

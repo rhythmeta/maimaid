@@ -69,10 +69,7 @@ internal fun SongCard(
             CatalogQuery.prioritizedSheets(sheets)
         }
     }
-    val highestSheet = remember(prioritizedSheets) {
-        prioritizedSheets.maxByOrNull { SongVisualUtils.difficultyOrder(it.difficulty) }
-    }
-    val accentColor = (actualSheet ?: highestSheet)?.let {
+    val accentColor = (actualSheet ?: prioritizedSheets.firstOrNull())?.let {
         SongVisualUtils.difficultyColor(it.difficulty, it.type, darkTheme)
     } ?: SongVisualUtils.utageColor(darkTheme)
     val versionBadgeChartTypes = remember(song.category, sheets, chartType) {

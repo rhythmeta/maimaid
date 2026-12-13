@@ -200,17 +200,19 @@ internal object SongVisualUtils {
         else -> -1
     }
 
+    private val plusSuffix = Regex("\\s+PLUS$", RegexOption.IGNORE_CASE)
+    private val dxVersion = Regex(
+        pattern = "^(?:maimai\\s*)?(?:でらっくす|DX)(\\+)?\\s*(\\([^)]*\\))?$",
+        option = RegexOption.IGNORE_CASE,
+    )
+
     fun formatVersionName(version: String): String {
         val trimmed = version.trim()
         if (trimmed.isEmpty()) return trimmed
 
-        val plusSuffix = Regex("\\s+PLUS$", RegexOption.IGNORE_CASE)
         val hasPlusSuffix = plusSuffix.containsMatchIn(trimmed)
         val baseVersion = trimmed.replace(plusSuffix, "").trimEnd()
-        val dxMatch = Regex(
-            pattern = "^(?:maimai\\s*)?(?:でらっくす|DX)(\\+)?\\s*(\\([^)]*\\))?$",
-            option = RegexOption.IGNORE_CASE,
-        ).matchEntire(baseVersion)
+        val dxMatch = dxVersion.matchEntire(baseVersion)
         if (dxMatch != null) {
             val hasInlinePlus = dxMatch.groupValues[1].isNotEmpty()
             val kanjiName = dxMatch.groupValues[2]
@@ -227,7 +229,6 @@ internal object SongVisualUtils {
     }
 
     fun versionAbbreviation(version: String, versions: List<GameVersionEntity>): String {
-        val formattedVersion = formatVersionName(version)
         val match = versions.firstOrNull { it.name == version }
             ?: versions
                 .filter { version.contains(it.name) || it.name.contains(version) }
@@ -236,7 +237,7 @@ internal object SongVisualUtils {
             ?.abbreviation
             ?.takeIf(String::isNotBlank)
             ?.let(::formatVersionName)
-            ?: formattedVersion
+            ?: formatVersionName(version)
     }
 
     fun versionSortOrder(version: String, versions: List<GameVersionEntity>): Int {

@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.rhythmeta.maimaid.core.database.CatalogDao
@@ -141,7 +143,7 @@ class CatalogRepository(
                 downloadedBytes = bundleReporter.transferredBytes(),
                 totalBytes = manifest.sizes?.bundleBytes,
             )
-            applyBundle(bundle)
+            withContext(Dispatchers.Default) { applyBundle(bundle) }
             // Collectible metadata is part of this same downloaded bundle and version check.
             // The picker refreshes its avatar directory independently on demand.
             bundle.payload.resources.collectibles?.let { collectibleRepository.apply(it) }
@@ -267,18 +269,7 @@ class CatalogRepository(
             }
         }
 
-        val aliases = resources.aliases?.aliases.orEmpty().flatMap { item ->
-            val songIdentifiers = ProviderSongIdResolver.relatedIds(item.songId)
-                .mapNotNull(providerIdToSongIdentifier::get)
-                .distinct()
-            songIdentifiers.flatMap { songIdentifier ->
-                item.aliases
-                    .map(String::trim)
-                    .filter(String::isNotEmpty)
-                    .distinctBy { it.lowercase() }
-                    .map { alias -> SongAliasEntity(songIdentifier, alias) }
-            }
-        }.distinctBy { "${it.songIdentifier}\u0000${it.alias.lowercase()}" }
+        val aliases = catalogAliases(resources.aliases?.aliases.orEmpty(), providerIdToSongIdentifier)
 
         database.withTransaction {
             catalogDao.markAllSongsRemoved()
@@ -310,7 +301,8 @@ class CatalogRepository(
         val result = mutableMapOf<String, MutableList<Int>>()
         items.forEach { item ->
             result.getOrPut(item.name) { mutableListOf() }.add(item.id)
-            result.getOrPut(normalizeTitle(item.name)) { mutableListOf() }.add(item.id)
+            val normalized = normalizeTitle(item.name)
+            if (normalized != item.name) result.getOrPut(normalized) { mutableListOf() }.add(item.id)
         }
         return result
     }
@@ -341,5 +333,23 @@ class CatalogRepository(
 
         fun sheetKey(songIdentifier: String, type: String, difficulty: String): String =
             "${songIdentifier.length}:$songIdentifier|${type.lowercase()}|${difficulty.lowercase()}"
+    }
+}
+
+/** Preserve provider order and the first spelling of each alias across related chart IDs. */
+internal fun catalogAliases(
+    items: List<StaticBundleResponse.AliasItem>,
+    songByProvider: Map<Int, String>,
+): List<SongAliasEntity> = buildList {
+    val seen = mutableMapOf<String, MutableSet<String>>()
+    for (item in items) {
+        for (id in ProviderSongIdResolver.relatedIds(item.songId)) {
+            val song = songByProvider[id] ?: continue
+            val names = seen.getOrPut(song) { hashSetOf() }
+            for (raw in item.aliases) {
+                val alias = raw.trim()
+                if (alias.isNotEmpty() && names.add(alias.lowercase())) add(SongAliasEntity(song, alias))
+            }
+        }
     }
 }

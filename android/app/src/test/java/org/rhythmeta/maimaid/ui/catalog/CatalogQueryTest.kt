@@ -306,6 +306,21 @@ class CatalogQueryTest {
         )
     }
 
+    @Test
+    fun `cache supports repeated queries and changed aliases`() {
+        val cache = CatalogSearchCache()
+        val song = song("sample")
+        fun search(alias: String, query: String) = CatalogQuery.filterAndSort(
+            listOf(song), emptyMap(), mapOf(song.songIdentifier to listOf(alias)), versions,
+            CatalogFilterSettings(), query, CatalogSortOption.DefaultOrder, true, searchCache = cache,
+        )
+
+        assertEquals(listOf(song), search("樂 曲", "乐曲"))
+        assertEquals(listOf(song), search("樂 曲", "樂 曲"))
+        assertEquals(emptyList<SongEntity>(), search("other", "乐曲"))
+        assertEquals(listOf(song), search("ＯＴＨＥＲ", "other"))
+    }
+
     private fun query(
         songs: List<SongEntity>,
         sheets: Map<String, List<SheetEntity>> = emptyMap(),

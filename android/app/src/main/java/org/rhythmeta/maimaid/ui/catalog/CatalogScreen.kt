@@ -66,6 +66,7 @@ internal fun CatalogScreen(
             .mapValues { (_, aliases) -> aliases.map(SongAliasEntity::alias) }
     }
     val scoresBySheetKey = remember(scores) { scores.associateBy(ScoreEntity::sheetKey) }
+    val searchCache = remember(songs, sheetsBySong, aliasesBySong) { CatalogSearchCache() }
     val displayedSongs = remember(
         songs,
         sheetsBySong,
@@ -84,6 +85,7 @@ internal fun CatalogScreen(
             versions = gameVersions,
             settings = filterSettings,
             searchText = appliedQuery,
+            searchCache = searchCache,
             sortOption = sortOption,
             sortAscending = sortAscending,
             server = server,

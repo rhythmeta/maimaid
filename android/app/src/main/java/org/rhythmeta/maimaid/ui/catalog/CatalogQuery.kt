@@ -19,6 +19,7 @@ internal object CatalogQuery {
         sortOption: CatalogSortOption,
         sortAscending: Boolean,
         server: String = "jp",
+        searchCache: CatalogSearchCache = CatalogSearchCache(),
     ): List<SongEntity> {
         val trimmedSearch = searchText.trim()
         val normalizedSearch = trimmedSearch.normalizedForSearch()
@@ -32,7 +33,7 @@ internal object CatalogQuery {
         val filtered = songs.filter { song ->
             val sheets = sheetsBySong[song.songIdentifier].orEmpty()
             val aliases = aliasesBySong[song.songIdentifier].orEmpty()
-            if (hasSearch && !matchesSearch(song, sheets, aliases, normalizedSearch, compactSearch)) {
+            if (hasSearch && !matchesSearch(song, sheets, aliases, normalizedSearch, compactSearch, searchCache)) {
                 return@filter false
             }
             if (settings.showFavoritesOnly && !song.isFavorite) return@filter false
@@ -76,16 +77,19 @@ internal object CatalogQuery {
             true
         }
 
-        val versionOrder = filtered
-            .mapNotNull(SongEntity::version)
-            .distinct()
-            .associateWith { version -> SongVisualUtils.versionSortOrder(version, versions) }
-        val maxDifficulty = sheetsBySong.mapValues { (_, sheets) ->
-            sheets.asSequence()
-                .filter { it.regionJp || it.regionIntl || it.regionCn }
-                .mapNotNull { ServerChartPolicy.metadata(it, server).ratingLevel }
-                .maxOrNull() ?: 0.0
-        }
+        val versionOrder = if (sortOption == CatalogSortOption.VersionAndDate) {
+            filtered.mapNotNull(SongEntity::version).distinct()
+                .associateWith { version -> SongVisualUtils.versionSortOrder(version, versions) }
+        } else emptyMap()
+        val maxDifficulty = if (sortOption == CatalogSortOption.Difficulty) {
+            filtered.associate { song ->
+                val maximum = sheetsBySong[song.songIdentifier].orEmpty().asSequence()
+                    .filter { it.regionJp || it.regionIntl || it.regionCn }
+                    .mapNotNull { ServerChartPolicy.metadata(it, server).ratingLevel }
+                    .maxOrNull() ?: 0.0
+                song.songIdentifier to maximum
+            }
+        } else emptyMap()
         return filtered.sortedWith { first, second ->
             when (sortOption) {
                 CatalogSortOption.DefaultOrder -> directedComparison(
@@ -141,12 +145,9 @@ internal object CatalogQuery {
         aliases: List<String>,
         normalizedSearch: String,
         compactSearch: String,
+        cache: CatalogSearchCache,
     ): Boolean {
-        fun String.matches(): Boolean {
-            val normalizedText = normalizedForSearch()
-            return normalizedText.contains(normalizedSearch) ||
-                normalizedText.withoutSpaces().contains(compactSearch)
-        }
+        fun String.matches() = cache.matches(this, normalizedSearch, compactSearch)
 
         return song.title.matches() ||
             song.artist.matches() ||

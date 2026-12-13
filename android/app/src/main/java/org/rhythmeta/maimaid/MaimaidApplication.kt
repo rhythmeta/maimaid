@@ -24,11 +24,7 @@ class MaimaidApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         crashLogStore.install()
         widgetScope.launch {
-            val best50 = container.best50Repository.observeBest50(
-                b35CountOverride = 35,
-                b15CountOverride = 15,
-            )
-            combine(container.profileRepository.activeProfile, best50) { profile, state ->
+            combine(container.profileRepository.activeProfile, container.standardBest50) { profile, state ->
                 profile to state
             }.distinctUntilChanged().collect {
                 container.widgetUpdateCoordinator.requestUpdate()

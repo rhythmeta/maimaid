@@ -229,19 +229,7 @@ fun MaimaidApp(
     onInitialSgwcmaidCodeConsumed: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val themeSettings by viewModel.themeSettings.collectAsStateWithLifecycle()
-    val enableBlur = LocalEnableBlur.current
-    val enableTopBarProgressiveBlur = LocalEnableTopBarProgressiveBlur.current
-    val collections by container.songCollectionRepository.collections.collectAsStateWithLifecycle(emptyList())
-    val profiles by container.profileRepository.profiles.collectAsStateWithLifecycle(emptyList())
     val initialCatalogState by viewModel.initialCatalogState.collectAsStateWithLifecycle()
-    val showScannerBoundingBoxes by viewModel.showScannerBoundingBoxes.collectAsStateWithLifecycle()
-    var pendingSgwcmaidCode by remember { mutableStateOf<String?>(null) }
-    val thirdPartyScoreSyncEnabled by viewModel.thirdPartyScoreSyncEnabled.collectAsStateWithLifecycle()
-    val catalogSortOption by viewModel.catalogSortOption.collectAsStateWithLifecycle()
-    val catalogSortAscending by viewModel.catalogSortAscending.collectAsStateWithLifecycle()
-    val catalogHideUnavailableSongs by viewModel.catalogHideUnavailableSongs.collectAsStateWithLifecycle()
-    val catalogShowPlayableSongsOnly by viewModel.catalogShowPlayableSongsOnly.collectAsStateWithLifecycle()
     if (initialCatalogState != InitialCatalogState.Ready) {
         InitialCatalogGate(
             state = initialCatalogState,
@@ -251,6 +239,18 @@ fun MaimaidApp(
         )
         return
     }
+    val themeSettings by viewModel.themeSettings.collectAsStateWithLifecycle()
+    val enableBlur = LocalEnableBlur.current
+    val enableTopBarProgressiveBlur = LocalEnableTopBarProgressiveBlur.current
+    val collections by container.songCollectionRepository.collections.collectAsStateWithLifecycle(emptyList())
+    val profiles by container.profileRepository.profiles.collectAsStateWithLifecycle(emptyList())
+    val showScannerBoundingBoxes by viewModel.showScannerBoundingBoxes.collectAsStateWithLifecycle()
+    var pendingSgwcmaidCode by remember { mutableStateOf<String?>(null) }
+    val thirdPartyScoreSyncEnabled by viewModel.thirdPartyScoreSyncEnabled.collectAsStateWithLifecycle()
+    val catalogSortOption by viewModel.catalogSortOption.collectAsStateWithLifecycle()
+    val catalogSortAscending by viewModel.catalogSortAscending.collectAsStateWithLifecycle()
+    val catalogHideUnavailableSongs by viewModel.catalogHideUnavailableSongs.collectAsStateWithLifecycle()
+    val catalogShowPlayableSongsOnly by viewModel.catalogShowPlayableSongsOnly.collectAsStateWithLifecycle()
     val navBackStack = rememberNavBackStack<AppRoute>(AppRoute.Home)
     val currentRoute = navBackStack.lastOrNull() as? AppRoute
     val navigationCornerRadius = rememberNavSystemCornerRadius()

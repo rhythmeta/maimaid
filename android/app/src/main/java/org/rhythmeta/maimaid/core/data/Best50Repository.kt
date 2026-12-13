@@ -44,7 +44,11 @@ class Best50Repository(
                     catalogRepository.versions,
                     catalogRepository.songs,
                     catalogRepository.sheets,
-                    catalogRepository.chartFit,
+                    if (constantMode == Best50ConstantMode.Fitted) {
+                        catalogRepository.chartFit
+                    } else {
+                        flowOf(StaticBundleResponse.ChartFitPayload())
+                    },
                 ) { rows, versions, songs, sheets, chartFit ->
                     calculateBest50(
                         rows = rows,

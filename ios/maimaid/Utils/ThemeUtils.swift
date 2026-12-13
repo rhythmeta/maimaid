@@ -1,53 +1,5 @@
 import SwiftUI
 
-enum AppStorageKeys {
-    static let useFitDiff = "useFitDiff"
-    static let best50ConstantMode = "best50.constantMode"
-    static let showScannerBoundingBox = "showScannerBoundingBox"
-    static let scoreQueryDisplayMode = "scoreQuery.displayMode"
-    static let scoreQueryGridColumns = "scoreQuery.gridColumns"
-    static let scoreQuerySortMode = "scoreQuery.sortMode"
-    static let scoreQuerySortAscending = "scoreQuery.sortAscending"
-    static let scoreQueryFilterSettings = "scoreQuery.filterSettings"
-    static let scoreQuerySummaryTab = "scoreQuery.summaryTab"
-    static let syncUpdateRemoteData = "syncUpdateRemoteData"
-    static let syncUpdateAliases = "syncUpdateAliases"
-    static let syncUpdateCovers = "syncUpdateCovers"
-    static let collectibleQuery = "collectibles.query"
-    static let syncUpdateDanData = "syncUpdateDanData"
-    static let syncUpdateChartStats = "syncUpdateChartStats"
-    static let syncUpdateUtageChartStats = "syncUpdateUtageChartStats"
-    static let songsSortOption = "songs.sortOption"
-    static let songsSortAscending = "songs.sortAscending"
-    static let songsGridColumns = "songs.gridColumns"
-    static let collectionsGridColumns = "collections.gridColumns"
-    static let collectionsSortOption = "collections.sortOption"
-    static let plateProgressGroup = "plateProgress.group"
-    static let plateProgressDifficulty = "plateProgress.difficulty"
-    static let plateProgressType = "plateProgress.type"
-    static let plateProgressRemainingOnly = "plateProgress.remainingOnly"
-    static let collectionsSortAscending = "collections.sortAscending"
-    static let didShowOnboarding = "onboarding.didShowOnboarding"
-}
-
-enum UserDefaultsKeys {
-    static let maimaiVersionsData = "MaimaiVersionsData"
-    static let maimaiVersionSequence = "MaimaiVersionSequence"
-    static let maimaiCategorySequence = "MaimaiCategorySequence"
-    static let maimaiChartStatsData = "MaimaiChartStatsData"
-    static let didPerformInitialSync = "didPerformInitialSync"
-    static let hideDeletedSongs = "filter.hideDeletedSongs"
-    static let showOnlyPlayableSongs = "filter.showOnlyPlayableSongs"
-    static let didFixOrphanedScoresMigration = "migration.fixOrphanedScoresRelationships"
-    static let didForceRegionSyncMigration = "migration.forceRegionBackfillSync"
-    static let didImportVersionConstants = "migration.importVersionConstants"
-    static let didShowOnboarding = "onboarding.didShowOnboarding"
-    static let communityAliasApprovedSyncAt = "communityAlias.approvedSyncAt"
-    static let communityAliasLastPollAt = "communityAlias.lastPollAt"
-    static let staticBundleMd5 = "static.bundle.md5"
-    static let staticBundleSchemaVersion = "static.bundle.schemaVersion"
-}
-
 nonisolated enum BundleInfoKeys {
     static let shortVersion = "CFBundleShortVersionString"
     static let buildNumber = "CFBundleVersion"
@@ -99,115 +51,6 @@ nonisolated enum AppInfo {
 
     static func configuredString(for key: String) -> String? {
         stringValue(for: key, allowsUnresolvedPlaceholders: false)
-    }
-}
-
-extension UserDefaults {
-    static let app = UserDefaults.standard
-
-    var maimaiVersionsData: Data? {
-        get { data(forKey: UserDefaultsKeys.maimaiVersionsData) }
-        set {
-            if let newValue {
-                set(newValue, forKey: UserDefaultsKeys.maimaiVersionsData)
-            } else {
-                removeObject(forKey: UserDefaultsKeys.maimaiVersionsData)
-            }
-        }
-    }
-
-    var maimaiVersionSequence: [String] {
-        get { stringArray(forKey: UserDefaultsKeys.maimaiVersionSequence) ?? [] }
-        set { set(newValue, forKey: UserDefaultsKeys.maimaiVersionSequence) }
-    }
-
-    var maimaiCategorySequence: [String] {
-        get { stringArray(forKey: UserDefaultsKeys.maimaiCategorySequence) ?? [] }
-        set { set(newValue, forKey: UserDefaultsKeys.maimaiCategorySequence) }
-    }
-
-    var maimaiChartStatsData: Data? {
-        get { data(forKey: UserDefaultsKeys.maimaiChartStatsData) }
-        set {
-            if let newValue {
-                set(newValue, forKey: UserDefaultsKeys.maimaiChartStatsData)
-            } else {
-                removeObject(forKey: UserDefaultsKeys.maimaiChartStatsData)
-            }
-        }
-    }
-
-    var didPerformInitialSync: Bool {
-        get { bool(forKey: UserDefaultsKeys.didPerformInitialSync) }
-        set { set(newValue, forKey: UserDefaultsKeys.didPerformInitialSync) }
-    }
-
-    var hideDeletedSongs: Bool {
-        get { bool(forKey: UserDefaultsKeys.hideDeletedSongs) }
-        set { set(newValue, forKey: UserDefaultsKeys.hideDeletedSongs) }
-    }
-
-    var showOnlyPlayableSongs: Bool {
-        get { bool(forKey: UserDefaultsKeys.showOnlyPlayableSongs) }
-        set { set(newValue, forKey: UserDefaultsKeys.showOnlyPlayableSongs) }
-    }
-
-    var didFixOrphanedScoresMigration: Bool {
-        get { bool(forKey: UserDefaultsKeys.didFixOrphanedScoresMigration) }
-        set { set(newValue, forKey: UserDefaultsKeys.didFixOrphanedScoresMigration) }
-    }
-
-    var didForceRegionSyncMigration: Bool {
-        get { bool(forKey: UserDefaultsKeys.didForceRegionSyncMigration) }
-        set { set(newValue, forKey: UserDefaultsKeys.didForceRegionSyncMigration) }
-    }
-
-    var didImportVersionConstants: Bool {
-        get { bool(forKey: UserDefaultsKeys.didImportVersionConstants) }
-        set { set(newValue, forKey: UserDefaultsKeys.didImportVersionConstants) }
-    }
-
-    var didShowOnboarding: Bool {
-        get { bool(forKey: UserDefaultsKeys.didShowOnboarding) }
-        set { set(newValue, forKey: UserDefaultsKeys.didShowOnboarding) }
-    }
-
-    var communityAliasApprovedSyncAt: Date? {
-        get { object(forKey: UserDefaultsKeys.communityAliasApprovedSyncAt) as? Date }
-        set {
-            if let newValue {
-                set(newValue, forKey: UserDefaultsKeys.communityAliasApprovedSyncAt)
-            } else {
-                removeObject(forKey: UserDefaultsKeys.communityAliasApprovedSyncAt)
-            }
-        }
-    }
-
-    var communityAliasLastPollAt: Date? {
-        get { object(forKey: UserDefaultsKeys.communityAliasLastPollAt) as? Date }
-        set {
-            if let newValue {
-                set(newValue, forKey: UserDefaultsKeys.communityAliasLastPollAt)
-            } else {
-                removeObject(forKey: UserDefaultsKeys.communityAliasLastPollAt)
-            }
-        }
-    }
-
-    var staticBundleMd5: String? {
-        get { string(forKey: UserDefaultsKeys.staticBundleMd5) }
-        set {
-            if let newValue {
-                set(newValue, forKey: UserDefaultsKeys.staticBundleMd5)
-            } else {
-                removeObject(forKey: UserDefaultsKeys.staticBundleMd5)
-            }
-        }
-    }
-
-    var staticBundleSchemaVersion: Int {
-        get { integer(forKey: UserDefaultsKeys.staticBundleSchemaVersion) }
-        set { set(newValue, forKey: UserDefaultsKeys.staticBundleSchemaVersion) }
     }
 }
 
@@ -327,11 +170,16 @@ struct ThemeUtils {
         return sequence.last ?? ""
     }
 
+    @MainActor private static var cachedVersions: (data: Data, versions: [AppVersion])?
+
+    @MainActor
     static func versionAbbreviation(_ version: String) -> String {
-        guard let data = UserDefaults.app.maimaiVersionsData,
-              let versions = try? JSONDecoder().decode([AppVersion].self, from: data) else {
-            return version
+        guard let data = UserDefaults.app.maimaiVersionsData else { return version }
+        if cachedVersions?.data != data {
+            let decoded = (try? JSONDecoder().decode([AppVersion].self, from: data)) ?? []
+            cachedVersions = (data, decoded)
         }
+        guard let versions = cachedVersions?.versions else { return version }
 
         if let item = versions.first(where: { $0.version == version }) {
             return item.abbr

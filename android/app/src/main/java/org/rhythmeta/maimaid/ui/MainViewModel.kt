@@ -127,10 +127,7 @@ class MainViewModel(
     val uiState = combine(
         container.profileRepository.activeProfile.filterNotNull(),
         catalogContentState,
-        container.best50Repository.observeBest50(
-            b35CountOverride = 35,
-            b15CountOverride = 15,
-        ),
+        container.standardBest50,
     ) { activeProfile, catalogState, best50 ->
         catalogState.copy(
             activeProfile = activeProfile,

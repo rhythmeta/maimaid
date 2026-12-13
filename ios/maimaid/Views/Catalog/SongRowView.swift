@@ -5,22 +5,10 @@ struct SongRowView: View {
     let song: Song
     var chartType: String?
     var actualSheet: Sheet?
-    var scoreCache: [String: Score] = [:]
+    var scoreCache: [String: Score]?
     var showsCardBackground = true
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
-    @Query(filter: #Predicate<UserProfile> { $0.isActive }) private var activeProfiles: [UserProfile]
-
-    private var highestSheet: Sheet? {
-        let dxSheets = song.sheets.filter { $0.type.lowercased() == "dx" }
-        let pool = dxSheets.isEmpty ? song.sheets.filter { $0.type.lowercased() == "std" } : dxSheets
-        return pool.max(by: { ThemeUtils.difficultyOrder($0.difficulty) < ThemeUtils.difficultyOrder($1.difficulty) })
-    }
-
-    private var accentColor: Color {
-        guard let sheet = actualSheet ?? highestSheet else { return ThemeUtils.utageColor(colorScheme) }
-        return ThemeUtils.colorForDifficulty(sheet.difficulty, sheet.type, colorScheme)
-    }
 
     private var versionBadgeChartTypes: [String] {
         ThemeUtils.versionBadgeChartTypes(
@@ -30,6 +18,11 @@ struct SongRowView: View {
     }
 
     var body: some View {
+        let prioritizedSheets = song.progressDotSheets
+        let highest = prioritizedSheets.first.flatMap { $0.type.lowercased().contains("utage") ? nil : $0 }
+        let accentColor = (actualSheet ?? highest).map {
+            ThemeUtils.colorForDifficulty($0.difficulty, $0.type, colorScheme)
+        } ?? ThemeUtils.utageColor(colorScheme)
         HStack(spacing: 0) {
             // Difficulty accent bar
             RoundedRectangle(cornerRadius: 2)
@@ -72,14 +65,11 @@ struct SongRowView: View {
 
                     // Difficulty dots - use cached scores for better performance
                     HStack(spacing: 3) {
-                        let prioritizedSheets = song.progressDotSheets
-
                         ForEach(prioritizedSheets) { sheet in
-                            if scoreCache.isEmpty {
-                                // Fallback to direct lookup if cache not provided
-                                ScoreProgressDot(sheet: sheet, context: modelContext)
-                            } else {
+                            if let scoreCache {
                                 ScoreProgressDotOptimized(sheet: sheet, scoreCache: scoreCache)
+                            } else {
+                                ScoreProgressDot(sheet: sheet, context: modelContext)
                             }
                         }
                     }

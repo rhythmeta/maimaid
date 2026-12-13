@@ -3,6 +3,9 @@ package org.rhythmeta.maimaid.core
 import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.Json
 import org.rhythmeta.maimaid.BuildConfig
 import org.rhythmeta.maimaid.R
@@ -77,7 +80,7 @@ class AppContainer(context: Context) {
     val widgetUpdateCoordinator = WidgetUpdateCoordinator(applicationContext)
 
     val appPreferencesRepository = AppPreferencesRepository(applicationContext)
-    private val updateScope = kotlinx.coroutines.CoroutineScope(
+    private val applicationScope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate,
     )
     val appUpdateRepository = org.rhythmeta.maimaid.core.update.AppUpdateRepository(
@@ -85,7 +88,7 @@ class AppContainer(context: Context) {
         store = org.rhythmeta.maimaid.core.update.AppUpdateStateStore(applicationContext, json),
         downloader = org.rhythmeta.maimaid.core.update.AndroidAppUpdateDownloader(applicationContext),
         verifier = org.rhythmeta.maimaid.core.update.AndroidAppUpdateVerifier(applicationContext),
-        scope = updateScope,
+        scope = applicationScope,
         updateUrl = BuildConfig.UPDATE_URL,
         packageName = applicationContext.packageName,
         installedCode = BuildConfig.VERSION_CODE.toLong(),
@@ -94,12 +97,14 @@ class AppContainer(context: Context) {
         sdk = android.os.Build.VERSION.SDK_INT,
         installedIsDebug = BuildConfig.DEBUG,
     )
-    val remoteModelStore = RemoteModelStore(
-        context = applicationContext,
-        baseUrl = BuildConfig.MODEL_ASSETS_URL,
-        json = json,
-    )
-    val onnxSessionFactory = OnnxSessionFactory(remoteModelStore)
+    val remoteModelStore by lazy {
+        RemoteModelStore(
+            context = applicationContext,
+            baseUrl = BuildConfig.MODEL_ASSETS_URL,
+            json = json,
+        )
+    }
+    val onnxSessionFactory by lazy { OnnxSessionFactory(remoteModelStore) }
     val coverImageStore = CoverImageStore(applicationContext)
     val collectibleImageStore = CollectibleImageStore(applicationContext)
     val collectibleImageStoreFetcherFactory = CollectibleImageStore.Factory(collectibleImageStore)
@@ -109,10 +114,10 @@ class AppContainer(context: Context) {
     private val catalogSyncStateStore = CatalogSyncStateStore(applicationContext)
     val profileAvatarStore = ProfileAvatarStore(applicationContext)
     val profileCredentialStore = ProfileCredentialStore(applicationContext)
-    val chimeCredentialStore = ChimeCredentialStore(applicationContext)
-    internal val sgwcmaidKeychipStore = SgwcmaidKeychipStore(applicationContext)
+    val chimeCredentialStore by lazy { ChimeCredentialStore(applicationContext) }
+    internal val sgwcmaidKeychipStore by lazy { SgwcmaidKeychipStore(applicationContext) }
     private val sgwcmaidBindingStore = SgwcmaidBindingStore(applicationContext, json)
-    internal val sgwcmaidKeychipCatalog = SgwcmaidKeychipCatalogLoader.load(applicationContext)
+    internal val sgwcmaidKeychipCatalog by lazy { SgwcmaidKeychipCatalogLoader.load(applicationContext) }
     private val chartFitStore = ChartFitStore(applicationContext, json)
     val backendApiClient = BackendApiClient(BuildConfig.BACKEND_URL, json)
     val backendSessionManager = BackendSessionManager(
@@ -129,11 +134,13 @@ class AppContainer(context: Context) {
         kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { cloudBackupService.recover() }
     }
 
-    val thirdPartyImportService = org.rhythmeta.maimaid.core.data.ThirdPartyImportService(
-        database, profileCredentialStore, json,
-        ChimeGetUserDataClient(json, chimeCredentialStore, sgwcmaidKeychipCatalog, sgwcmaidKeychipStore),
-        sgwcmaidBindingStore,
-    )
+    val thirdPartyImportService by lazy {
+        org.rhythmeta.maimaid.core.data.ThirdPartyImportService(
+            database, profileCredentialStore, json,
+            ChimeGetUserDataClient(json, chimeCredentialStore, sgwcmaidKeychipCatalog, sgwcmaidKeychipStore),
+            sgwcmaidBindingStore,
+        )
+    }
 
     /**
      * International-server import. The places catalog is injected at build time; without
@@ -141,7 +148,7 @@ class AppContainer(context: Context) {
      * the feature is unavailable.
      */
     /** Reads the public exit address so the import screen can show it. */
-    val egressIpService = org.rhythmeta.maimaid.core.data.EgressIpService(json)
+    val egressIpService by lazy { org.rhythmeta.maimaid.core.data.EgressIpService(json) }
 
     val sdgaImportService by lazy {
         org.rhythmeta.maimaid.core.data.SdgaImportService(
@@ -206,6 +213,11 @@ class AppContainer(context: Context) {
         catalogRepository = catalogRepository,
     )
 
+    // The home screen and the widget observer use the same profile-scoped standard rating.
+    val standardBest50 = best50Repository.observeBest50(b35CountOverride = 35, b15CountOverride = 15)
+        .stateIn(applicationScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
+        .filterNotNull()
+
     val recommendationRepository = RecommendationRepository(
         catalogRepository = catalogRepository,
         scoreRepository = scoreRepository,
@@ -236,20 +248,24 @@ class AppContainer(context: Context) {
         scoreRepository = scoreRepository,
     )
 
-    val scoreSyncService = ScoreSyncService(
-        database = database,
-        preferences = appPreferencesRepository,
-        credentials = profileCredentialStore,
-        backendSessionManager = backendSessionManager,
-        thirdPartyImportService = thirdPartyImportService,
-        json = json,
-    )
+    val scoreSyncService by lazy {
+        ScoreSyncService(
+            database = database,
+            preferences = appPreferencesRepository,
+            credentials = profileCredentialStore,
+            backendSessionManager = backendSessionManager,
+            thirdPartyImportService = thirdPartyImportService,
+            json = json,
+        )
+    }
 
-    val otogameSessionStore = OtogameSessionStore()
+    val otogameSessionStore by lazy { OtogameSessionStore() }
 
-    val otogameImportService = OtogameImportService(
-        database = database,
-        json = json,
-    )
+    val otogameImportService by lazy {
+        OtogameImportService(
+            database = database,
+            json = json,
+        )
+    }
 
 }

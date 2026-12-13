@@ -82,7 +82,9 @@ private class FadingMarqueeNode(
     private val layerPaint = Paint()
     private var contentLayer: GraphicsLayer? = null
 
-    override fun onAttach() {
+    // Most list labels fit. Allocate a layer and collect animation state only after overflow.
+    private fun startMarqueeIfNeeded() {
+        if (contentLayer != null) return
         contentLayer = requireGraphicsContext().createGraphicsLayer()
         coroutineScope.launch {
             // Match basicMarquee's speed regardless of the system animation duration scale.
@@ -137,7 +139,12 @@ private class FadingMarqueeNode(
         }
         velocityPx = MarqueeDefaults.Velocity.toPx()
         return layout(containerWidth, placeable.height) {
-            placeable.placeWithLayer(0, 0)
+            if (containerWidth in 1..<contentWidth) {
+                startMarqueeIfNeeded()
+                placeable.placeWithLayer(0, 0)
+            } else {
+                placeable.place(0, 0)
+            }
         }
     }
 
