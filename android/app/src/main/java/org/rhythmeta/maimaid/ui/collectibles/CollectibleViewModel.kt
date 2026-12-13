@@ -32,7 +32,8 @@ internal data class CollectibleQuery(
         val matches = items.filter { item ->
             item.kind == kind &&
                 (kind != "title" || rarity == null || item.rare == rarity) &&
-                (term.isEmpty() || item.id == exact || term in item.id.toString() || term in normalize(item.name))
+                (term.isEmpty() || item.id == exact || term in item.id.toString() ||
+                    matchesText(item, term))
         }
         val ordered = when (sort) {
             CollectibleSort.Id -> {
@@ -50,6 +51,16 @@ internal data class CollectibleQuery(
         }
         if (exact == null) return ordered
         return ordered.sortedByDescending { it.id == exact }
+    }
+
+    private fun matchesText(item: Collectible, term: String): Boolean {
+        fun matches(value: String?) = value != null && term in normalize(value)
+
+        return matches(item.name) || matches(item.condition) || matches(item.descriptionText()) ||
+            item.translations.values.any { translation ->
+                matches(translation.name) || matches(translation.condition) ||
+                    matches(translation.description) || matches(translation.genre)
+            }
     }
 
     private fun normalize(value: String) = Normalizer.normalize(value, Normalizer.Form.NFKC).lowercase()

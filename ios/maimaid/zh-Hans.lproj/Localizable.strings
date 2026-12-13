@@ -917,7 +917,7 @@
 "collectible_frame" = "背景";
 "collectible_chara" = "旅行伙伴";
 "collectible_partner" = "搭档";
-"collectible_search" = "搜索名称或 ID";
+"collectible_search" = "搜索名称、说明、获取条件或 ID";
 "collectible_all" = "全部";
 "collectible_normal" = "普通";
 "collectible_bronze" = "铜";

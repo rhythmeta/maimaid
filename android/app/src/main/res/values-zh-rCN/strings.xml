@@ -851,7 +851,7 @@
 	<string name="collectible_frame">背景</string>
 	<string name="collectible_chara">旅行伙伴</string>
 	<string name="collectible_partner">搭档</string>
-	<string name="collectible_search">搜索名称或 ID</string>
+	<string name="collectible_search">搜索名称、说明、获取条件或 ID</string>
 	<string name="collectible_all">全部</string>
 	<string name="collectible_normal">普通</string>
 	<string name="collectible_bronze">铜</string>

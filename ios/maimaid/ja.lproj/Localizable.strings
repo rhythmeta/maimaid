@@ -921,7 +921,7 @@
 "collectible_frame" = "フレーム";
 "collectible_chara" = "つあーメンバー";
 "collectible_partner" = "パートナー";
-"collectible_search" = "名前または ID で検索";
+"collectible_search" = "名前・説明・獲得条件・ID で検索";
 "collectible_all" = "すべて";
 "collectible_normal" = "ノーマル";
 "collectible_bronze" = "ブロンズ";

@@ -846,7 +846,7 @@
 	<string name="collectible_frame">フレーム</string>
 	<string name="collectible_chara">つあーメンバー</string>
 	<string name="collectible_partner">パートナー</string>
-	<string name="collectible_search">名前または ID で検索</string>
+	<string name="collectible_search">名前・説明・獲得条件・ID で検索</string>
 	<string name="collectible_all">すべて</string>
 	<string name="collectible_normal">ノーマル</string>
 	<string name="collectible_bronze">ブロンズ</string>

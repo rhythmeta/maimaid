@@ -21,7 +21,8 @@ nonisolated struct CollectibleQuery: Codable, Equatable, Sendable {
             if kind == .title, let rarity, item.rare != rarity { continue }
             let name = sort == .name || !term.isEmpty ? normalize(item.name) : ""
             guard term.isEmpty || item.id == exact || String(item.id).localizedStandardContains(term)
-                    || name.localizedStandardContains(term) else { continue }
+                    || name.localizedStandardContains(term)
+                    || matchesDetails(item, term: term) else { continue }
             matches.append((item, name))
         }
         matches.sort { lhs, rhs in
@@ -35,6 +36,20 @@ nonisolated struct CollectibleQuery: Codable, Equatable, Sendable {
             return ascending ? lhs.item.id < rhs.item.id : lhs.item.id > rhs.item.id
         }
         return matches.map(\.item)
+    }
+
+    private func matchesDetails(_ item: Collectible, term: String) -> Bool {
+        func matches(_ value: String?) -> Bool {
+            guard let value else { return false }
+            return normalize(value).localizedStandardContains(term)
+        }
+
+        if matches(item.condition) || matches(item.descriptionText()) { return true }
+        guard let translations = item.translations else { return false }
+        return translations.values.contains { translation in
+            matches(translation.name) || matches(translation.condition)
+                || matches(translation.description) || matches(translation.genre)
+        }
     }
 
     private func normalize(_ value: String) -> String {

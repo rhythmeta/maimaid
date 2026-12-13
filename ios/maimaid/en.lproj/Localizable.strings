@@ -921,7 +921,7 @@
 "collectible_frame" = "Frames";
 "collectible_chara" = "Travel companions";
 "collectible_partner" = "Partners";
-"collectible_search" = "Search by name or ID";
+"collectible_search" = "Name, description, unlock condition or ID";
 "collectible_all" = "All";
 "collectible_normal" = "Normal";
 "collectible_bronze" = "Bronze";

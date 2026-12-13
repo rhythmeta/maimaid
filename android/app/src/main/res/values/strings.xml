@@ -906,7 +906,7 @@
 	<string name="collectible_frame">Frames</string>
 	<string name="collectible_chara">Travel companions</string>
 	<string name="collectible_partner">Partners</string>
-	<string name="collectible_search">Search by name or ID</string>
+	<string name="collectible_search">Name, description, unlock condition or ID</string>
 	<string name="collectible_all">All</string>
 	<string name="collectible_normal">Normal</string>
 	<string name="collectible_bronze">Bronze</string>
