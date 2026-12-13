@@ -9,21 +9,17 @@ internal class OtogameSheetMatcher(
     songs: List<SongEntity>,
     sheets: List<SheetEntity>,
 ) {
-    private val songsById = songs.associateBy(SongEntity::songIdentifier)
-    private val japaneseSheets = sheets.filter { it.regionJp && !it.isRemoved }
+    private val sheetsByTitle: Map<String, List<SheetEntity>>
+
+    init {
+        val titles = songs.associate { it.songIdentifier to normalizeTitle(it.title) }
+        sheetsByTitle = sheets.filter { it.regionJp && !it.isRemoved }
+            .groupBy { titles[it.songIdentifier].orEmpty() }
+    }
 
     fun match(playlog: OtogamePlaylog): SheetEntity? {
         val difficulty = OtogameImportPolicy.difficulty(OtogameImportPolicy.difficultyCode(playlog)) ?: return null
-        val chartType = OtogameImportPolicy.chartType(playlog)
-        val eligible = japaneseSheets.filter { sheet ->
-            typeMatches(sheet, chartType) && difficultyMatches(sheet, difficulty, playlog.music.utageKanjiName)
-        }
-
-        val normalizedTitle = normalizeTitle(playlog.music.name)
-        if (normalizedTitle.isEmpty()) return null
-        return eligible.filter { sheet ->
-            normalizeTitle(songsById[sheet.songIdentifier]?.title.orEmpty()) == normalizedTitle
-        }.distinctBy(SheetEntity::sheetKey).singleOrNull()
+        return match(playlog.music, difficulty, OtogameImportPolicy.chartType(playlog))
     }
 
     fun match(entry: OtogameRatingEntry): SheetEntity? {
@@ -33,13 +29,11 @@ internal class OtogameSheetMatcher(
     }
 
     private fun match(music: OtogameMusic, difficulty: String, chartType: String): SheetEntity? {
-        val eligible = japaneseSheets.filter { sheet ->
+        val title = normalizeTitle(music.name)
+        if (title.isEmpty()) return null
+        val candidates = sheetsByTitle[title] ?: return null
+        return candidates.filter { sheet ->
             typeMatches(sheet, chartType) && difficultyMatches(sheet, difficulty, music.utageKanjiName)
-        }
-        val normalizedTitle = normalizeTitle(music.name)
-        if (normalizedTitle.isEmpty()) return null
-        return eligible.filter { sheet ->
-            normalizeTitle(songsById[sheet.songIdentifier]?.title.orEmpty()) == normalizedTitle
         }.distinctBy(SheetEntity::sheetKey).singleOrNull()
     }
 
@@ -59,10 +53,14 @@ internal class OtogameSheetMatcher(
         return expectedKanji.isEmpty() || normalizeUtageKanji(sheet.difficulty) == expectedKanji
     }
 
-    private fun normalizeTitle(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFKC)
-        .replace(UtageTitlePrefix, "")
-        .lowercase(Locale.ROOT)
-        .filter(Char::isLetterOrDigit)
+    private fun normalizeTitle(value: String): String {
+        val compatible = Normalizer.normalize(value, Normalizer.Form.NFKC)
+        val title = when (compatible.firstOrNull()) {
+            '[', '【', '［' -> compatible.replace(UtageTitlePrefix, "")
+            else -> compatible
+        }
+        return title.lowercase(Locale.ROOT).filter(Char::isLetterOrDigit)
+    }
 
     private fun normalizeUtageKanji(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFKC)
         .filter(Char::isLetterOrDigit)

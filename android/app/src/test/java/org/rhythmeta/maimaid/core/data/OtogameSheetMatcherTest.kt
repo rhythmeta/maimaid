@@ -94,6 +94,35 @@ class OtogameSheetMatcherTest {
         assertNull(matcher.match(playlog(musicId = "random-intl-id", title = song.title, isDeluxe = false)))
     }
 
+    @Test
+    fun `rating resolves normalized title collisions by chart and ignores removed sheets`() {
+        val songs = listOf(song("a", "Ａ!"), song("b", "A"))
+        val master = sheet("master", "a", "deluxe", "master", 0)
+        val other = sheet("other", "b", "dx", "expert", 0)
+        val removed = sheet("removed", "b", "dx", "master", 0).copy(isRemoved = true)
+        val entry = OtogameRatingEntry(
+            music = OtogameMusic(name = "a", isDeluxe = true),
+            levelInfo = OtogameLevelInfo(difficulty = 3),
+        )
+        val matcher = OtogameSheetMatcher(songs, listOf(master, master, other, removed))
+        assertEquals(master, matcher.match(entry))
+        assertNull(OtogameSheetMatcher(songs, listOf(master, removed.copy(isRemoved = false))).match(entry))
+    }
+
+    @Test
+    fun `matches a full batch against a large catalog`() {
+        val songs = (0 until 2000).map { song(it.toString(), "テスト Song! $it") }
+        val charts = songs.flatMap { s ->
+            listOf("basic", "advanced", "expert", "master").map {
+                sheet("${s.songIdentifier}-$it", s.songIdentifier, "dx", it, 0)
+            }
+        }
+        val logs = (0 until 200).map { playlog("", "テスト Song ${it * 9}", true) }
+        val matcher = OtogameSheetMatcher(songs, charts)
+        val results = logs.map { matcher.match(it)?.songIdentifier }
+        assertEquals((0 until 200).map { (it * 9).toString() }, results)
+    }
+
     private fun playlog(
         musicId: String,
         title: String,

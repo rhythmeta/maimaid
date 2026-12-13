@@ -2,63 +2,53 @@ import Foundation
 
 @MainActor
 struct OtogameSheetMatcher {
-    private let songsByIdentifier: [String: Song]
-    private let japaneseSheets: [Sheet]
+    private let sheetsByTitle: [String: [Sheet]]
 
     init(songs: [Song], sheets: [Sheet]) {
-        songsByIdentifier = Dictionary(songs.map { ($0.songIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
-        japaneseSheets = sheets.filter(\.regionJp)
+        let songsByIdentifier = Dictionary(
+            songs.map { ($0.songIdentifier, $0) }, uniquingKeysWith: { first, _ in first }
+        )
+        var normalizedTitles: [String: String] = [:]
+        var index: [String: [Sheet]] = [:]
+        for sheet in sheets where sheet.regionJp {
+            guard let title = sheet.song?.title ?? songsByIdentifier[sheet.songIdentifier]?.title else { continue }
+            let key = normalizedTitles[title] ?? Self.normalizeTitle(title)
+            normalizedTitles[title] = key
+            // Keep collisions until chart type, difficulty and Utage kanji disambiguate them.
+            index[key, default: []].append(sheet)
+        }
+        sheetsByTitle = index
     }
 
     func match(_ playlog: OtogamePlaylog) -> Sheet? {
-        guard let difficulty = OtogameImportPolicy.difficulty(
-            for: OtogameImportPolicy.difficultyCode(for: playlog)
-        ) else {
-            return nil
-        }
-
-        let expectedType = OtogameImportPolicy.chartType(for: playlog)
-        let expectedTitle = normalizeTitle(playlog.music.name)
-        guard !expectedTitle.isEmpty else {
-            return nil
-        }
-
-        let matches = japaneseSheets.filter { sheet in
-            guard chartType(sheet.type) == expectedType,
-                  difficultyMatches(sheet, expected: difficulty, utageKanji: playlog.music.utageKanjiName) else {
-                return false
-            }
-            let title = sheet.song?.title ?? songsByIdentifier[sheet.songIdentifier]?.title ?? ""
-            return normalizeTitle(title) == expectedTitle
-        }
-        return matches.count == 1 ? matches[0] : nil
+        match(
+            music: playlog.music,
+            difficultyCode: OtogameImportPolicy.difficultyCode(for: playlog),
+            expectedType: OtogameImportPolicy.chartType(for: playlog)
+        )
     }
 
     func match(_ entry: OtogameRatingEntry) -> Sheet? {
         match(
             music: entry.music,
-            difficultyCode: entry.levelInfo.difficulty
+            difficultyCode: entry.levelInfo.difficulty,
+            expectedType: entry.music.isDeluxe ? "dx" : "standard"
         )
     }
 
-    private func match(music: OtogameMusic, difficultyCode: Int) -> Sheet? {
-        guard let difficulty = OtogameImportPolicy.difficulty(for: difficultyCode) else {
-            return nil
-        }
-        let expectedType = music.isDeluxe ? "dx" : "standard"
-        let expectedTitle = normalizeTitle(music.name)
-        guard !expectedTitle.isEmpty else {
-            return nil
-        }
-        let matches = japaneseSheets.filter { sheet in
+    private func match(music: OtogameMusic, difficultyCode: Int, expectedType: String) -> Sheet? {
+        guard let difficulty = OtogameImportPolicy.difficulty(for: difficultyCode) else { return nil }
+        let title = Self.normalizeTitle(music.name)
+        guard !title.isEmpty, let candidates = sheetsByTitle[title] else { return nil }
+
+        var result: Sheet?
+        for sheet in candidates {
             guard chartType(sheet.type) == expectedType,
-                  difficultyMatches(sheet, expected: difficulty, utageKanji: music.utageKanjiName) else {
-                return false
-            }
-            let title = sheet.song?.title ?? songsByIdentifier[sheet.songIdentifier]?.title ?? ""
-            return normalizeTitle(title) == expectedTitle
+                  difficultyMatches(sheet, expected: difficulty, utageKanji: music.utageKanjiName) else { continue }
+            guard result == nil else { return nil }
+            result = sheet
         }
-        return matches.count == 1 ? matches[0] : nil
+        return result
     }
 
     private func chartType(_ value: String) -> String {
@@ -77,7 +67,7 @@ struct OtogameSheetMatcher {
         return expectedKanji.isEmpty || normalizeUtageKanji(sheet.difficulty) == expectedKanji
     }
 
-    private func normalizeTitle(_ value: String) -> String {
+    private static func normalizeTitle(_ value: String) -> String {
         let compatible = value.precomposedStringWithCompatibilityMapping
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let withoutPrefix = removingUtagePrefix(from: compatible)
@@ -96,7 +86,7 @@ struct OtogameSheetMatcher {
         }
     }
 
-    private func removingUtagePrefix(from value: String) -> String {
+    private static func removingUtagePrefix(from value: String) -> String {
         guard let first = value.first else {
             return value
         }
