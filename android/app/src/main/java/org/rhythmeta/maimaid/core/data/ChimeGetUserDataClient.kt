@@ -336,7 +336,7 @@ class ChimeGetUserDataClient(
             // Mirror the known-good client exactly: it sends Accept/charset and a JSON body.
             val request = Request.Builder().url(url).header("user-agent", "$digest#${if (userId == 0L) clientId else userId}")
                 .header("Accept", "*/*").header("charset", "UTF-8")
-                .header("Mai-Encoding", "1.55").header("Content-Encoding", "deflate")
+                .header("Mai-Encoding", "1.60").header("Content-Encoding", "deflate")
                 .post(protect(json.encodeToString(JsonObject.serializer(), body)).toRequestBody(JSON)).apply {
                     // number is the Ping round-trip; the real client sends it on
                     // every non-Ping request (0 before the first heartbeat).

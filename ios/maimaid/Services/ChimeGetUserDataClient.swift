@@ -374,7 +374,7 @@ fileprivate nonisolated struct GameClient {  // swiftlint:disable:this private_o
       "user-agent": "\(digest)#\(userID == 0 ? clientID : String(userID))",
       "Accept": "*/*",
       "charset": "UTF-8",
-      "Mai-Encoding": "1.55",
+      "Mai-Encoding": "1.60",
       "Content-Encoding": "deflate",
       "content-type": "application/json"
     ]
