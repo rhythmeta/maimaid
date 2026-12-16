@@ -113,7 +113,8 @@ object RatingUtils {
         val sheetsBySong = sheets.groupBy(SheetEntity::songIdentifier)
         val normalizedServer = server.lowercase()
         val cutoff = when (normalizedServer) {
-            "cn" -> currentDate.minusMonths(15)
+            // CiRCLE launched on 2025-09-18 in Japan and 2026-12-16 in China.
+            "cn" -> currentDate.minusDays(454)
             "intl", "us", "usa" -> currentDate.minusMonths(4)
             else -> LocalDate.MAX
         }

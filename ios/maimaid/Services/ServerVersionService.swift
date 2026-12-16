@@ -23,15 +23,15 @@ class ServerVersionService {
 
     private init() {}
 
-    func cutoffDate(for server: GameServer) -> String {
-        let months: Int
+    func cutoffDate(for server: GameServer, now: Date = .now) -> String {
+        let offset: DateComponents
         switch server {
         case .jp: return "9999-12-31"
-        case .cn: months = -15
-        case .intl: months = -4
+        // CiRCLE launched on 2025-09-18 in Japan and 2026-12-16 in China.
+        case .cn: offset = DateComponents(day: -454)
+        case .intl: offset = DateComponents(month: -4)
         }
-        let now = Date.now
-        let date = Calendar.current.date(byAdding: .month, value: months, to: now) ?? now
+        let date = Calendar.current.date(byAdding: offset, to: now) ?? now
         let style = Date.ISO8601FormatStyle(timeZone: .current).year().month().day().dateSeparator(.dash)
         return date.formatted(style)
     }
