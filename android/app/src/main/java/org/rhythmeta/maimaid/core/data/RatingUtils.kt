@@ -86,17 +86,22 @@ object RatingUtils {
         val songIndex = songVersion?.let { versionIndex(it, versions) }
         val latestIndex = latestVersion?.let { versionIndex(it, versions) }
         if (songIndex == null || latestIndex == null) return false
-        // CN preview charts stay in B35 until their version becomes current, except the ones
-        // CN itself synced early.
+        val circle = versions.indexOfFirst { it.equals("CiRCLE", ignoreCase = true) }
+        val oldest = if (circle in 0..latestIndex) maxOf(0, latestIndex - 1) else latestIndex
+
         return when (server.lowercase()) {
-            "cn" -> songIndex == latestIndex || (songIndex > latestIndex && CnSyncedSongPolicy.contains(songId))
-            else -> {
-                if (songIndex > latestIndex) null
-                else {
-                    val circle = versions.indexOfFirst { it.equals("CiRCLE", ignoreCase = true) }
-                    val oldest = if (circle in 0..latestIndex) maxOf(0, latestIndex - 1) else latestIndex
+            "cn" -> {
+                // CN preview charts stay in B35 until their version becomes current,
+                // except the ones CN itself synced early.
+                if (songIndex > latestIndex) {
+                    CnSyncedSongPolicy.contains(songId)
+                } else {
                     songIndex >= oldest
                 }
+            }
+            else -> {
+                if (songIndex > latestIndex) null
+                else songIndex >= oldest
             }
         }
     }

@@ -239,22 +239,24 @@ enum RatingUtils {
             return .b35
         }
 
+        let circleIndex = sequence.firstIndex {
+            $0.caseInsensitiveCompare("CiRCLE") == .orderedSame
+        }
+        let includesPreviousVersion = circleIndex.map { latestIndex >= $0 } ?? false
+        let oldestB15Index = includesPreviousVersion ? max(0, latestIndex - 1) : latestIndex
+
         switch server {
         case .cn:
             // CN preview charts stay in B35 until their version becomes current,
             // except the ones CN itself synced early.
-            let synced = songIndex > latestIndex && CnSyncedSongPolicy.contains(songId: songId)
-            return songIndex == latestIndex || synced ? .b15 : .b35
+            if songIndex > latestIndex {
+                return CnSyncedSongPolicy.contains(songId: songId) ? .b15 : .b35
+            }
+            return songIndex >= oldestB15Index ? .b15 : .b35
         case .jp, .intl:
             if songIndex > latestIndex {
                 return .excluded
             }
-
-            let circleIndex = sequence.firstIndex {
-                $0.caseInsensitiveCompare("CiRCLE") == .orderedSame
-            }
-            let includesPreviousVersion = circleIndex.map { latestIndex >= $0 } ?? false
-            let oldestB15Index = includesPreviousVersion ? max(0, latestIndex - 1) : latestIndex
             return songIndex >= oldestB15Index ? .b15 : .b35
         }
     }
