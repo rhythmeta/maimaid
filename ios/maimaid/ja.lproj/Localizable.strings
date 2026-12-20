@@ -202,6 +202,8 @@
 "plate.menu.version" = "バージョン";
 "plate.menu.difficulty" = "難易度";
 "plate.menu.plate" = "プレート";
+"plate.filter.versionSort" = "バージョンの並び順";
+"plate.filter.progress" = "進捗";
 "plate.filter.remainingOnly" = "未達成のみ表示";
 "plate.remaining.empty" = "未達成の譜面はありません";
 "plate.summary.completed" = "完了";

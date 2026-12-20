@@ -17,6 +17,7 @@ data class PlateProgressUiState(
     val isLoading: Boolean = true,
     val response: PlateProgressResponse = PlateProgressResponse(),
     val remainingOnly: Boolean = false,
+    val sortByProgress: Boolean = true,
 )
 
 class PlateProgressViewModel(
@@ -27,8 +28,14 @@ class PlateProgressViewModel(
     val state = combine(
         container.plateProgressRepository.observePlateProgress(preferences.plateProgressSelection),
         preferences.plateProgressRemainingOnly,
-    ) { response, remainingOnly ->
-        PlateProgressUiState(isLoading = false, response = response, remainingOnly = remainingOnly)
+        preferences.plateProgressSortByProgress,
+    ) { response, remainingOnly, sortByProgress ->
+        PlateProgressUiState(
+            isLoading = false,
+            response = response,
+            remainingOnly = remainingOnly,
+            sortByProgress = sortByProgress,
+        )
     }
         .onStart { emit(PlateProgressUiState()) }
         .stateIn(
@@ -51,6 +58,10 @@ class PlateProgressViewModel(
 
     fun setRemainingOnly(remainingOnly: Boolean) {
         viewModelScope.launch { preferences.setPlateProgressRemainingOnly(remainingOnly) }
+    }
+
+    fun setSortByProgress(enabled: Boolean) {
+        viewModelScope.launch { preferences.setPlateProgressSortByProgress(enabled) }
     }
 
     fun resetFilters() {

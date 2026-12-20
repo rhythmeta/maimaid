@@ -333,6 +333,8 @@
 	<string name="plate_total">總計</string>
 	<string name="plate_level">Lv. %1$s</string>
 	<string name="plate_section_progress">%1$d / %2$d</string>
+	<string name="plate_version_sort">版本排序方式</string>
+	<string name="plate_sort_progress">進度</string>
 	<string name="plate_remaining_only">只看未完成</string>
 	<string name="plate_no_remaining">沒有未完成的譜面</string>
 	<string name="plate_unavailable">沒有符合條件的譜面</string>

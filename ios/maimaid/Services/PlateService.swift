@@ -108,6 +108,16 @@ class PlateService {
         return groups
     }
 
+    func newestFirst(_ groups: [VersionPlateGroup]) -> [VersionPlateGroup] {
+        var ordered = Array(groups.reversed())
+        // The aggregate heads the classic versions, immediately after the earliest DX release.
+        if ordered.last?.preferenceID == "old-frame", let boundary = ordered.firstIndex(where: \.isOldFrame) {
+            let aggregate = ordered.removeLast()
+            ordered.insert(aggregate, at: boundary)
+        }
+        return ordered
+    }
+
     private func buildVersionGroups(from versionsInfo: [ThemeUtils.AppVersion]) -> [VersionPlateGroup] {
         var groups: [VersionPlateGroup] = []
         var currentAbbr: String?

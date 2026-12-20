@@ -48,6 +48,7 @@ extension CloudSnapshotStore {
       "Kiwami": PlateType.kiwami.rawValue, "Sho": PlateType.sho.rawValue,
       "Shin": PlateType.shin.rawValue, "Maimai": PlateType.maimai.rawValue
     ]),
+    "plate_progress_sort_by_progress": .init(iosKey: AppStorageKeys.plateProgressSortByProgress, kind: "bool"),
     "plate_progress_remaining_only": .init(iosKey: AppStorageKeys.plateProgressRemainingOnly, kind: "bool")
   ]
 

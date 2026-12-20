@@ -7,6 +7,7 @@ struct PlateProgressFilterSheet: View {
     let groups: [VersionPlateGroup]
     let selection: PlateProgressSnapshot.Selection
     @Binding var remainingOnly: Bool
+    @Binding var sortByProgress: Bool
     let canReset: Bool
     let select: (PlateProgressSnapshot.Selection) -> Void
     let reset: () -> Void
@@ -16,6 +17,11 @@ struct PlateProgressFilterSheet: View {
             Form {
                 Section("filter.quick") {
                     Toggle("plate.filter.remainingOnly", isOn: $remainingOnly)
+                    Picker("plate.filter.versionSort", selection: $sortByProgress) {
+                        Text("plate.filter.progress").tag(true)
+                        Text("sort.default").tag(false)
+                    }
+                    .tint(.secondary)
                 }
 
                 Section("plate.menu.version") {

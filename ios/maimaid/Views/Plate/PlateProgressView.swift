@@ -10,6 +10,7 @@ struct PlateProgressView: View {
     @AppStorage(AppStorageKeys.plateProgressDifficulty) private var storedDifficulty = "master"
     @AppStorage(AppStorageKeys.plateProgressType) private var selectedPlate: PlateType = .sho
     @AppStorage(AppStorageKeys.plateProgressRemainingOnly) private var remainingOnly = false
+    @AppStorage(AppStorageKeys.plateProgressSortByProgress) private var sortByProgress = true
     @State private var showingFilters = false
     @State private var toast = DetailToast()
 
@@ -30,7 +31,7 @@ struct PlateProgressView: View {
 
     private var hasFilters: Bool {
         guard let first = groups.first else { return false }
-        return remainingOnly || selection != PlateProgressSnapshot.Selection(group: first)
+        return !sortByProgress || remainingOnly || selection != PlateProgressSnapshot.Selection(group: first)
     }
 
     private var activeServer: GameServer {
@@ -112,7 +113,9 @@ struct PlateProgressView: View {
         .sheet(isPresented: $showingFilters) {
             if let selection {
                 PlateProgressFilterSheet(
-                    groups: rankedGroups, selection: selection, remainingOnly: $remainingOnly,
+                    groups: sortByProgress ? rankedGroups : PlateService.shared.newestFirst(groups),
+                    selection: selection,
+                    remainingOnly: $remainingOnly, sortByProgress: $sortByProgress,
                     canReset: hasFilters, select: select, reset: resetFilters
                 )
             }
@@ -146,6 +149,7 @@ struct PlateProgressView: View {
         storedDifficulty = "master"
         selectedPlate = .sho
         remainingOnly = false
+        sortByProgress = true
     }
 
     private func reloadGroups() {

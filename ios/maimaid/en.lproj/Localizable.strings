@@ -203,6 +203,8 @@
 "plate.menu.version" = "Version";
 "plate.menu.difficulty" = "Difficulty";
 "plate.menu.plate" = "Plate";
+"plate.filter.versionSort" = "Version order";
+"plate.filter.progress" = "Progress";
 "plate.filter.remainingOnly" = "Incomplete Only";
 "plate.remaining.empty" = "No incomplete charts";
 "plate.summary.completed" = "Completed";

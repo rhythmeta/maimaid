@@ -23,6 +23,7 @@ enum AppStorageKeys {
     static let plateProgressGroup = "plateProgress.group"
     static let plateProgressDifficulty = "plateProgress.difficulty"
     static let plateProgressType = "plateProgress.type"
+    static let plateProgressSortByProgress = "plateProgress.sortByProgress"
     static let plateProgressRemainingOnly = "plateProgress.remainingOnly"
     static let collectionsSortAscending = "collections.sortAscending"
     static let didShowOnboarding = "onboarding.didShowOnboarding"

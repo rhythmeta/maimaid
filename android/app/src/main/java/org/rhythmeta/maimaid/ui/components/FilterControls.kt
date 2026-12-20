@@ -39,6 +39,7 @@ internal fun FilterSection(
     title: String,
     contentModifier: Modifier = Modifier,
     spacing: Dp = 16.dp,
+    insideMargin: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -51,7 +52,7 @@ internal fun FilterSection(
         Card(
             modifier = Modifier.fillMaxWidth(),
             cornerRadius = 16.dp,
-            insideMargin = PaddingValues(16.dp),
+            insideMargin = insideMargin,
         ) {
             Column(
                 modifier = contentModifier,

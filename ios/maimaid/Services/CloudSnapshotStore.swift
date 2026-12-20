@@ -14,7 +14,8 @@ enum CloudSnapshotStore {
     "filter.showOnlyPlayableSongs", ConstantTablePreferences.settingsKey,
     BestTablePreferences.filtersKey, BestTablePreferences.theoreticalKey,
     AppStorageKeys.plateProgressGroup, AppStorageKeys.plateProgressDifficulty,
-    AppStorageKeys.plateProgressType, AppStorageKeys.plateProgressRemainingOnly
+    AppStorageKeys.plateProgressType, AppStorageKeys.plateProgressRemainingOnly,
+    AppStorageKeys.plateProgressSortByProgress
   ]
   struct Environment {
     let directory: URL
@@ -160,19 +161,7 @@ enum CloudSnapshotStore {
     try replaceRecords(snapshot, context: context, sheets: sheets)
     try replaceCollections(snapshot, context: context, sheets: sheets)
     try replaceCollectionItems(snapshot, context: context, sheets: sheets)
-    let favorites = Set(snapshot.favoriteSongIds)
-    for song in try context.fetch(FetchDescriptor<Song>()) {
-      song.isFavorite = favorites.contains(song.songIdentifier)
-    }
-    for config in try context.fetch(FetchDescriptor<SyncConfig>()) {
-      config.themeRawValue = Int(
-        snapshot.settings.first { $0.key == "ios.maimaid.theme" }?.integerValue ?? 0)
-      config.isAutoUploadEnabled =
-        snapshot.settings.first { $0.key == "ios.maimaid.autoUpload" }?.boolValue ?? false
-      config.lastSyncRevision = "0"
-      config.clearRemoteProfileVersions()
-      config.resetDataSyncState()
-    }
+    try restoreFavoritesAndSyncConfig(snapshot, context: context)
     try context.save()
     // Restore the quick-import bindings this account can decrypt. A blob from another
     // account (or a corrupted one) is ignored and leaves the local binding untouched.
@@ -200,6 +189,22 @@ enum CloudSnapshotStore {
       NotificationCenter.default.post(name: .maimaiPersonalSettingsDidRestore, object: nil)
       ScoreService.shared.invalidateAllCaches()
       ScoreService.shared.notifyActiveProfileChanged()
+    }
+  }
+
+  private static func restoreFavoritesAndSyncConfig(_ snapshot: RHYSnapshot, context: ModelContext) throws {
+    let favorites = Set(snapshot.favoriteSongIds)
+    for song in try context.fetch(FetchDescriptor<Song>()) {
+      song.isFavorite = favorites.contains(song.songIdentifier)
+    }
+    for config in try context.fetch(FetchDescriptor<SyncConfig>()) {
+      config.themeRawValue = Int(
+        snapshot.settings.first { $0.key == "ios.maimaid.theme" }?.integerValue ?? 0)
+      config.isAutoUploadEnabled =
+        snapshot.settings.first { $0.key == "ios.maimaid.autoUpload" }?.boolValue ?? false
+      config.lastSyncRevision = "0"
+      config.clearRemoteProfileVersions()
+      config.resetDataSyncState()
     }
   }
 }

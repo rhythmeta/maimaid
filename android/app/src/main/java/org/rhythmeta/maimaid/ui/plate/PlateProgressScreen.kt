@@ -156,6 +156,8 @@ internal fun PlateProgressScreen(
             difficultyLabels = difficultyLabels,
             plateTypes = plateTypes,
             plateTypeLabels = plateTypeLabels,
+            sortByProgress = state.sortByProgress,
+            onSortByProgressChange = viewModel::setSortByProgress,
             onRemainingOnlyChange = viewModel::setRemainingOnly,
             onSelectGroup = viewModel::selectGroup,
             onSelectDifficulty = viewModel::selectDifficulty,

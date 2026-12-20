@@ -59,7 +59,20 @@ data class PlateProgressResponse(
     val difficulty: String = "master",
     val plateType: PlateType = PlateType.Sho,
     val sections: List<PlateLevelSection> = emptyList(),
+    val chronologicalGroups: List<VersionPlateGroup> = groups,
 ) {
+    val newestFirstGroups: List<VersionPlateGroup>
+        get() {
+            val ordered = chronologicalGroups.reversed().toMutableList()
+            // Keep the aggregate at the DX/classic boundary without changing the default selection.
+            if (ordered.lastOrNull()?.id == "old-frame") {
+                val boundary = ordered.indexOfFirst(VersionPlateGroup::isOldFrame)
+                val aggregate = ordered.removeAt(ordered.lastIndex)
+                ordered.add(boundary, aggregate)
+            }
+            return ordered
+        }
+
     val totalCount: Int get() = sections.sumOf { it.charts.size }
     val completedCount: Int get() = sections.sumOf(PlateLevelSection::completedCount)
     val remainingCount: Int get() = (totalCount - completedCount).coerceAtLeast(0)
@@ -173,7 +186,7 @@ object PlateProgressCalculator {
             .map { (level, entries) -> PlateLevelSection(level, entries) }
             .sortedByDescending { parseLevel(it.level) }
         val rankedGroups = versionProgress.sortedByDescending(VersionProgress::completion).map(VersionProgress::group)
-        return PlateProgressResponse(rankedGroups, group, resolvedDifficulty, resolvedPlate, sections)
+        return PlateProgressResponse(rankedGroups, group, resolvedDifficulty, resolvedPlate, sections, chronologicalGroups = groups)
     }
 
     private class VersionProgress(val group: VersionPlateGroup, val difficulty: String, val plate: PlateType) {

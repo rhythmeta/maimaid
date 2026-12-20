@@ -76,6 +76,7 @@ class AppPreferencesRepository(
         "plate_progress_group" to "string",
         "plate_progress_difficulty" to "string",
         "plate_progress_type" to "string",
+        "plate_progress_sort_by_progress" to "bool",
         "plate_progress_remaining_only" to "bool",
         "chart_audio_offset_ms" to "int",
         "chart_preview_settings" to "string"
@@ -345,6 +346,10 @@ class AppPreferencesRepository(
         )
     }.distinctUntilChanged()
 
+    val plateProgressSortByProgress: Flow<Boolean> = dataStore.data
+        .map { it[PlateProgressSortByProgressKey] ?: true }
+        .distinctUntilChanged()
+
     val plateProgressRemainingOnly: Flow<Boolean> = dataStore.data
         .map { it[PlateProgressRemainingOnlyKey] ?: false }
         .distinctUntilChanged()
@@ -369,6 +374,10 @@ class AppPreferencesRepository(
         dataStore.edit { it[PlateProgressTypeKey] = plateType.name }
     }
 
+    suspend fun setPlateProgressSortByProgress(enabled: Boolean) {
+        dataStore.edit { it[PlateProgressSortByProgressKey] = enabled }
+    }
+
     suspend fun setPlateProgressRemainingOnly(remainingOnly: Boolean) {
         dataStore.edit { it[PlateProgressRemainingOnlyKey] = remainingOnly }
     }
@@ -379,6 +388,7 @@ class AppPreferencesRepository(
             it.remove(PlateProgressGroupKey)
             it[PlateProgressDifficultyKey] = "master"
             it[PlateProgressTypeKey] = PlateType.Sho.name
+            it.remove(PlateProgressSortByProgressKey)
             it[PlateProgressRemainingOnlyKey] = false
         }
     }
@@ -527,6 +537,7 @@ class AppPreferencesRepository(
         val PlateProgressGroupKey = stringPreferencesKey("plate_progress_group")
         val PlateProgressDifficultyKey = stringPreferencesKey("plate_progress_difficulty")
         val PlateProgressTypeKey = stringPreferencesKey("plate_progress_type")
+        val PlateProgressSortByProgressKey = booleanPreferencesKey("plate_progress_sort_by_progress")
         val PlateProgressRemainingOnlyKey = booleanPreferencesKey("plate_progress_remaining_only")
     }
 }

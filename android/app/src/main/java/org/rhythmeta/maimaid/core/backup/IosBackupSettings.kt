@@ -33,6 +33,7 @@ internal object IosBackupSettings {
         "plateProgress.group" to "plate_progress_group",
         "plateProgress.difficulty" to "plate_progress_difficulty",
         "plateProgress.type" to "plate_progress_type",
+        "plateProgress.sortByProgress" to "plate_progress_sort_by_progress",
         "plateProgress.remainingOnly" to "plate_progress_remaining_only",
     )
     private val catalogOrder = mapOf(

@@ -2,14 +2,10 @@ package org.rhythmeta.maimaid.ui.plate
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PendingActions
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -24,25 +20,23 @@ import org.rhythmeta.maimaid.core.data.PlateType
 import org.rhythmeta.maimaid.core.data.VersionPlateGroup
 import org.rhythmeta.maimaid.ui.components.ExpandableBottomSheet
 import org.rhythmeta.maimaid.ui.components.FilterSection
+import org.rhythmeta.maimaid.ui.components.PreferenceIcon
 import org.rhythmeta.maimaid.ui.components.SingleSelectFilterChipGroup
 import org.rhythmeta.maimaid.ui.util.SongVisualUtils
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/**
- * Plate progress filters, opened from the top bar.
- *
- * The quick filter comes first so the common "show what is left" case stays one tap away, then the
- * version, difficulty, and plate dropdowns.
- */
 @Composable
 internal fun PlateProgressFilterDialog(
     show: Boolean,
     response: PlateProgressResponse,
     remainingOnly: Boolean,
+    sortByProgress: Boolean,
+    onSortByProgressChange: (Boolean) -> Unit,
     difficulties: List<String>,
     difficultyLabels: List<String>,
     plateTypes: List<PlateType>,
@@ -56,10 +50,10 @@ internal fun PlateProgressFilterDialog(
 ) {
     val group = response.selectedGroup
     val darkTheme = SongVisualUtils.isDarkTheme(MiuixTheme.colorScheme.background)
-    val canReset = remainingOnly ||
+    val canReset = !sortByProgress || remainingOnly ||
         response.difficulty != "master" ||
         response.plateType != PlateType.Sho ||
-        group?.id != response.groups.firstOrNull()?.id
+        group?.id != response.chronologicalGroups.firstOrNull()?.id
     ExpandableBottomSheet(
         visible = show,
         onDismissRequest = onDismiss,
@@ -100,31 +94,37 @@ internal fun PlateProgressFilterDialog(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item {
-                FilterSection(title = stringResource(R.string.catalog_filter_quick)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PendingActions,
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                            tint = MiuixTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(R.string.plate_remaining_only),
-                            style = MiuixTheme.textStyles.body1,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(checked = remainingOnly, onCheckedChange = onRemainingOnlyChange)
-                    }
+                FilterSection(
+                    title = stringResource(R.string.catalog_filter_quick),
+                    insideMargin = PaddingValues(0.dp),
+                    spacing = 0.dp,
+                ) {
+                    SwitchPreference(
+                        title = stringResource(R.string.plate_remaining_only),
+                        startAction = {
+                            PreferenceIcon(Icons.Rounded.PendingActions, tint = MiuixTheme.colorScheme.primary)
+                        },
+                        checked = remainingOnly,
+                        onCheckedChange = onRemainingOnlyChange,
+                    )
+                    WindowDropdownPreference(
+                        title = stringResource(R.string.plate_version_sort),
+                        startAction = {
+                            PreferenceIcon(Icons.AutoMirrored.Rounded.Sort, tint = MiuixTheme.colorScheme.primary)
+                        },
+                        items = listOf(
+                            stringResource(R.string.plate_sort_progress),
+                            stringResource(R.string.catalog_sort_default),
+                        ),
+                        selectedIndex = if (sortByProgress) 0 else 1,
+                        onSelectedIndexChange = { onSortByProgressChange(it == 0) },
+                    )
                 }
             }
             item {
                 FilterSection(title = stringResource(R.string.plate_version)) {
                     SingleSelectFilterChipGroup(
-                        values = response.groups,
+                        values = if (sortByProgress) response.groups else response.newestFirstGroups,
                         selected = group,
                         displayValue = { it.displayName },
                         onSelect = onSelectGroup,

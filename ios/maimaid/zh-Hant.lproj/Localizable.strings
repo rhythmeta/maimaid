@@ -202,6 +202,8 @@
 "plate.menu.version" = "版本";
 "plate.menu.difficulty" = "難度";
 "plate.menu.plate" = "牌子";
+"plate.filter.versionSort" = "版本排序方式";
+"plate.filter.progress" = "進度";
 "plate.filter.remainingOnly" = "只看未完成";
 "plate.remaining.empty" = "沒有未完成的譜面";
 "plate.summary.completed" = "已完成";
