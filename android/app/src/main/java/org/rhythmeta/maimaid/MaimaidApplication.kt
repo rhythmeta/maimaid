@@ -7,8 +7,6 @@ import okhttp3.OkHttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.rhythmeta.maimaid.core.AppContainer
 import org.rhythmeta.maimaid.core.CrashLogStore
@@ -24,11 +22,7 @@ class MaimaidApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         crashLogStore.install()
         widgetScope.launch {
-            combine(container.profileRepository.activeProfile, container.standardBest50) { profile, state ->
-                profile to state
-            }.distinctUntilChanged().collect {
-                container.widgetUpdateCoordinator.requestUpdate()
-            }
+            container.widgetUpdateCoordinator.observe(container)
         }
     }
 

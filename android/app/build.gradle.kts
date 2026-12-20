@@ -290,7 +290,6 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.mlkit.barcode)
     implementation(libs.androidx.browser)
-    implementation(libs.androidx.glance.appwidget)
     implementation(libs.protobuf.javalite)
     implementation(libs.material.kolor.core)
     implementation(libs.material.kolor.material3)

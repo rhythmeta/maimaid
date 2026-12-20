@@ -182,6 +182,7 @@ class AppContainer(context: Context) {
         database = database,
         avatarDao = database.presetAvatarDao(),
         imageStore = presetAvatarImageStore,
+        collectibles = collectibleImageStore,
     )
 
     val scoreRepository = ScoreRepository(

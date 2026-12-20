@@ -26,6 +26,7 @@ class PresetAvatarRepository(
     private val database: MaimaidDatabase,
     private val avatarDao: PresetAvatarDao,
     private val imageStore: PresetAvatarImageStore,
+    private val collectibles: CollectibleImageStore,
 ) {
     val avatars: Flow<List<PresetAvatar>> = avatarDao.observeAvatars()
         .map { entities -> entities.map(PresetAvatarEntity::toPresetAvatar) }
@@ -63,6 +64,9 @@ class PresetAvatarRepository(
         }
         return avatars
     }
+
+    fun profileAvatarModel(path: String?, url: String?): Any? =
+        resolveProfileAvatar(path, url, imageStore::fileFor, collectibles::fileFor)
 
     fun imageFileFor(id: Int): File? = imageStore.fileFor(id)
 

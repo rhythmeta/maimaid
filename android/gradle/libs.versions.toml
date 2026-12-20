@@ -20,7 +20,6 @@ backdrop = "2.0.2"
 camerax = "1.7.0"
 mlkitBarcode = "17.3.0"
 browser = "1.10.0"
-glance = "1.2.0"
 protobuf = "4.37.0"
 materialKolor = "6.1.0"
 coil = "2.7.0"
@@ -61,7 +60,6 @@ androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycl
 androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
 mlkit-barcode = { group = "com.google.mlkit", name = "barcode-scanning", version.ref = "mlkitBarcode" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
-androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 protobuf-javalite = { group = "com.google.protobuf", name = "protobuf-javalite", version.ref = "protobuf" }
 material-kolor-core = { group = "com.materialkolor", name = "material-kolor-core", version.ref = "materialKolor" }
 material-kolor-material3 = { group = "com.materialkolor", name = "material-kolor-material3", version.ref = "materialKolor" }

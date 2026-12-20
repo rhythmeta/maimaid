@@ -33,13 +33,10 @@
 	<string name="random_results">Results</string>
 	<string name="random_ready">Ready?</string>
 	<string name="widget_name">maimaid</string>
-	<string name="widget_description">Active profile DX Rating and Best 50</string>
+	<string name="widget_description">Active profile DX Rating</string>
 	<string name="widget_no_profile">Create a profile in maimaid</string>
 	<string name="widget_no_scores">Best 50 data is not ready</string>
 	<string name="widget_dx_rating">DX Rating</string>
-	<string name="widget_b35">B35</string>
-	<string name="widget_b15">B15</string>
-	<string name="widget_personal_best">Personal Best</string>
 	<string name="home_profile_unbound">Unbound User</string>
 	<string name="home_profile_edit_hint">Tap to edit</string>
 	<string name="home_profile_switch">Switch profile</string>
