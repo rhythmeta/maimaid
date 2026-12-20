@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +62,7 @@ import org.rhythmeta.maimaid.core.database.SheetEntity
 import org.rhythmeta.maimaid.core.database.SongEntity
 import org.rhythmeta.maimaid.core.database.UserProfileEntity
 import org.rhythmeta.maimaid.ui.components.ExpandableBottomSheet
+import org.rhythmeta.maimaid.ui.components.PreferenceIcon
 import org.rhythmeta.maimaid.ui.components.SquircleExtension
 import org.rhythmeta.maimaid.ui.components.appTextFieldColors
 import org.rhythmeta.maimaid.ui.components.rememberProfileAvatarModel
@@ -479,26 +481,35 @@ internal fun ProfileEditorSheet(
             }
             item {
                 ProfileEditorSection(stringResource(R.string.profile_section_basic)) {
-                    TextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        colors = appTextFieldColors(),
-                        label = stringResource(R.string.profile_name),
-                        useLabelAsPlaceholder = true,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 14.dp,
-                    )
-                    TextField(
-                        value = plate,
-                        onValueChange = { plate = it },
-                        colors = appTextFieldColors(),
-                        label = stringResource(R.string.profile_plate),
-                        useLabelAsPlaceholder = true,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 14.dp,
-                    )
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        TextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            colors = appTextFieldColors(),
+                            label = stringResource(R.string.profile_name),
+                            useLabelAsPlaceholder = true,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 14.dp,
+                        )
+                        TextField(
+                            value = plate,
+                            onValueChange = { plate = it },
+                            colors = appTextFieldColors(),
+                            label = stringResource(R.string.profile_plate),
+                            useLabelAsPlaceholder = true,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = 14.dp,
+                        )
+                    }
+                }
+            }
+            item {
+                ProfileEditorSection(stringResource(R.string.profile_server)) {
                     WindowDropdownPreference(
                         items = listOf(
                             stringResource(R.string.server_jp),
@@ -507,7 +518,9 @@ internal fun ProfileEditorSheet(
                         ),
                         selectedIndex = ServerValues.indexOf(server).coerceAtLeast(0),
                         title = stringResource(R.string.profile_server),
-                        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                        startAction = {
+                            PreferenceIcon(Icons.Rounded.Language, tint = MiuixTheme.colorScheme.primary)
+                        },
                         onSelectedIndexChange = { index -> server = ServerValues[index] },
                     )
                 }
@@ -655,10 +668,10 @@ private fun ProfileEditorSection(
         Card(
             modifier = Modifier.fillMaxWidth(),
             cornerRadius = 16.dp,
-            insideMargin = PaddingValues(14.dp),
+            insideMargin = PaddingValues(0.dp),
             colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+            Column(content = content)
         }
     }
 }
