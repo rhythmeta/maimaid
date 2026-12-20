@@ -489,10 +489,10 @@
 	<string name="community_alias_unconfigured_title">クラウドサービスを利用できません</string>
 	<string name="community_alias_unconfigured_message">コミュニティ別名を使うにはクラウドサービスを設定してください。</string>
 	<string name="community_alias_login_title">ログインが必要です</string>
-	<string name="community_alias_login_message">ログインすると候補の閲覧と投票ができます。</string>
+	<string name="community_alias_login_message">ログインすると別名の投稿と投票ができます。</string>
 	<string name="community_alias_tab_candidates">候補</string>
 	<string name="community_alias_tab_approved">承認済み</string>
-	<string name="community_alias_refresh_session">ログイン状態を更新</string>
+	<string name="community_alias_login_action">Rhythmeta にログイン</string>
 	<string name="community_alias_empty_title">投票中の候補はありません</string>
 	<string name="community_alias_empty_message">新しい候補は投票期間中にここへ表示されます。</string>
 	<string name="community_alias_approved_empty_title">承認済みの別名はまだありません</string>

@@ -4,8 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.rhythmeta.maimaid.core.AppContainer
@@ -41,13 +45,26 @@ class CommunityAliasBoardViewModel(
 
     private var boardRevision = 0
 
+    private var refreshJob: Job? = null
+
     init {
-        refresh()
+        viewModelScope.launch {
+            container.backendSessionManager.state
+                .map { it.user?.id }
+                .distinctUntilChanged()
+                .collect { accountId ->
+                    mutableState.update {
+                        it.copy(isAuthenticated = accountId != null, items = emptyList(), myCandidateIds = emptySet())
+                    }
+                    refresh()
+                }
+        }
     }
 
     /** Reloads both tabs; [force] bypasses the approved-alias sync throttle for a manual refresh. */
     fun refresh(force: Boolean = false) {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             val service = container.communityAliasService
             val configured = service.isConfigured
             val authenticated = service.isAuthenticated
@@ -80,7 +97,9 @@ class CommunityAliasBoardViewModel(
             } catch (error: Throwable) {
                 // Keep the previously synced list; an offline session can still browse it.
             }
+            ensureActive()
             val myCandidateIds = if (authenticated) service.fetchMyCandidateIds() else emptySet()
+            ensureActive()
             mutableState.update {
                 it.copy(
                     approvedItems = service.approvedItems.value,
@@ -95,20 +114,15 @@ class CommunityAliasBoardViewModel(
             val revision = boardRevision
             runCatching { service.fetchVotingBoard() }
                 .onSuccess { items ->
+                    ensureActive()
                     mutableState.update { it.copy(isLoading = false, items = if (revision == boardRevision) items else it.items) }
                 }
                 .onFailure { error ->
+                    ensureActive()
                     mutableState.update {
                         it.copy(isLoading = false, message = error.message.orEmpty())
                     }
                 }
-        }
-    }
-
-    fun checkSession() {
-        viewModelScope.launch {
-            container.backendSessionManager.checkSession()
-            refresh()
         }
     }
 

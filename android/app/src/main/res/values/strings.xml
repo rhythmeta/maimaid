@@ -511,10 +511,10 @@
 	<string name="community_alias_unconfigured_message">Configure the cloud service before using
 		community aliases.</string>
 	<string name="community_alias_login_title">Sign in required</string>
-	<string name="community_alias_login_message">Sign in to view candidates and cast votes.</string>
+	<string name="community_alias_login_message">Sign in to submit and vote on community aliases.</string>
 	<string name="community_alias_tab_candidates">Candidates</string>
 	<string name="community_alias_tab_approved">Approved</string>
-	<string name="community_alias_refresh_session">Refresh session</string>
+	<string name="community_alias_login_action">Sign in to Rhythmeta</string>
 	<string name="community_alias_empty_title">No aliases are being voted on</string>
 	<string name="community_alias_empty_message">New candidates will appear here during their voting
 		period.</string>

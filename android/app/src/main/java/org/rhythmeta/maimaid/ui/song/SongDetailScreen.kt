@@ -265,6 +265,7 @@ internal fun SongDetailScreen(
     onJacketColorChanged: (Color?) -> Unit,
     onTitleChanged: (String) -> Unit,
     onOpenCommunityAliases: () -> Unit,
+    onAliasLogin: () -> Unit,
     coverTransition: CatalogCoverTransition? = null,
     onHeaderTitleHiddenChange: (Boolean) -> Unit = {},
     selectedChartType: String? = null,
@@ -436,6 +437,7 @@ internal fun SongDetailScreen(
                     accentColor = accentColor,
                     showMessage = showSnackbar,
                     onOpenBoard = onOpenCommunityAliases,
+                    onLogin = onAliasLogin,
                     onDraftChanged = communityAliasViewModel::setDraft,
                     onSubmit = communityAliasViewModel::submit,
                     onMessageConsumed = communityAliasViewModel::consumeMessage,
@@ -1006,6 +1008,7 @@ private fun CommunityAliasSection(
     accentColor: Color,
     showMessage: (String) -> Unit,
     onOpenBoard: () -> Unit,
+    onLogin: () -> Unit,
     onDraftChanged: (String) -> Unit,
     onSubmit: () -> Unit,
     onMessageConsumed: () -> Unit,
@@ -1073,6 +1076,14 @@ private fun CommunityAliasSection(
                 text = stringResource(R.string.community_alias_login_required),
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.community_alias_login_action),
+                        onClick = onLogin,
+                    )
+                    .padding(vertical = 12.dp),
             )
             else -> {
                 Text(

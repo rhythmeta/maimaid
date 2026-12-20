@@ -3,8 +3,12 @@ package org.rhythmeta.maimaid.ui.community
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.rhythmeta.maimaid.core.AppContainer
@@ -50,8 +54,20 @@ class SongCommunityAliasViewModel(
     )
     val state = mutableState.asStateFlow()
 
+    private var refreshJob: Job? = null
+
     init {
-        refresh()
+        viewModelScope.launch {
+            container.backendSessionManager.state
+                .map { it.user?.id }
+                .distinctUntilChanged()
+                .collect { accountId ->
+                    mutableState.update {
+                        it.copy(isAuthenticated = accountId != null, dailyUsedCount = 0, candidates = emptyList())
+                    }
+                    refresh()
+                }
+        }
     }
 
     fun setDraft(value: String) {
@@ -59,9 +75,11 @@ class SongCommunityAliasViewModel(
     }
 
     fun refresh() {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             val service = container.communityAliasService
             service.syncApprovedAliasesIfNeeded()
+            ensureActive()
             val configured = service.isConfigured
             val authenticated = service.isAuthenticated
             val approvedAliases = service.approvedAliases.value[songIdentifier].orEmpty()
@@ -81,7 +99,9 @@ class SongCommunityAliasViewModel(
             }
             val candidates = runCatching { service.fetchMySongCandidates(songIdentifier) }
                 .getOrDefault(emptyList())
+            ensureActive()
             val count = runCatching { service.fetchDailySubmissionCount() }.getOrDefault(0)
+            ensureActive()
             mutableState.update {
                 it.copy(
                     isLoading = false,

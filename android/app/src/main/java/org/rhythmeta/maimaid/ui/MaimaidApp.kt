@@ -1139,6 +1139,7 @@ fun MaimaidApp(
                         openDetail(AppDetail.DanDetail)
                     },
                     onOpenCommunityAliases = openCommunityAliasesFromSong,
+                    onOpenBackendAuth = { openDetail(AppDetail.BackendAuth) },
                     onOpenOtogameLogin = { openDetail(AppDetail.OtogameLogin) },
                     sgwcmaidInitialCode = pendingSgwcmaidCode,
                     onSgwcmaidInitialCodeConsumed = { pendingSgwcmaidCode = null },

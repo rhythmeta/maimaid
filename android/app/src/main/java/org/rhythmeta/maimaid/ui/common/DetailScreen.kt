@@ -145,6 +145,7 @@ internal fun DetailScreen(
     onOpenSong: (String, String?) -> Unit,
     onOpenDanCategory: (String, String) -> Unit,
     onOpenCommunityAliases: () -> Unit,
+    onOpenBackendAuth: () -> Unit,
     onOpenOtogameLogin: () -> Unit,
     onSongDetailBackgroundChanged: (androidx.compose.ui.graphics.Color?) -> Unit,
     onSongDetailJacketColorChanged: (androidx.compose.ui.graphics.Color?) -> Unit,
@@ -204,6 +205,7 @@ internal fun DetailScreen(
             onTitleChanged = onSongDetailTitleChanged,
             onHeaderTitleHiddenChange = onSongDetailHeaderTitleHiddenChange,
             onOpenCommunityAliases = onOpenCommunityAliases,
+            onAliasLogin = onOpenBackendAuth,
             coverTransition = coverTransition,
             selectedChartType = songDetailChartType,
             onSelectedChartTypeChange = onSongDetailChartTypeChange,
@@ -391,6 +393,7 @@ internal fun DetailScreen(
             contentTopPadding = songContentTopPadding,
             listState = communityAliasListState,
             selectedPage = communityAliasSelectedPage,
+            onLogin = onOpenBackendAuth,
             onOpenSong = openSong,
         )
         AppDetail.Profiles -> ProfileScreen(

@@ -475,10 +475,10 @@
 	<string name="community_alias_unconfigured_title">雲端服務不可用</string>
 	<string name="community_alias_unconfigured_message">設定雲端服務後即可使用社群別名。</string>
 	<string name="community_alias_login_title">需要登入</string>
-	<string name="community_alias_login_message">登入後可以瀏覽候選別名並投票。</string>
+	<string name="community_alias_login_message">登入後可以投稿和參與社群別名投票。</string>
 	<string name="community_alias_tab_candidates">候選</string>
 	<string name="community_alias_tab_approved">已通過</string>
-	<string name="community_alias_refresh_session">重新整理登入狀態</string>
+	<string name="community_alias_login_action">登入 Rhythmeta</string>
 	<string name="community_alias_empty_title">目前沒有投票中的候選別名</string>
 	<string name="community_alias_empty_message">新的候選別名會在公示期間顯示於此。</string>
 	<string name="community_alias_approved_empty_title">尚無已通過的別名</string>

@@ -84,6 +84,7 @@ internal fun CommunityAliasScreen(
     contentTopPadding: Dp,
     listState: LazyListState,
     selectedPage: Int = CommunityAliasCandidatesPage,
+    onLogin: () -> Unit,
     onOpenSong: (String) -> Unit,
 ) {
     val viewModel = viewModel<CommunityAliasBoardViewModel>(
@@ -188,7 +189,7 @@ internal fun CommunityAliasScreen(
                             songsById = songsById,
                             container = container,
                             onOpenSong = onOpenSong,
-                            onCheckSession = viewModel::checkSession,
+                            onLogin = onLogin,
                             onVote = viewModel::vote,
                             isAdmin = session.user?.isAdmin == true,
                             onModerate = viewModel::moderate,
@@ -248,7 +249,7 @@ private fun LazyListScope.candidateBoard(
     songsById: Map<String, SongEntity>,
     container: AppContainer,
     onOpenSong: (String) -> Unit,
-    onCheckSession: () -> Unit,
+    onLogin: () -> Unit,
     onVote: (String, Boolean) -> Unit,
     isAdmin: Boolean,
     onModerate: (String, CommunityAliasModeration) -> Unit,
@@ -264,8 +265,8 @@ private fun LazyListScope.candidateBoard(
             CommunityAliasMessageCard(
                 title = stringResource(R.string.community_alias_login_title),
                 message = stringResource(R.string.community_alias_login_message),
-                action = stringResource(R.string.community_alias_refresh_session),
-                onAction = onCheckSession,
+                action = stringResource(R.string.community_alias_login_action),
+                onAction = onLogin,
             )
         }
         state.isLoading && state.items.isEmpty() -> Unit
