@@ -18,11 +18,11 @@ import androidx.annotation.ColorInt
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withClip
+import androidx.core.graphics.withTranslation
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -36,6 +36,10 @@ import org.rhythmeta.maimaid.core.data.ConstantTableSection
 import org.rhythmeta.maimaid.core.data.CoverImageStore
 import org.rhythmeta.maimaid.core.data.ScoreRules
 import org.rhythmeta.maimaid.ui.catalog.CatalogFilterSettings
+import org.rhythmeta.maimaid.ui.constanttable.ConstantTableExportLayout.COLUMNS
+import org.rhythmeta.maimaid.ui.constanttable.ConstantTableExportLayout.COLUMN_STRIDE
+import org.rhythmeta.maimaid.ui.constanttable.ConstantTableExportLayout.JACKET_SIZE
+import org.rhythmeta.maimaid.ui.constanttable.ConstantTableExportLayout.WIDTH
 
 /** Native Canvas port of the approved constant-table preview, sharing Best's type and palette. */
 internal object ConstantTableImageExporter {
@@ -185,11 +189,11 @@ internal object ConstantTableImageExporter {
             lines
         }
         private val headerHeight get() = if (filterLines.isEmpty()) 248f else 304f + (filterLines.size - 1) * 19f
-        private val rowHeight get() = if (includeScores) 165f else 129f
+        private val rowHeight get() = ConstantTableExportLayout.rowHeight(includeScores)
 
         fun render(): Bitmap {
-            val emptyHeight = if (sections.isEmpty()) 195f else 0f
-            val height = headerHeight + 26f + sections.sumOf { sectionHeight(it.entries.size).toDouble() }.toFloat() + emptyHeight + 88f
+            val frames = ConstantTableExportLayout.sectionFrames(sections.map { it.entries.size }, includeScores)
+            val height = headerHeight + 26f + (frames.lastOrNull()?.bottom ?: 195f) + 88f
             // WebP caps each dimension at 16383. Keep usual tables at 4K and reduce only
             // very long ranges, also bounding the live ARGB allocation to about 224 MB.
             val outputScale = minOf(
@@ -207,13 +211,17 @@ internal object ConstantTableImageExporter {
                 canvas.drawColor(palette.background)
                 drawHeader(canvas)
                 var top = headerHeight + 26f
-                sections.forEach { section ->
-                    drawSection(canvas, section, top)
-                    top += sectionHeight(section.entries.size)
+                frames.forEachIndexed { index, frame ->
+                    val rowTop = headerHeight + 26f + frame.y
+                    if (frame.x == 0f) line(canvas, 44f, rowTop, 1416f, rowTop)
+                    canvas.withTranslation(frame.x, 0f) {
+                        drawSection(this, sections[index], rowTop, frame.height)
+                    }
+                    top = rowTop + frame.height
                 }
                 if (sections.isEmpty()) {
                     text(canvas, labels.empty, WIDTH / 2f, top + 85f, 18f, palette.secondary, align = Paint.Align.CENTER)
-                    top += emptyHeight
+                    top += 195f
                 }
                 drawFooter(canvas, top)
                 return bitmap
@@ -344,15 +352,13 @@ internal object ConstantTableImageExporter {
             if (includeUnplayed) add(Bucket(labels.unplayed, palette.subtle, items.count { it.achievement == null }))
         }.filter { it.count > 0 }
 
-        private fun drawSection(canvas: Canvas, section: ConstantTableSection, top: Float) {
-            val height = sectionHeight(section.entries.size)
-            line(canvas, 44f, top, 1416f, top)
+        private fun drawSection(canvas: Canvas, section: ConstantTableSection, top: Float, height: Float) {
             roundRect(canvas, RectF(44f, top + 23f, 47f, top + 59f), palette.sectionAccent, 1.5f)
             text(canvas, section.levelLabel, 57f, top + 53f, 35f, palette.primary, 750, tracking = -1.4f)
             text(canvas, labels.sectionCount(section.entries.size), 58f, top + 76f, 10f, palette.secondary, maxWidth = 100f)
             if (includeScores) drawVerticalRanks(canvas, section.entries, top, height)
             section.entries.forEachIndexed { index, entry ->
-                drawCell(canvas, entry, 172f + index % COLUMNS * 104.5f, top + 22f + index / COLUMNS * rowHeight)
+                drawCell(canvas, entry, 172f + index % COLUMNS * COLUMN_STRIDE, top + 22f + index / COLUMNS * rowHeight)
             }
         }
 
@@ -476,7 +482,6 @@ internal object ConstantTableImageExporter {
             text(canvas, date, 1416f, top + 58f, 8f, palette.subtle, 500, Paint.Align.RIGHT, .8f)
         }
 
-        private fun sectionHeight(count: Int): Float = ceil(count / COLUMNS.toFloat()) * rowHeight + 28f
 
         private fun text(
             canvas: Canvas, value: String, x: Float, baseline: Float, size: Float, @ColorInt color: Int,
@@ -600,13 +605,10 @@ internal object ConstantTableImageExporter {
     @ColorInt private fun color(value: String): Int = Color.parseColor(value)
     @ColorInt private fun withAlpha(@ColorInt value: Int, alpha: Float): Int = Color.argb((alpha * 255).roundToInt(), Color.red(value), Color.green(value), Color.blue(value))
 
-    private const val WIDTH = 1460
     private const val OUTPUT_WIDTH = 3840
     private const val OUTPUT_SCALE = OUTPUT_WIDTH * 1f / WIDTH
     private const val MAX_WEBP_EDGE = 16383f
     private const val MAX_OUTPUT_PIXELS = 56_000_000f
-    private const val COLUMNS = 12
-    private const val JACKET_SIZE = 94f
     private val RankThresholds = listOf(
         Triple(100.5, "SSS+", "#c28a9e"), Triple(100.0, "SSS", "#c3a164"),
         Triple(99.5, "SS+", "#a08abb"), Triple(99.0, "SS", "#829fc0"),

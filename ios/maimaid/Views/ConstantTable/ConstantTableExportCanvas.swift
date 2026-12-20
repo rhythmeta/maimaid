@@ -17,11 +17,16 @@ struct ConstantTableExportCanvas: ExportCanvas {
                     color: palette.background)
         drawHeader()
         var top = document.sectionTop
-        for section in document.sections {
-            drawSection(section, top: top)
-            top += ConstantTableExportLayout.sectionHeight(
-                count: section.entries.count, includesScores: document.settings.includeScores
-            )
+        for (section, frame) in zip(document.sections, document.sectionFrames) {
+            let rowTop = document.sectionTop + frame.minY
+            if frame.minX == 0 {
+                line(from: CGPoint(x: 44, y: rowTop), to: CGPoint(x: 1416, y: rowTop), color: palette.line, width: 0.8)
+            }
+            context.saveGState()
+            context.translateBy(x: frame.minX, y: 0)
+            drawSection(section, top: rowTop, height: frame.height)
+            context.restoreGState()
+            top = rowTop + frame.height
         }
         if document.sections.isEmpty {
             text(document.labels.empty, x: 730, baseline: top + 85, size: 18,

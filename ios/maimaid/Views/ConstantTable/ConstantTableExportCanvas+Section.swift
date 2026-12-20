@@ -1,12 +1,8 @@
 import CoreGraphics
 
 extension ConstantTableExportCanvas {
-    mutating func drawSection(_ section: ConstantTableSection, top: CGFloat) {
+    mutating func drawSection(_ section: ConstantTableSection, top: CGFloat, height: CGFloat) {
         let includesScores = document.settings.includeScores
-        let height = ConstantTableExportLayout.sectionHeight(
-            count: section.entries.count, includesScores: includesScores
-        )
-        line(from: CGPoint(x: 44, y: top), to: CGPoint(x: 1416, y: top), color: palette.line, width: 0.8)
         roundedRect(CGRect(x: 44, y: top + 23, width: 3, height: 36), color: chartAccent, radius: 1.5)
         text(section.levelLabel, x: 57, baseline: top + 53, size: 35,
              color: palette.primary, weight: 750, tracking: -1.4)
@@ -14,9 +10,10 @@ extension ConstantTableExportCanvas {
              color: palette.secondary, maxWidth: 100)
         if includesScores { drawVerticalRanks(section.entries, top: top, height: height) }
         let rowHeight = ConstantTableExportLayout.rowHeight(includesScores: includesScores)
+        let columns = ConstantTableExportLayout.columns
         for (index, entry) in section.entries.enumerated() {
-            drawCell(entry, x: 172 + CGFloat(index % 12) * 104.5,
-                     y: top + 22 + CGFloat(index / 12) * rowHeight)
+            drawCell(entry, x: 172 + CGFloat(index % columns) * ConstantTableExportLayout.columnStride,
+                     y: top + 22 + CGFloat(index / columns) * rowHeight)
         }
     }
 

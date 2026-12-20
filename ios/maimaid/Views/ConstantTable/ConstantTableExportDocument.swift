@@ -4,6 +4,7 @@ import Foundation
 /// Immutable poster snapshot, including wrapped filters and stable achievement ordering.
 struct ConstantTableExportDocument {
     let sections: [ConstantTableSection]
+    let sectionFrames: [CGRect]
     let settings: ConstantTableSettings
     let labels: ConstantTableExportLabels
     let date: String
@@ -13,11 +14,7 @@ struct ConstantTableExportDocument {
     var headerHeight: CGFloat { filterLines.isEmpty ? 248 : 304 + CGFloat(filterLines.count - 1) * 19 }
     var sectionTop: CGFloat { headerHeight + 26 }
     var height: CGFloat {
-        sectionTop + sections.reduce(CGFloat.zero) {
-            $0 + ConstantTableExportLayout.sectionHeight(
-                count: $1.entries.count, includesScores: settings.includeScores
-            )
-        } + (sections.isEmpty ? 195 : 0) + 88
+        sectionTop + (sectionFrames.last?.maxY ?? 195) + 88
     }
     var rangeLabel: String {
         let levels = settings.utageOnly ? entries.map(\.level).filter(\.isFinite) : []
@@ -31,6 +28,9 @@ struct ConstantTableExportDocument {
         server: String, currentVersion: String?, locale: Locale = .current, date: Date = .now
     ) {
         self.settings = settings
+        sectionFrames = ConstantTableExportLayout.sectionFrames(
+            counts: sections.map { $0.entries.count }, includesScores: settings.includeScores
+        )
         self.sections = sections.map { section in
             guard settings.includeScores else { return section }
             return ConstantTableSection(

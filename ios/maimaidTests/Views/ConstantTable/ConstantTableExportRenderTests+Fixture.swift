@@ -7,6 +7,24 @@ import WebP
 @testable import maimaid
 
 extension ConstantTableExportRenderTests {
+    @Test("Six sparse groups render as two rows with full-sized artwork")
+    func rendersCompactPoster() throws {
+        let fixture = try realisticFixture()
+        let sections = zip(fixture.sections, [1, 2, 3, 3, 1, 2]).map { section, count in
+            ConstantTableSection(levelLabel: section.levelLabel, entries: Array(section.entries.prefix(count)))
+        }
+        var settings = ConstantTableSettings()
+        settings.minLevel = 14.5
+        settings.includeScores = false
+        let image = try #require(ConstantTableExportImageView.renderCGImage(
+            sections: sections, settings: settings, server: "cn", currentVersion: "PRiSM PLUS",
+            colorScheme: .dark, locale: Locale(identifier: "zh-Hans"), coverImages: fixture.covers
+        ))
+        let size = ConstantTableExportLayout.outputSize(height: 248 + 26 + 2 * 157 + 88)
+        #expect(image.height == Int(size.height))
+        try dump(image, name: "constant-compact")
+    }
+
     @Test("Real preview songs exercise multiple rows, tall rank labels, and game metadata", arguments: [false, true])
     func rendersRealisticFixture(dark: Bool) async throws {
         let fixture = try realisticFixture()

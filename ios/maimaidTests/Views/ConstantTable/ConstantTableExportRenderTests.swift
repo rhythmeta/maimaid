@@ -186,7 +186,10 @@ struct ConstantTableExportRenderTests {
             let entries = [entry("unplayed"), entry("played", score: 100.5)]
             let document = self.document(entries: entries, settings: settings)
             let image = try #require(ConstantTableExportImageView.renderCGImage(
-                sections: [ConstantTableSection(levelLabel: "14.5", entries: entries)], settings: settings,
+                sections: [
+                    ConstantTableSection(levelLabel: "14.5", entries: entries),
+                    ConstantTableSection(levelLabel: "14.4", entries: [entry("next", score: 99, level: 14.4)])
+                ], settings: settings,
                 server: "cn", currentVersion: "PRiSM PLUS", colorScheme: dark ? .dark : .light,
                 locale: Locale(identifier: "zh-Hans"), coverImages: ["cover": cover]
             ))
@@ -201,6 +204,12 @@ struct ConstantTableExportRenderTests {
                     "Unplayed jacket retains its magenta artwork, sampled RGB \(unplayed)")
             let played = try pixel(image, x: 172 + 5, y: positionY)
             #expect(played[0] < 100 && played[2] < 100, "Played rank strip sampled RGB \(played)")
+            let nextX: CGFloat = 172 + 358.5 + 5
+            let nextCover = try pixel(image, x: nextX, y: document.sectionTop + 22 + 30)
+            let nextRank = try pixel(image, x: nextX, y: positionY)
+            #expect(nextCover[0] > 240 && nextCover[2] > 240)
+            #expect(nextRank[0] < 100 && nextRank[2] < 100)
+            #expect(image.height == Int(ConstantTableExportLayout.outputSize(height: document.height).height))
             let background = dark ? [17, 19, 22] : [246, 246, 246]
             var ringPixels = 0
             for positionX in 970...1280 {
