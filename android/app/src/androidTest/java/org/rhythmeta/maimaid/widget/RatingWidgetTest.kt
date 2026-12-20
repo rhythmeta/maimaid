@@ -3,6 +3,7 @@ package org.rhythmeta.maimaid.widget
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import android.os.Build
@@ -12,6 +13,7 @@ import android.widget.ImageView
 import androidx.core.graphics.createBitmap
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.rhythmeta.maimaid.R
@@ -19,6 +21,16 @@ import org.rhythmeta.maimaid.R
 class RatingWidgetTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
+
+    @Test
+    fun widgetLaunchMatchesAppIconWithoutNavigationOverrides() {
+        val launcher = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName))
+        val intent = context.widgetLaunchIntent()
+        assertTrue("Expected $launcher, got $intent", intent.filterEquals(launcher))
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, intent.flags)
+        assertNull(intent.extras)
+        assertNull(intent.data)
+    }
 
     @Test
     fun providerIsFixedSquare() {

@@ -1,6 +1,7 @@
 package org.rhythmeta.maimaid.widget
 
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -22,8 +23,6 @@ import androidx.core.graphics.createBitmap
 import org.rhythmeta.maimaid.MainActivity
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.ui.util.ratingGradientColors
-
-const val WidgetDestinationExtra = "maimaid_widget_destination"
 
 // Draw in a square coordinate space so launchers scale the entire layout together.
 internal fun Context.ratingWidget(
@@ -95,8 +94,9 @@ internal fun Context.ratingWidget(
         label(getString(message), 12f, 128f, 11f)
     }
 
-    val intent = Intent(this, MainActivity::class.java).putExtra(WidgetDestinationExtra, "home")
-    val click = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    val click = PendingIntent.getActivity(
+        this, 0, widgetLaunchIntent(), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
     return RemoteViews(packageName, R.layout.widget_rating).apply {
         setOnClickPendingIntent(R.id.widget_root, click)
         setViewVisibility(R.id.widget_loading, View.GONE)
@@ -104,3 +104,8 @@ internal fun Context.ratingWidget(
         setContentDescription(R.id.widget_content, description.joinToString(", "))
     }
 }
+
+internal fun Context.widgetLaunchIntent(): Intent =
+    Intent.makeMainActivity(ComponentName(this, MainActivity::class.java))
+        .setPackage(packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

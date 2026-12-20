@@ -19,13 +19,9 @@ import org.rhythmeta.maimaid.core.LogReportExporter
 import org.rhythmeta.maimaid.core.data.SgwcmaidDeepLink
 import org.rhythmeta.maimaid.core.data.SongCollectionExport
 import org.rhythmeta.maimaid.ui.MaimaidApp
-import org.rhythmeta.maimaid.ui.navigation.AppDetail
 import org.rhythmeta.maimaid.ui.theme.MaimaidTheme
-import org.rhythmeta.maimaid.widget.WidgetDestinationExtra
 
 class MainActivity : ComponentActivity() {
-    private val widgetDetail = mutableStateOf<AppDetail?>(null)
-    private val widgetHomeRequest = mutableStateOf(false)
     private val pendingCollectionImport = mutableStateOf<SongCollectionExport?>(null)
     private var collectionResolutionJob: kotlinx.coroutines.Job? = null
 
@@ -39,7 +35,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        applyWidgetRoute(intent)
         dispatchAuthIntent(intent)
         dispatchCollectionIntent(intent)
         // A configuration change re-delivers the same intent. Only handle it once so rotating the
@@ -70,8 +65,6 @@ class MainActivity : ComponentActivity() {
                             viewModel = mainViewModel,
                             container = maimaidApplication.container,
                             onSendLogs = ::sendLogs,
-                            initialDetail = widgetDetail.value,
-                            resetToHome = widgetHomeRequest.value,
                             pendingCollectionImport = pendingCollectionImport.value,
                             onCollectionImportConfirmed = ::confirmCollectionImport,
                             onCollectionImportDismissed = { pendingCollectionImport.value = null },
@@ -87,7 +80,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        applyWidgetRoute(intent)
         dispatchAuthIntent(intent)
         dispatchCollectionIntent(intent)
         // A new tap must work even when it repeats the previous link.
@@ -164,14 +156,6 @@ class MainActivity : ComponentActivity() {
                 Toast.makeText(this@MainActivity, R.string.collections_import_failed, Toast.LENGTH_LONG).show()
             }
         }
-    }
-
-    private fun applyWidgetRoute(intent: Intent?) {
-        val route = intent?.getStringExtra(WidgetDestinationExtra)
-        widgetHomeRequest.value = route == "home"
-        widgetDetail.value = route
-            ?.takeIf { it == "best50" }
-            ?.let { AppDetail.BestTable }
     }
 
     private companion object {

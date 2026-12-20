@@ -220,8 +220,6 @@ fun MaimaidApp(
     viewModel: MainViewModel,
     container: AppContainer,
     onSendLogs: () -> Unit,
-    initialDetail: AppDetail? = null,
-    resetToHome: Boolean = false,
     pendingCollectionImport: SongCollectionExport? = null,
     onCollectionImportConfirmed: (SongCollectionExport) -> Unit = {},
     onCollectionImportDismissed: () -> Unit = {},
@@ -326,22 +324,6 @@ fun MaimaidApp(
     var selectedCollectionId by rememberSaveable { mutableStateOf<String?>(null) }
     var collectionsRenameRequested by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(catalogReady, initialDetail, resetToHome) {
-        if (!catalogReady) return@LaunchedEffect
-        when {
-            resetToHome -> {
-                navBackStack.clear()
-                navBackStack.add(AppRoute.Home)
-                destination = RootDestination.Home
-            }
-            initialDetail != null -> {
-                navBackStack.clear()
-                navBackStack.add(AppRoute.Home)
-                navBackStack.add(initialDetail.toRoute())
-                destination = RootDestination.Home
-            }
-        }
-    }
     // A cabinet QR link ("open with" from WeChat) only prefills the import field. The hand-off is
     // consumed once the page owns the code, and the import itself always waits for the user.
     LaunchedEffect(catalogReady, initialSgwcmaidCode) {
