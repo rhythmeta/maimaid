@@ -107,7 +107,14 @@ internal fun ExpandableBottomSheet(
     var mounted by remember { mutableStateOf(visible) }
     var locallyDismissed by remember { mutableStateOf(false) }
     val currentDismissRequest by rememberUpdatedState(onDismissRequest)
+    val currentVisible by rememberUpdatedState(visible)
     val dialogWindowHandle = remember { DialogWindowHandle() }
+    val dismiss: () -> Unit = {
+        if (currentVisible) {
+            dialogWindowHandle.disableInput()
+            currentDismissRequest()
+        }
+    }
 
     LaunchedEffect(visible) {
         if (visible) {
@@ -119,26 +126,25 @@ internal fun ExpandableBottomSheet(
 
     if ((visible || mounted) && !locallyDismissed) {
         Dialog(
-            onDismissRequest = currentDismissRequest,
+            onDismissRequest = dismiss,
             properties = DialogProperties(
                 usePlatformDefaultWidth = false,
                 decorFitsSystemWindows = false,
             ),
         ) {
-            ConfigurePlatformDialog(dialogWindowHandle)
+            ConfigurePlatformDialog(dialogWindowHandle, visible)
             ExpandableBottomSheetLayout(
                 visible = visible,
                 expandActionLabel = expandActionLabel,
                 collapseActionLabel = collapseActionLabel,
                 expandedStateDescription = expandedStateDescription,
                 halfExpandedStateDescription = halfExpandedStateDescription,
-                onDismissRequest = currentDismissRequest,
-                onExitAnimationFinished = { mounted = false },
+                onDismissRequest = dismiss,
+                onExitAnimationFinished = { if (!currentVisible) mounted = false },
                 onGestureDismissed = {
-                    dialogWindowHandle.disableTouch()
                     locallyDismissed = true
                     mounted = false
-                    currentDismissRequest()
+                    dismiss()
                 },
                 header = header,
                 content = content,
@@ -211,8 +217,11 @@ private fun ExpandableBottomSheetLayout(
                 entranceComplete = true
             } else {
                 entranceComplete = false
-                state.animateTo(BottomSheetAnchor.Hidden, BottomSheetAnimationSpec)
-                onExitAnimationFinished()
+                try {
+                    state.animateTo(BottomSheetAnchor.Hidden, BottomSheetAnimationSpec)
+                } finally {
+                    onExitAnimationFinished()
+                }
             }
         }
         LaunchedEffect(state.settledValue, entranceComplete, visible) {
@@ -376,24 +385,31 @@ private fun ExpandableBottomSheetHeader(
     }
 }
 
+// The full-screen dialog outlives the visible sheet while its exit spring settles.
+private const val ExitingWindowFlags =
+    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+
 private class DialogWindowHandle {
     var window: Window? = null
 
-    fun disableTouch() {
-        window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+    fun disableInput() {
+        window?.addFlags(ExitingWindowFlags)
     }
 }
 
 @Composable
-private fun ConfigurePlatformDialog(handle: DialogWindowHandle) {
+private fun ConfigurePlatformDialog(handle: DialogWindowHandle, visible: Boolean) {
     val view = LocalView.current
-    DisposableEffect(view, handle) {
+    DisposableEffect(view, handle, visible) {
         val window = (view.parent as? DialogWindowProvider)?.window
         handle.window = window
         window?.apply {
-            clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+            // Also cover programmatic closes and reopening before the previous exit finishes.
+            setFlags(
+                if (visible) 0 else ExitingWindowFlags,
+                ExitingWindowFlags or WindowManager.LayoutParams.FLAG_DIM_BEHIND,
+            )
             setDimAmount(0f)
-            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
         onDispose {
             if (handle.window === window) {
