@@ -10,11 +10,42 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.rhythmeta.maimaid.core.data.ConstantTableEntry
 import org.rhythmeta.maimaid.core.data.ConstantTableSettings
 import org.rhythmeta.maimaid.ui.catalog.CatalogFilterSettings
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConstantTableSettingsControllerTest {
+    private fun chart(level: Double, index: Int) = ConstantTableEntry(
+        id = "chart-$index", songIdentifier = "song", songTitle = "Song", imageName = "",
+        difficulty = "master", type = "dx", level = level, rank = null, fc = null, fs = null,
+        category = if (level < 10) "sparse" else "dense",
+    )
+
+    private val uniform = (10..150).map { chart(it / 10.0, it) }
+
+    @Test
+    fun restoredRangesAndFilterChangesRespectTheCatalogBudget() = runTest {
+        val stored = MutableStateFlow(ConstantTableSettings(1.0, 15.0))
+        val controller = ConstantTableSettingsController(backgroundScope, stored) { update ->
+            stored.value = update(stored.value)
+        }
+        runCurrent()
+        val charts = listOf(1.0, 4.0, 7.0, 13.0, 13.0, 14.0, 14.1).mapIndexed { index, level -> chart(level, index) }
+        controller.setEntries(charts + chart(13.0, 8).copy(isUtage = true))
+        runCurrent()
+        assertEquals(12.9, stored.value.maxLevel, 0.0)
+        controller.setFilterSettings(CatalogFilterSettings(selectedCategories = setOf("sparse")))
+        controller.setMaximumLevel(15.0)
+        controller.finishConstantRangeChange()
+        runCurrent()
+        assertEquals(1.0..15.0, stored.value.minLevel..stored.value.maxLevel)
+        controller.setFilterSettings(CatalogFilterSettings())
+        runCurrent()
+        assertEquals(12.9, stored.value.maxLevel, 0.0)
+        assertEquals(stored.value, controller.appliedSettings.value)
+    }
+
     @Test
     fun waitsForSavedSettingsAndNeverWritesDefaultsDuringLoading() = runTest {
         val stored = MutableSharedFlow<ConstantTableSettings>()
@@ -89,6 +120,7 @@ class ConstantTableSettingsControllerTest {
             }
             runCurrent()
 
+            controller.setEntries(uniform)
             if (case.isMinimum) controller.setMinimumLevel(case.requested)
             else controller.setMaximumLevel(case.requested)
 
@@ -114,6 +146,7 @@ class ConstantTableSettingsControllerTest {
             stored.value = update(stored.value)
         }
         runCurrent()
+        controller.setEntries(uniform)
         controller.setMinimumLevel(13.0)
         controller.setMinimumLevel(12.9)
         controller.setMinimumLevel(12.8)

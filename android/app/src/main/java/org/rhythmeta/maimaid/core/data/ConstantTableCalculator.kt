@@ -145,7 +145,7 @@ object ConstantTableCalculator {
     private val scoreComparator = compareByDescending<ConstantTableEntry> { it.achievement }
         .then(entryComparator)
 
-    private const val LevelPrecisionTolerance = 0.0000001
+    internal const val LevelPrecisionTolerance = 0.0000001
     private val RegularDifficulties = setOf("basic", "advanced", "expert", "master", "remaster", "utage")
 
     private fun difficultyOrder(difficulty: String): Int = when (difficulty.lowercase()) {

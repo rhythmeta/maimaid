@@ -10,6 +10,8 @@ final class ConstantTableViewModel {
     private(set) var songMap: [String: Song] = [:]
     private(set) var appliedSettings: ConstantTableSettings
     private(set) var isLoading = true
+    private var catalogLimit = ConstantTableRangeLimit(levels: [])
+    private var rangeLimit = ConstantTableRangeLimit(levels: [])
     private var entries: [ConstantTableEntry] = []
     @ObservationIgnored private var calculationTask: Task<Void, Never>?
 
@@ -38,6 +40,7 @@ final class ConstantTableViewModel {
             var settings = preferences.settings
             settings.updateFilters(newValue)
             preferences.settings = settings
+            updateRangeLimit()
         }
     }
 
@@ -47,7 +50,9 @@ final class ConstantTableViewModel {
     }
 
     func setRange(minimum: Double, maximum: Double) {
-        preferences.settings = preferences.settings.adjustingRange(minLevel: minimum, maxLevel: maximum)
+        preferences.settings = preferences.settings.adjustingRange(
+            minLevel: minimum, maxLevel: maximum, limit: rangeLimit
+        )
     }
 
     func settingsDidChange() {
@@ -69,7 +74,9 @@ final class ConstantTableViewModel {
 
     func applyImmediately() {
         cancelPendingCalculation()
-        let settings = preferences.settings.normalized()
+        let current = preferences.settings
+        let settings = current.adjustingRange(minLevel: current.minLevel, maxLevel: current.maxLevel, limit: rangeLimit)
+        preferences.settings = settings
         sections = ConstantTableCalculator.sections(entries: entries, settings: settings)
         appliedSettings = settings
     }
@@ -81,6 +88,7 @@ final class ConstantTableViewModel {
 
     func restoreSettings() {
         preferences.reload()
+        updateRangeLimit()
         applyImmediately()
     }
 
@@ -119,9 +127,23 @@ final class ConstantTableViewModel {
         }
         guard !Task.isCancelled else { return }
         entries = loadedEntries
+        catalogLimit = ConstantTableRangeLimit(levels: entries.compactMap { $0.isUtage ? nil : $0.level })
+        updateRangeLimit()
         songMap = loadedSongs
         applyImmediately()
         isLoading = false
+    }
+
+    private func updateRangeLimit() {
+        let settings = preferences.settings
+        guard settings.hasFilters else {
+            rangeLimit = catalogLimit
+            return
+        }
+        let levels = entries.compactMap { entry in
+            !entry.isUtage && ConstantTableCalculator.matchesFilters(entry, settings: settings) ? entry.level : nil
+        }
+        rangeLimit = ConstantTableRangeLimit(levels: levels, maximumCharts: catalogLimit.maximumCharts)
     }
 
     private static func constantLevel(for sheet: Sheet, server: GameServer) -> Double? {

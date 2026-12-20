@@ -6,13 +6,13 @@ import org.junit.Test
 
 class ConstantTableSettingsTest {
     @Test
-    fun `normalization rounds orders and caps restored bounds at eleven groups`() {
+    fun `normalization preserves wide ranges until the catalog loads`() {
         assertEquals(
-            ConstantTableSettings(minLevel = 13.4, maxLevel = 14.4),
+            ConstantTableSettings(minLevel = 13.4, maxLevel = 14.9),
             ConstantTableSettings(minLevel = 14.89, maxLevel = 13.36).normalized(),
         )
         assertEquals(
-            ConstantTableSettings(minLevel = 1.0, maxLevel = 2.0),
+            ConstantTableSettings(minLevel = 1.0, maxLevel = 15.0),
             ConstantTableSettings(minLevel = -10.0, maxLevel = 30.0).normalized(),
         )
         assertEquals(

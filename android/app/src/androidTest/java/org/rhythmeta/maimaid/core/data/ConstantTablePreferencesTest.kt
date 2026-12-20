@@ -177,7 +177,7 @@ class ConstantTablePreferencesTest {
         assertEquals(ConstantTableSettings(), repository.constantTableSettings.first())
 
         repository.restoreBackupSettings(listOf(setting("""{"minLevel":-8,"maxLevel":30,"includeScores":true}""")))
-        assertEquals(ConstantTableSettings(minLevel = 1.0, maxLevel = 2.0, includeScores = true), repository.constantTableSettings.first())
+        assertEquals(ConstantTableSettings(minLevel = 1.0, maxLevel = 15.0, includeScores = true), repository.constantTableSettings.first())
 
         repository.restoreBackupSettings(listOf(setting("""{"includeScores":true,"futureOption":true}""")))
         assertEquals(ConstantTableSettings(includeScores = true), repository.constantTableSettings.first())

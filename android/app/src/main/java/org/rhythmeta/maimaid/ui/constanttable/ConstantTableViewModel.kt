@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import org.rhythmeta.maimaid.core.AppContainer
@@ -36,6 +37,7 @@ class ConstantTableViewModel(
 
     private val calculatedState = combine(
         container.constantTableRepository.observeConstantTable()
+            .onEach { settingsController.setEntries(it.entries) }
             .map<ConstantTableResponse, ConstantTableResponse?> { it }
             .onStart { emit(null) },
         settingsController.appliedSettings,
@@ -55,12 +57,7 @@ class ConstantTableViewModel(
         } else {
             val filteredResponse = response.copy(
                 entries = response.entries.filter { entry ->
-                    entry.isUtage == utageOnly &&
-                        (filters.showFavoritesOnly.not() || entry.isFavorite) &&
-                        (filters.selectedCategories.isEmpty() || entry.category in filters.selectedCategories) &&
-                        (filters.selectedVersions.isEmpty() || entry.version in filters.selectedVersions) &&
-                        (filters.hideUnavailableSongs.not() || entry.isAvailableAnywhere) &&
-                        (filters.showPlayableSongsOnly.not() || entry.isPlayableOnActiveServer)
+                    entry.isUtage == utageOnly && filters.matchesChart(entry)
                 },
             )
             ConstantTableUiState(

@@ -1,7 +1,7 @@
 import Foundation
 
 enum ConstantTableCalculator {
-    private static let precisionTolerance = 0.0000001
+    static let precisionTolerance = 0.0000001
 
     static func sections(entries: [ConstantTableEntry], settings: ConstantTableSettings) -> [ConstantTableSection] {
         let settings = settings.normalized()
@@ -12,15 +12,7 @@ enum ConstantTableCalculator {
                 guard entry.level >= settings.minLevel - precisionTolerance,
                       entry.level <= settings.maxLevel + precisionTolerance else { return false }
             }
-            if settings.showFavoritesOnly && !entry.isFavorite { return false }
-            if !settings.selectedCategories.isEmpty,
-               !settings.selectedCategories.contains(entry.category) { return false }
-            if !settings.selectedVersions.isEmpty {
-                guard let version = entry.version, settings.selectedVersions.contains(version) else { return false }
-            }
-            if settings.showPlayableSongsOnly && !entry.isPlayableOnActiveServer { return false }
-            if settings.hideUnavailableSongs && !entry.isAvailableAnywhere { return false }
-            return true
+            return matchesFilters(entry, settings: settings)
         }
         return Dictionary(grouping: filtered, by: { constantKey(for: $0.level) })
             .map { level, entries in
@@ -30,6 +22,18 @@ enum ConstantTableCalculator {
                 )
             }
             .sorted { (Double($0.levelLabel) ?? 0) > (Double($1.levelLabel) ?? 0) }
+    }
+
+    static func matchesFilters(_ entry: ConstantTableEntry, settings: ConstantTableSettings) -> Bool {
+        if settings.showFavoritesOnly && !entry.isFavorite { return false }
+        if !settings.selectedCategories.isEmpty,
+           !settings.selectedCategories.contains(entry.category) { return false }
+        if !settings.selectedVersions.isEmpty {
+            guard let version = entry.version, settings.selectedVersions.contains(version) else { return false }
+        }
+        if settings.showPlayableSongsOnly && !entry.isPlayableOnActiveServer { return false }
+        if settings.hideUnavailableSongs && !entry.isAvailableAnywhere { return false }
+        return true
     }
 
     private static func constantKey(for level: Double) -> String {

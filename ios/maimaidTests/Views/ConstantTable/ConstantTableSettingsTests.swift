@@ -4,8 +4,8 @@ import Testing
 
 @MainActor
 struct ConstantTableSettingsTests {
-    @Test("Restored ranges clamp, snap, sort and retain at most eleven groups", arguments: [
-        (-2.0, 20.0, 1.0, 2.0), (14.9, 14.2, 14.2, 14.9), (13.94, 14.06, 13.9, 14.1),
+    @Test("Restored ranges clamp, snap, sort before applying the catalog budget", arguments: [
+        (-2.0, 20.0, 1.0, 15.0), (14.9, 14.2, 14.2, 14.9), (13.94, 14.06, 13.9, 14.1),
         (15.0, 15.0, 15.0, 15.0), (Double.nan, 13.0, 14.0, 15.0)
     ])
     func normalizedBounds(lower: Double, upper: Double, expectedLower: Double, expectedUpper: Double) {
@@ -17,13 +17,26 @@ struct ConstantTableSettingsTests {
 
     @Test("Moving either endpoint keeps it and makes the opposite endpoint follow")
     func followingEndpoint() {
+        let limit = ConstantTableRangeLimit(levels: (10...150).map { Double($0) / 10 })
         let original = ConstantTableSettings(minLevel: 13, maxLevel: 14)
-        let down = original.adjustingRange(minLevel: 12.7, maxLevel: 14)
-        let upward = original.adjustingRange(minLevel: 13, maxLevel: 14.3)
+        let down = original.adjustingRange(minLevel: 12.7, maxLevel: 14, limit: limit)
+        let upward = original.adjustingRange(minLevel: 13, maxLevel: 14.3, limit: limit)
 
         #expect(down.range == 12.7...13.7)
         #expect(upward.range == 13.3...14.3)
-        #expect(upward.adjustingRange(minLevel: 13, maxLevel: 14.3, previousRequestedRange: 13...14.3) == upward)
+        #expect(upward.adjustingRange(
+            minLevel: 13, maxLevel: 14.3, limit: limit, previousRequestedRange: 13...14.3
+        ) == upward)
+    }
+
+    @Test("The densest inclusive window sets a chart budget, not a fixed span")
+    func chartBudget() {
+        let limit = ConstantTableRangeLimit(levels: [1, 4, 7, 13, 13, 14, 14.1])
+        #expect(limit.maximumCharts == 3)
+        let settings = ConstantTableSettings()
+        #expect(settings.adjustingRange(minLevel: 1, maxLevel: 15, limit: limit).range == 1...12.9)
+        #expect(!limit.exceedsLimit(lower: 10, upper: 70))
+        #expect(limit.exceedsLimit(lower: 130, upper: 141))
     }
 
     @Test("All visible settings survive encoding and Catalog filter conversion")

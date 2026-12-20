@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.rhythmeta.maimaid.core.data.ConstantTableEntry
 import org.rhythmeta.maimaid.core.data.ConstantTableRange
 import org.rhythmeta.maimaid.core.data.ConstantTableSettings
 import org.rhythmeta.maimaid.ui.catalog.CatalogFilterSettings
@@ -23,6 +24,11 @@ internal class ConstantTableSettingsController(
     private val applied = MutableStateFlow<ConstantTableSettings?>(null)
     val requestedSettings = requested.asStateFlow()
     val appliedSettings = applied.asStateFlow()
+
+    private var regularEntries = emptyList<ConstantTableEntry>()
+    private var catalogRange = ConstantTableRange(emptyList())
+    private var rangeLimit = catalogRange
+    private var indexedFilters: CatalogFilterSettings? = null
 
     private val writeMutex = Mutex()
     private var rangeUpdateJob: Job? = null
@@ -72,7 +78,37 @@ internal class ConstantTableSettingsController(
                     )
                     if (pendingRange == null) previousRequestedRange = range
                 }
+                reconcileRange()
             }
+        }
+    }
+
+    fun setEntries(entries: List<ConstantTableEntry>) {
+        regularEntries = entries.filterNot(ConstantTableEntry::isUtage)
+        catalogRange = ConstantTableRange(regularEntries.map(ConstantTableEntry::level))
+        indexedFilters = null
+        reconcileRange()
+    }
+
+    private fun reconcileRange() {
+        val current = requested.value ?: return
+        if (current.utageOnly) return
+        val filters = current.catalogFilters()
+        if (filters != indexedFilters) {
+            indexedFilters = filters
+            rangeLimit = if (filters == CatalogFilterSettings()) catalogRange else {
+                val levels = regularEntries.mapNotNull { if (filters.matchesChart(it)) it.level else null }
+                ConstantTableRange(levels, catalogRange.maximumCharts)
+            }
+        }
+        val range = current.minLevel..current.maxLevel
+        val constrained = rangeLimit.adjust(range, current.minLevel, current.maxLevel)
+        if (constrained != range) {
+            rangeUpdateJob?.cancel()
+            previousRequestedRange = constrained
+            pendingRange = constrained
+            requested.value = current.copy(minLevel = constrained.start, maxLevel = constrained.endInclusive)
+            applyAndStoreRange(constrained, ++rangeRevision)
         }
     }
 
@@ -95,7 +131,7 @@ internal class ConstantTableSettingsController(
         val current = requested.value ?: return
         if (!minLevel.isFinite() || !maxLevel.isFinite()) return
         val currentRange = current.minLevel..current.maxLevel
-        val range = ConstantTableRange.adjust(currentRange, minLevel, maxLevel, previousRequestedRange)
+        val range = rangeLimit.adjust(currentRange, minLevel, maxLevel, previousRequestedRange)
         previousRequestedRange = minLevel..maxLevel
         if (range == currentRange) return
         val revision = ++rangeRevision
@@ -163,6 +199,7 @@ internal class ConstantTableSettingsController(
         pendingFilters = supportedFilters
         requested.value = updated
         applied.value = checkNotNull(applied.value).withCatalogFilters(supportedFilters)
+        reconcileRange()
         scope.launch {
             writeMutex.withLock {
                 if (pendingFilters == supportedFilters) {
@@ -181,6 +218,7 @@ internal class ConstantTableSettingsController(
         pendingUtageOnly = utageOnly
         requested.value = current.copy(utageOnly = utageOnly)
         applied.value = checkNotNull(applied.value).copy(utageOnly = utageOnly)
+        reconcileRange()
         scope.launch {
             writeMutex.withLock {
                 if (pendingUtageOnly == utageOnly) {
@@ -209,3 +247,10 @@ private fun ConstantTableSettings.withCatalogFilters(filters: CatalogFilterSetti
     hideUnavailableSongs = filters.hideUnavailableSongs,
     showPlayableSongsOnly = filters.showPlayableSongsOnly,
 )
+
+internal fun CatalogFilterSettings.matchesChart(entry: ConstantTableEntry): Boolean =
+    (!showFavoritesOnly || entry.isFavorite) &&
+        (selectedCategories.isEmpty() || entry.category in selectedCategories) &&
+        (selectedVersions.isEmpty() || entry.version in selectedVersions) &&
+        (!hideUnavailableSongs || entry.isAvailableAnywhere) &&
+        (!showPlayableSongsOnly || entry.isPlayableOnActiveServer)

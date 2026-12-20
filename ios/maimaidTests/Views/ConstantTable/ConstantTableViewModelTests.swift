@@ -8,10 +8,10 @@ struct ConstantTableViewModelTests {
     @Test("Independent sliders preserve the dragged endpoint, including crossing and boundary values", arguments: [
         (true, 13.7...14.2, 14.6, 14.6...14.6),
         (false, 13.7...14.2, 13.3, 13.3...13.3),
-        (true, 14.0...15.0, 12.7, 12.7...13.7),
-        (false, 13.7...14.2, 14.9, 13.9...14.9),
-        (true, 14.0...15.0, 1.0, 1.0...2.0),
-        (false, 1.0...2.0, 15.0, 14.0...15.0),
+        (true, 14.0...15.0, 12.7, 12.7...15),
+        (false, 13.7...14.2, 14.9, 13.7...14.9),
+        (true, 14.0...15.0, 1.0, 1.0...15.0),
+        (false, 1.0...2.0, 15.0, 1.0...15.0),
         (true, 1.0...2.0, 15.0, 15.0...15.0),
         (false, 14.0...15.0, 1.0, 1.0...1.0),
         (true, 14.2...14.2, 14.2, 14.2...14.2),
@@ -54,13 +54,13 @@ struct ConstantTableViewModelTests {
 
         model.setRange(minimum: 12.7, maximum: 15)
         model.settingsDidChange()
-        #expect(preferences.settings.range == 12.7...13.7)
+        #expect(preferences.settings.range == 12.7...15)
         #expect(model.appliedSettings.range == 14...15)
         #expect(model.isPending)
         model.finishRangeChange(editing: true)
         #expect(model.isPending)
         model.finishRangeChange(editing: false)
-        #expect(model.appliedSettings.range == 12.7...13.7)
+        #expect(model.appliedSettings.range == 12.7...15)
         #expect(model.isPending == false)
 
         preferences.settings.includeScores = true
@@ -71,6 +71,42 @@ struct ConstantTableViewModelTests {
         #expect(model.appliedSettings == ConstantTableSettings())
         #expect(preferences.settings == ConstantTableSettings())
         #expect(model.isPending == false)
+    }
+
+    @Test("Restoring and changing filters enforce the server chart budget")
+    func chartCountLimit() async throws {
+        let name = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer {
+            defaults.removePersistentDomain(forName: name)
+            ScoreService.shared.invalidateAllCaches()
+        }
+        let container = try makeContainer()
+        let context = container.mainContext
+        _ = insertProfiles(in: context)
+        let songs = [1.0, 4, 7, 13, 13, 14, 14.1].enumerated().map { index, level in
+            let song = makeSong("song-\(index)", category: index < 3 ? "sparse" : "dense")
+            song.sheets[0].intlInternalLevelValue = level
+            context.insert(song)
+            return song
+        }
+        try context.save()
+        let preferences = ConstantTablePreferences(defaults: defaults)
+        preferences.settings = ConstantTableSettings(minLevel: 1, maxLevel: 15)
+        let model = ConstantTableViewModel(preferences: preferences)
+        await model.load(songs: songs, server: .intl, context: context)
+        #expect(model.appliedSettings.range == 1...12.9)
+        #expect(model.chartCount == 3)
+        model.maximumLevel = 15
+        #expect(model.minimumLevel == 13.1)
+        model.filters = FilterSettings(selectedCategories: ["sparse"])
+        model.minimumLevel = 1
+        model.applyImmediately()
+        #expect(model.appliedSettings.range == 1...15)
+        #expect(model.chartCount == 3)
+        model.filters = FilterSettings()
+        model.applyImmediately()
+        #expect(model.appliedSettings.range == 1...12.9)
     }
 
     @Test("Loading uses current-server constants and only the active profile's scores")

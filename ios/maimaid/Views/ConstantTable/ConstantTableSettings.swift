@@ -1,8 +1,6 @@
 import Foundation
 
 struct ConstantTableSettings: Codable, Equatable, Sendable {
-    static let maximumGroupCount = 11
-
     var minLevel = 14.0
     var maxLevel = 15.0
     var includeScores = false
@@ -42,7 +40,7 @@ struct ConstantTableSettings: Codable, Equatable, Sendable {
         showPlayableSongsOnly = filters.showOnlyPlayableSongs
     }
 
-    /// Restored ranges use the lower bound as their anchor, without slider drag history.
+    /// The chart budget is only known after the catalog loads.
     func normalized() -> Self {
         var result = self
         guard minLevel.isFinite, maxLevel.isFinite else {
@@ -53,32 +51,31 @@ struct ConstantTableSettings: Codable, Equatable, Sendable {
         let first = Self.tenths(minLevel)
         let second = Self.tenths(maxLevel)
         let lower = min(first, second)
-        let upper = min(max(first, second), lower + Self.maximumGroupCount - 1)
+        let upper = max(first, second)
         result.minLevel = Double(lower) / 10
         result.maxLevel = Double(upper) / 10
         return result
     }
 
-    /// Preserve the dragged endpoint and move the opposite thumb when the span exceeds 1.0.
+    /// Preserve the dragged endpoint and move the opposite thumb when the chart budget is exceeded.
     func adjustingRange(
         minLevel: Double, maxLevel: Double,
-        previousRequestedRange: ClosedRange<Double>? = nil
+        limit: ConstantTableRangeLimit, previousRequestedRange: ClosedRange<Double>? = nil
     ) -> Self {
         guard minLevel.isFinite, maxLevel.isFinite else { return self }
         let first = Self.tenths(minLevel)
         let second = Self.tenths(maxLevel)
         var lower = min(first, second)
         var upper = max(first, second)
-        let maximumSpan = Self.maximumGroupCount - 1
-        if upper - lower > maximumSpan {
-            let previous = previousRequestedRange ?? normalized().range
+        if !utageOnly && limit.exceedsLimit(lower: lower, upper: upper) {
+            let previous = previousRequestedRange ?? range
             let lowerChange = lower - Self.tenths(previous.lowerBound)
             let upperChange = upper - Self.tenths(previous.upperBound)
-            guard lowerChange != 0 || upperChange != 0 else { return self }
-            if abs(lowerChange) >= abs(upperChange) {
-                upper = lower + maximumSpan
-            } else {
-                lower = upper - maximumSpan
+            if previousRequestedRange != nil && lowerChange == 0 && upperChange == 0 { return self }
+            // Restores and filter changes keep the lower bound when neither thumb moved.
+            let keepLower = abs(lowerChange) >= abs(upperChange)
+            while lower < upper && limit.exceedsLimit(lower: lower, upper: upper) {
+                if keepLower { upper -= 1 } else { lower += 1 }
             }
         }
         var result = self
