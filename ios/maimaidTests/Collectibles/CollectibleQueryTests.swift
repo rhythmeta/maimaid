@@ -30,6 +30,13 @@ struct CollectibleQueryTests {
         #expect(try JSONDecoder().decode(CollectibleQuery.self, from: data) == query)
     }
 
+    @Test func blankNameIsSearchableBySpaceAndPlaceholder() async {
+        let items = sample + [Collectible(kind: .title, id: 258147, name: "　", rare: .gold)]
+        for text in [" ", "　", "空白称号", "blank"] {
+            #expect(await CollectibleQuery(text: text).filter(items).map(\.id) == [258147])
+        }
+    }
+
     @Test func numericAndNormalizedNameOrder() async {
         let icons = [
             Collectible(kind: .icon, id: 2, name: "Ｚoo"), Collectible(kind: .icon, id: 10, name: "apple"),
