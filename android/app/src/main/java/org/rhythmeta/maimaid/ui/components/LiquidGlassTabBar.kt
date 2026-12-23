@@ -3,9 +3,8 @@ package org.rhythmeta.maimaid.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -14,8 +13,10 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -23,19 +24,32 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
@@ -52,8 +66,6 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -68,7 +80,7 @@ data class LiquidGlassTab(
 
 @Composable
 fun LiquidGlassTabBar(
-	  modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier,
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     backdrop: Backdrop,
@@ -110,12 +122,17 @@ fun LiquidGlassTabBar(
         }
 
         var currentIndex by remember { mutableIntStateOf(selectedIndex.coerceIn(tabs.indices)) }
+        val onSelectedUpdated by rememberUpdatedState(onSelected)
 
-        class AnimationHolder {
-            var instance: DampedDragAnimation? = null
+        fun indexAt(positionX: Float): Int {
+            if (tabWidthPx <= 0f) return currentIndex
+            val logicalX = if (isLtr) positionX else totalWidthPx - positionX
+            return ((logicalX - horizontalPaddingPx) / tabWidthPx).toInt().coerceIn(tabs.indices)
         }
 
-        val holder = remember { AnimationHolder() }
+        // The floating bar follows KernelSU's Miuix bottom bar: the whole bar takes the gesture.
+        // Pressing moves the pill and its ripple at once (a tap or drag does not switch the page
+        // yet); only letting go selects the tab, which starts the page's own switch animation.
         val dragAnimation = remember(animationScope, tabs.size, density, isLtr) {
             DampedDragAnimation(
                 animationScope = animationScope,
@@ -124,49 +141,103 @@ fun LiquidGlassTabBar(
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
                 pressedScale = 78f / 56f,
-                canDrag = { offset ->
-                    val animation = holder.instance ?: return@DampedDragAnimation true
-                    val indicatorStart = animation.value * tabWidthPx
-                    val globalTouchX = if (isLtr) {
-                        horizontalPaddingPx + indicatorStart + offset.x
-                    } else {
-                        totalWidthPx - horizontalPaddingPx - tabWidthPx - indicatorStart + offset.x
-                    }
-                    globalTouchX in 0f..totalWidthPx
+                canDrag = { offset -> offset.x in 0f..totalWidthPx },
+                onDragStarted = { position ->
+                    updateValue(indexAt(position.x).toFloat())
                 },
-                onDragStarted = {},
                 onDragStopped = {
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabs.lastIndex)
-                    currentIndex = targetIndex
-                    animateToValue(targetIndex.toFloat())
+                    if (currentIndex != targetIndex) {
+                        currentIndex = targetIndex
+                        onSelectedUpdated(targetIndex)
+                    }
+                    updateValue(targetIndex.toFloat())
+                    animationScope.launch {
+                        offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                    }
+                },
+                onDragCancelled = {
+                    updateValue(currentIndex.toFloat())
                     animationScope.launch {
                         offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
                     }
                 },
                 onDrag = { _, dragAmount ->
-                    updateValue(
-                        (targetValue + dragAmount.x / tabWidthPx * if (isLtr) 1f else -1f)
-                            .fastCoerceIn(0f, tabs.lastIndex.toFloat()),
-                    )
-                    animationScope.launch {
-                        offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
+                    if (tabWidthPx > 0f && dragAmount.x != 0f) {
+                        updateValue(
+                            (targetValue + dragAmount.x / tabWidthPx * if (isLtr) 1f else -1f)
+                                .fastCoerceIn(0f, tabs.lastIndex.toFloat()),
+                        )
+                        animationScope.launch {
+                            offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
+                        }
                     }
                 },
-            ).also { holder.instance = it }
+            )
+        }
+
+        fun activateTab(index: Int) {
+            if (index !in tabs.indices) return
+            if (currentIndex != index) {
+                currentIndex = index
+                onSelectedUpdated(index)
+            }
+            dragAnimation.animateToValue(index.toFloat())
         }
 
         LaunchedEffect(selectedIndex) {
             val index = selectedIndex.coerceIn(tabs.indices)
-            currentIndex = index
-            dragAnimation.animateToValue(index.toFloat())
+            if (currentIndex != index) {
+                currentIndex = index
+                dragAnimation.animateToValue(index.toFloat())
+            }
         }
-        LaunchedEffect(dragAnimation) {
-            snapshotFlow { currentIndex }
-                .drop(1)
-                .collectLatest { index ->
-                    dragAnimation.animateToValue(index.toFloat())
-                    onSelected(index)
-                }
+
+        // The ripple of the press: a soft white wash over the bar and a radial highlight centred
+        // on the pill. It floats with the pill (whose position moves to the pressed tab at once).
+        val rippleProgress = remember { Animatable(0f) }
+        val rippleSpec = remember { spring(0.5f, 300f, 0.001f) }
+        val rippleDrawModifier = Modifier.drawWithContent {
+            val progress = rippleProgress.value
+            if (progress > 0f) {
+                drawRect(Color.White.copy(alpha = 0.06f * progress))
+                val center = androidx.compose.ui.geometry.Offset(
+                    x = if (isLtr) {
+                        horizontalPaddingPx + (dragAnimation.value + 0.5f) * tabWidthPx + panelOffset
+                    } else {
+                        totalWidthPx - horizontalPaddingPx - (dragAnimation.value + 0.5f) * tabWidthPx + panelOffset
+                    },
+                    y = size.height / 2f,
+                )
+                val radius = size.minDimension * 1.2f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colorStops = arrayOf(
+                            0f to Color.White.copy(alpha = 0.12f * progress),
+                            0.5f to Color.White.copy(alpha = 0.12f * progress),
+                            1f to Color.White.copy(alpha = 0f),
+                        ),
+                        center = center,
+                        radius = radius,
+                    ),
+                    radius = radius,
+                    center = center,
+                )
+            }
+            drawContent()
+        }
+        val rippleGestureModifier = Modifier.pointerInput(animationScope) {
+            inspectDragGestures(
+                onDragStart = {
+                    animationScope.launch { rippleProgress.animateTo(1f, rippleSpec) }
+                },
+                onDragEnd = {
+                    animationScope.launch { rippleProgress.animateTo(0f, rippleSpec) }
+                },
+                onDragCancel = {
+                    animationScope.launch { rippleProgress.animateTo(0f, rippleSpec) }
+                },
+            ) { _, _ -> }
         }
 
         Row(
@@ -203,6 +274,9 @@ fun LiquidGlassTabBar(
                 )
                 .fillMaxWidth()
                 .height(64.dp)
+                .then(rippleDrawModifier)
+                .then(rippleGestureModifier)
+                .then(dragAnimation.modifier)
                 .padding(horizontal = horizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -210,8 +284,9 @@ fun LiquidGlassTabBar(
                 LiquidGlassTabItem(
                     tab = tab,
                     color = if (!isBlurEnabled && index == currentIndex) accentColor else tabContentColor,
+                    selected = index == currentIndex,
                     scale = { 1f },
-                    onClick = { currentIndex = index },
+                    onClick = { activateTab(index) },
                 )
             }
         }
@@ -243,12 +318,13 @@ fun LiquidGlassTabBar(
                     .padding(horizontal = horizontalPadding),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                tabs.forEach { tab ->
+                tabs.forEachIndexed { index, tab ->
                     LiquidGlassTabItem(
                         tab = tab,
                         color = accentColor,
+                        selected = index == currentIndex,
                         scale = { lerp(1f, 1.2f, dragAnimation.pressProgress) },
-                        onClick = { currentIndex = tabs.indexOf(tab) },
+                        onClick = { activateTab(index) },
                     )
                 }
             }
@@ -264,7 +340,6 @@ fun LiquidGlassTabBar(
                         totalWidthPx - horizontalPaddingPx - tabWidthPx - progressOffset + panelOffset
                     }
                 }
-                .then(dragAnimation.modifier)
                 .then(
                     if (isBlurEnabled) {
                         Modifier.drawBackdrop(
@@ -322,22 +397,36 @@ fun LiquidGlassTabBar(
     }
 }
 
+
 @Composable
 private fun RowScope.LiquidGlassTabItem(
     tab: LiquidGlassTab,
     color: Color,
+    selected: Boolean,
     scale: () -> Float,
     onClick: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick,
-            )
+            .semantics(mergeDescendants = true) {
+                this.selected = selected
+                role = Role.Tab
+                onClick {
+                    onClick()
+                    true
+                }
+            }
+            .onKeyEvent { event ->
+                val activationKey = event.key == Key.Enter ||
+                    event.key == Key.NumPadEnter || event.key == Key.Spacebar
+                if (activationKey) {
+                    if (event.type == KeyEventType.KeyUp) onClick()
+                    true
+                } else {
+                    false
+                }
+            }
+            .focusable()
             .fillMaxHeight()
             .weight(1f)
             .graphicsLayer {
