@@ -96,6 +96,38 @@ describe("mergeLxnsCnRegions", () => {
 		});
 	});
 
+	it("treats LXNS disabled songs as unavailable in CN while locked songs stay playable", () => {
+		const result = mergeLxnsCnRegions(
+			{
+				songs: [
+					{ title: "Removed Song", artist: "Artist", sheets: [sheet("dx", "basic", true), sheet("dx", "master", true)] },
+					{ title: "Locked Song", artist: "Artist", sheets: [sheet("dx", "master", false)] },
+				],
+			},
+			{
+				songs: [
+					{
+						title: "Removed Song",
+						artist: "Artist",
+						disabled: true,
+						difficulties: { standard: [], dx: [lxnsChart("dx", 0), lxnsChart("dx", 3)] },
+					},
+					{
+						title: "Locked Song",
+						artist: "Artist",
+						locked: true,
+						difficulties: { standard: [], dx: [lxnsChart("dx", 3)] },
+					},
+				],
+			},
+		);
+
+		const songs = result.dataJson.songs as Array<{ sheets: Array<{ regions: Record<string, boolean> }> }>;
+		expect(songs[0]?.sheets.map((item) => item.regions.cn)).toEqual([false, false]);
+		expect(songs[1]?.sheets[0]?.regions.cn).toBe(true);
+		expect(result.stats.matchedChartCount).toBe(1);
+	});
+
 	it("ignores LXNS chart constants", () => {
 		const result = mergeLxnsCnRegions(
 			{

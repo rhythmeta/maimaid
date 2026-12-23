@@ -643,6 +643,12 @@ export const mergeLxnsCnRegions = (
 		if (!song || !title) {
 			continue;
 		}
+		// LXNS keeps songs removed from CN in the list and marks them disabled
+		// instead of dropping them; they must not count as CN-playable.
+		// (locked only means unlock-required and stays playable.)
+		if (song.disabled === true) {
+			continue;
+		}
 
 		const difficulties = toRecord(song.difficulties);
 		const charts = new Set<string>();
