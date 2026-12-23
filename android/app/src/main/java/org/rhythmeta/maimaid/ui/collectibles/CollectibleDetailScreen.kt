@@ -181,14 +181,16 @@ internal fun CollectibleDetailScreen(
                         Text(stringResource(if (selected) R.string.collectible_current_title else R.string.collectible_set_title))
                     }
                 }
-                // Show the actual original name; bracket a whitespace-only
-                // name so it stays visible instead of the blank placeholder.
-                val originalName = if (entry.name.isNotEmpty() && entry.name.isBlank()) {
-                    "「${entry.name}」"
-                } else {
-                    entry.displayName()
+                item {
+                    // Show the actual original name; bracket a whitespace-only
+                    // name so it stays visible instead of the blank placeholder.
+                    val originalName = if (entry.name.isNotEmpty() && entry.name.isBlank()) {
+                        "「${entry.name}」"
+                    } else {
+                        entry.displayName()
+                    }
+                    InfoCard(R.string.collectible_original, originalName, translation?.name, onCopy, entry.name)
                 }
-                item { InfoCard(R.string.collectible_original, originalName, translation?.name, onCopy, entry.name) }
             }
             if (entry.kind == "icon") item {
                 val avatarUrl = PresetAvatarUrl.forIcon(entry.id)
