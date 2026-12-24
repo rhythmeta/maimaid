@@ -18,8 +18,8 @@ import org.rhythmeta.maimaid.core.database.Collectible
 
 internal enum class CollectibleSort { Id, Name }
 
-// Display placeholders for blank-named collectibles (collectible_blank /
-// collectible_unnamed in every locale), so what the UI shows is searchable.
+// Legacy placeholder labels for blank-named collectibles stay searchable
+// alongside their actual names.
 private val blankNameLabels = listOf(
     "空白称号", "空白稱號", "空白の称号", "Blank title", "未命名", "名称未登録", "Unnamed",
 )

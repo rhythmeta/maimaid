@@ -936,7 +936,6 @@
 "collectible_loading" = "正在載入收藏品…";
 "collectible_error" = "無法更新收藏品";
 "collectible_empty" = "沒有符合的收藏品";
-"collectible_blank" = "空白稱號";
 "collectible_detail" = "收藏品詳情";
 "collectible_description" = "說明";
 "collectible_condition" = "取得條件";

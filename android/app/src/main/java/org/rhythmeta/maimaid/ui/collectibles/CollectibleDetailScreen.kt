@@ -182,14 +182,7 @@ internal fun CollectibleDetailScreen(
                     }
                 }
                 item {
-                    // Show the actual original name; bracket a whitespace-only
-                    // name so it stays visible instead of the blank placeholder.
-                    val originalName = if (entry.name.isNotEmpty() && entry.name.isBlank()) {
-                        "「${entry.name}」"
-                    } else {
-                        entry.displayName()
-                    }
-                    InfoCard(R.string.collectible_original, originalName, translation?.name, onCopy, entry.name)
+                    InfoCard(R.string.collectible_original, entry.name, translation?.name, onCopy, entry.name)
                 }
             }
             if (entry.kind == "icon") item {

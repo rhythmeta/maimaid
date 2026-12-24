@@ -863,7 +863,6 @@
 	<string name="collectible_loading">正在加载收藏品…</string>
 	<string name="collectible_error">无法更新收藏品</string>
 	<string name="collectible_empty">没有匹配的收藏品</string>
-	<string name="collectible_blank">空白称号</string>
 	<string name="collectible_detail">收藏品详情</string>
 	<string name="collectible_description">说明</string>
 	<string name="collectible_condition">获取条件</string>

@@ -932,7 +932,6 @@
 "collectible_loading" = "正在加载收藏品…";
 "collectible_error" = "无法更新收藏品";
 "collectible_empty" = "没有匹配的收藏品";
-"collectible_blank" = "空白称号";
 "collectible_detail" = "收藏品详情";
 "collectible_description" = "说明";
 "collectible_condition" = "获取条件";

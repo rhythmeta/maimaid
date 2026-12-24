@@ -918,7 +918,6 @@
 	<string name="collectible_loading">Loading collectibles…</string>
 	<string name="collectible_error">Could not update collectibles</string>
 	<string name="collectible_empty">No matching items</string>
-	<string name="collectible_blank">Blank title</string>
 	<string name="collectible_detail">Collectible details</string>
 	<string name="collectible_description">Description</string>
 	<string name="collectible_condition">How to unlock</string>

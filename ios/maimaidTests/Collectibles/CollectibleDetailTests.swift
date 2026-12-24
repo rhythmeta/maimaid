@@ -26,6 +26,12 @@ struct CollectibleDetailTests {
         #expect(item.descriptionText().isEmpty)
     }
 
+    @Test func whitespaceTitleUsesItsCatalogName() {
+        let title = Collectible(kind: .title, id: 258147, name: "\u{3000}")
+        #expect(title.displayName == "\u{3000}")
+        #expect(Collectible(kind: .icon, id: 1, name: "\u{3000}").displayName != "\u{3000}")
+    }
+
     @Test func groupedSongsPreserveSlashesAndExplicitIDsWin() async {
         var item = Collectible(kind: .title, id: 2, name: "test",
                                condition: "A/B[でらっくす]/HERA[スタンダード]/MASTER/ALL PERFECT")

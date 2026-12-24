@@ -11,10 +11,6 @@ struct CollectibleDetailView: View {
         let translation = entry.translation(for: locale)
         let characters = entry.relatedCharacters(in: store.items)
         let songs = entry.relatedSongs
-        // Show the actual original name; bracket a whitespace-only
-        // name so it stays visible instead of the blank placeholder.
-        let originalName = !entry.name.isEmpty && entry.name.allSatisfy(\.isWhitespace)
-            ? "「\(entry.name)」" : entry.displayName
         List {
             VStack {
                 if entry.kind == .title {
@@ -51,7 +47,7 @@ struct CollectibleDetailView: View {
                     .listRowInsets(EdgeInsets())
             }
             if entry.kind == .title {
-                CollectibleInfoSection(title: "collectible_original", value: originalName,
+                CollectibleInfoSection(title: "collectible_original", value: entry.name,
                                        translation: translation?.name, original: entry.name)
             }
             if !entry.descriptionText().isEmpty {

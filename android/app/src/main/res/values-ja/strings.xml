@@ -858,7 +858,6 @@
 	<string name="collectible_loading">読み込み中…</string>
 	<string name="collectible_error">更新できませんでした</string>
 	<string name="collectible_empty">該当するアイテムがありません</string>
-	<string name="collectible_blank">空白の称号</string>
 	<string name="collectible_detail">コレクション詳細</string>
 	<string name="collectible_description">説明</string>
 	<string name="collectible_condition">獲得条件</string>

@@ -936,7 +936,6 @@
 "collectible_loading" = "Loading collectibles…";
 "collectible_error" = "Could not update collectibles";
 "collectible_empty" = "No matching items";
-"collectible_blank" = "Blank title";
 "collectible_detail" = "Collectible details";
 "collectible_description" = "Description";
 "collectible_condition" = "How to unlock";

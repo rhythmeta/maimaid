@@ -230,10 +230,13 @@ private fun <T> ChoiceRow(options: Map<T, Int>, selected: T, change: (T) -> Unit
 }
 
 @Composable
-internal fun Collectible.displayName(): String = when {
-    name.isNotBlank() -> name
-    kind == "title" -> stringResource(R.string.collectible_blank)
-    else -> stringResource(R.string.collectible_unnamed)
+internal fun Collectible.displayName(): String = displayName(stringResource(R.string.collectible_unnamed))
+
+// A title's catalog name is shown verbatim, including a name made only of
+// a full-width space. Other blank-named kinds keep a label.
+internal fun Collectible.displayName(unnamed: String): String = when {
+    kind == "title" || name.isNotBlank() -> name
+    else -> unnamed
 }
 
 @Composable

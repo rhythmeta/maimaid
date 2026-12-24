@@ -38,6 +38,13 @@ class CollectibleQueryTest {
     }
 
     @Test
+    fun whitespaceTitleUsesItsCatalogName() {
+        val title = Collectible("title", 258147, "　", rare = "Gold")
+        assertEquals("　", title.displayName("未命名"))
+        assertEquals("未命名", Collectible("icon", 1, "　").displayName("未命名"))
+    }
+
+    @Test
     fun exactIdIsFirstAndIdsAreScopedToCategory() {
         assertEquals(listOf(1, 101), CollectibleQuery("title", "1").filter(sample).map { it.id })
         assertEquals(listOf(sample[2]), CollectibleQuery("icon", "000001").filter(sample))
@@ -51,7 +58,7 @@ class CollectibleQueryTest {
             Collectible("icon", 8, "APPLE"),
             Collectible("icon", 4, ""),
         )
-        val query = CollectibleQuery()
+        val query = CollectibleQuery(kind = "icon")
         fun ids(q: CollectibleQuery) = q.filter(items).map { it.id }
         assertEquals(listOf(10, 8, 4, 2), ids(query))
         assertEquals(listOf(2, 4, 8, 10), ids(query.copy(ascending = true)))

@@ -15,8 +15,10 @@ nonisolated struct Collectible: Codable, Hashable, Sendable {
     var key: String { "\(kind.rawValue)/\(id)" }
 
     var displayName: String {
-        guard name.allSatisfy(\.isWhitespace) else { return name }
-        return kind == .title ? String(localized: "collectible_blank") : String(localized: "collectible_unnamed")
+        // A title's catalog name is shown verbatim, including a name made
+        // only of a full-width space. Other blank-named kinds keep a label.
+        if kind == .title || !name.allSatisfy(\.isWhitespace) { return name }
+        return String(localized: "collectible_unnamed")
     }
 
     func translation(for locale: Locale) -> CollectibleTranslation? {

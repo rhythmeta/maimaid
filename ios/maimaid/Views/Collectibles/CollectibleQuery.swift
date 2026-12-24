@@ -51,8 +51,8 @@ nonisolated struct CollectibleQuery: Codable, Equatable, Sendable {
             return normalize(value).localizedStandardContains(term)
         }
 
-        // Display placeholders for blank-named collectibles (collectible_blank /
-        // collectible_unnamed in every locale), so what the UI shows is searchable.
+        // Keep the legacy placeholder labels for blank-named collectibles
+        // searchable alongside their actual names.
         if item.name.allSatisfy(\.isWhitespace) {
             let labels = ["空白称号", "空白稱號", "空白の称号", "Blank title", "未命名", "名称未登録", "Unnamed"]
             if labels.contains(where: { normalize($0).localizedStandardContains(term) }) { return true }
