@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPLv3-blue?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: GPLv3"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPLNC--1.0-blue?style=flat-square" alt="License: GPLNC-1.0"></a>
   <a href="https://github.com/rhythmeta/maimaid/actions/workflows/build-ipa.yml"><img src="https://github.com/rhythmeta/maimaid/actions/workflows/build-ipa.yml/badge.svg?branch=main" alt="iOS build status"></a>
   <a href="https://github.com/rhythmeta/maimaid/actions/workflows/build-apk.yml"><img src="https://github.com/rhythmeta/maimaid/actions/workflows/build-apk.yml/badge.svg?branch=main" alt="Android build status"></a>
   <a href="https://github.com/rhythmeta/maimaid/releases"><img src="https://img.shields.io/github/v/release/rhythmeta/maimaid?label=release&style=flat-square&color=2ea44f&sort=semver" alt="Latest release"></a>
@@ -253,9 +253,9 @@ See [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md) for architecture, code con
 
 Copyright (c) 2026 Rhythmeta
 
-This project is released under **GNU GPL v3**. See [LICENSE](LICENSE).
+This project is released under **GPLNC-1.0**: GNU GPL v3.0 only plus the [No-Claude Clause](https://github.com/CodeOfMe/GPLNC). That additional term excludes Anthropic, PBC and its affiliates, so GPLNC-1.0 is not an OSI-approved open source license. The governing English text is in [LICENSE](LICENSE), with a Chinese translation in [LICENSE.zh-CN](LICENSE.zh-CN) and the full GPL-3.0 text in [docs/GPL-3.0.en.txt](docs/GPL-3.0.en.txt) and [docs/GPL-3.0.zh-CN.txt](docs/GPL-3.0.zh-CN.txt).
 
-maimai and its game assets and trademarks belong to SEGA and their respective owners. maimaid is an independent community project and is not affiliated with SEGA. Jackets, charts, audio, and other game assets are not covered by GPLv3. When using import, upload, or cabinet-related features, follow the terms of service of the relevant platforms.
+maimai and its game assets and trademarks belong to SEGA and their respective owners. maimaid is an independent community project and is not affiliated with SEGA. Jackets, charts, audio, and other game assets are not covered by this project's GPLNC-1.0 license. When using import, upload, or cabinet-related features, follow the terms of service of the relevant platforms.
 
 ## 💖 Support development
 

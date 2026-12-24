@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPLv3-blue?style=flat-square&logo=opensourceinitiative&logoColor=white" alt="License: GPLv3"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/LICENSE-GPLNC--1.0-blue?style=flat-square" alt="License: GPLNC-1.0"></a>
   <a href="https://github.com/rhythmeta/maimaid/actions/workflows/build-ipa.yml"><img src="https://github.com/rhythmeta/maimaid/actions/workflows/build-ipa.yml/badge.svg?branch=main" alt="iOS build status"></a>
   <a href="https://github.com/rhythmeta/maimaid/actions/workflows/build-apk.yml"><img src="https://github.com/rhythmeta/maimaid/actions/workflows/build-apk.yml/badge.svg?branch=main" alt="Android build status"></a>
   <a href="https://github.com/rhythmeta/maimaid/releases"><img src="https://img.shields.io/github/v/release/rhythmeta/maimaid?label=release&style=flat-square&color=2ea44f&sort=semver" alt="Latest release"></a>
@@ -253,9 +253,9 @@ cd android
 
 Copyright (c) 2026 Rhythmeta
 
-本项目以 **GNU GPL v3** 发布，详见 [LICENSE](LICENSE)。
+本项目以 **GPLNC-1.0** 发布：GNU GPL v3.0（仅第三版）附加 [No-Claude Clause](https://github.com/CodeOfMe/GPLNC)。该附加条款排除 Anthropic, PBC 及其关联方，因此 GPLNC-1.0 不属于 OSI 认可的开源许可证。英文正本见 [LICENSE](LICENSE)，中文译本见 [LICENSE.zh-CN](LICENSE.zh-CN)，GPL-3.0 完整文本见 [docs/GPL-3.0.en.txt](docs/GPL-3.0.en.txt) 与 [docs/GPL-3.0.zh-CN.txt](docs/GPL-3.0.zh-CN.txt)。
 
-maimai 及其游戏素材、商标归 SEGA 及各自权利人所有。本项目是独立社区项目，与 SEGA 无官方关联。曲绘、谱面、音频等游戏素材不在 GPLv3 授权范围内。使用导入、上传或机台相关功能时，请遵守对应平台的服务条款。
+maimai 及其游戏素材、商标归 SEGA 及各自权利人所有。本项目是独立社区项目，与 SEGA 无官方关联。曲绘、谱面、音频等游戏素材不在本项目 GPLNC-1.0 授权范围内。使用导入、上传或机台相关功能时，请遵守对应平台的服务条款。
 
 ## 💖 支持开发
 
