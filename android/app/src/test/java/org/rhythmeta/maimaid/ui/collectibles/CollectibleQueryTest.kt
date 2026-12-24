@@ -30,6 +30,14 @@ class CollectibleQueryTest {
     }
 
     @Test
+    fun blankNameIsSearchableBySpaceAndPlaceholder() {
+        val items = sample + Collectible("title", 258147, "　", rare = "Gold")
+        for (query in listOf(" ", "　", "空白称号", "blank")) {
+            assertEquals(listOf(258147), CollectibleQuery("title", query).filter(items).map { it.id })
+        }
+    }
+
+    @Test
     fun exactIdIsFirstAndIdsAreScopedToCategory() {
         assertEquals(listOf(1, 101), CollectibleQuery("title", "1").filter(sample).map { it.id })
         assertEquals(listOf(sample[2]), CollectibleQuery("icon", "000001").filter(sample))

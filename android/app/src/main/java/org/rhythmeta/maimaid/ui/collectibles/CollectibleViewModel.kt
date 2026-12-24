@@ -18,6 +18,12 @@ import org.rhythmeta.maimaid.core.database.Collectible
 
 internal enum class CollectibleSort { Id, Name }
 
+// Display placeholders for blank-named collectibles (collectible_blank /
+// collectible_unnamed in every locale), so what the UI shows is searchable.
+private val blankNameLabels = listOf(
+    "空白称号", "空白稱號", "空白の称号", "Blank title", "未命名", "名称未登録", "Unnamed",
+)
+
 @Serializable
 internal data class CollectibleQuery(
     val kind: String = "title",
@@ -28,12 +34,18 @@ internal data class CollectibleQuery(
 ) {
     fun filter(items: List<Collectible>): List<Collectible> {
         val term = normalize(text.trim())
+        // A whitespace-only query (half- or full-width space) searches for
+        // collectibles whose name is itself only whitespace; trimming it to
+        // an empty term would match everything instead.
+        val blankQuery = text.isNotEmpty() && text.isBlank()
         val exact = term.toIntOrNull()
         val matches = items.filter { item ->
             item.kind == kind &&
                 (kind != "title" || rarity == null || item.rare == rarity) &&
-                (term.isEmpty() || item.id == exact || term in item.id.toString() ||
-                    matchesText(item, term))
+                ((term.isEmpty() && !blankQuery) || item.id == exact ||
+                    (term.isNotEmpty() && term in item.id.toString()) ||
+                    (blankQuery && item.name.isNotEmpty() && item.name.isBlank()) ||
+                    (term.isNotEmpty() && matchesText(item, term)))
         }
         val ordered = when (sort) {
             CollectibleSort.Id -> {
@@ -56,7 +68,8 @@ internal data class CollectibleQuery(
     private fun matchesText(item: Collectible, term: String): Boolean {
         fun matches(value: String?) = value != null && term in normalize(value)
 
-        return matches(item.name) || matches(item.condition) || matches(item.descriptionText()) ||
+        val placeholder = item.name.isBlank() && blankNameLabels.any { term in normalize(it) }
+        return placeholder || matches(item.name) || matches(item.condition) || matches(item.descriptionText()) ||
             item.translations.values.any { translation ->
                 matches(translation.name) || matches(translation.condition) ||
                     matches(translation.description) || matches(translation.genre)
