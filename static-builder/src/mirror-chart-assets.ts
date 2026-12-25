@@ -6,7 +6,7 @@ try {
 	if (process.env.GITHUB_OUTPUT) {
 		await appendFile(
 			process.env.GITHUB_OUTPUT,
-			`reused=${result.reused}\ndownloaded=${result.downloaded}\nstale=${result.stale}\nchanged=${result.changed}\n`,
+			`reused=${result.reused}\ndownloaded=${result.downloaded}\nstale=${result.stale}\nskipped=${result.skipped.length}\nchanged=${result.changed}\n`,
 		);
 	}
 } catch (error) {
