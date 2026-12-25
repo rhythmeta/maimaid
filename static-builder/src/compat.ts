@@ -86,3 +86,15 @@ export const normalizeChartType = (value?: string): string | null => {
 	}
 	return lower;
 };
+
+export const metadataForInternalLevel = (value: number) => {
+	const rounded = Math.round(value * 10) / 10;
+	const base = Math.floor(rounded);
+	const isPlus = rounded >= base + 0.6;
+	return {
+		level: `${base}${isPlus ? "+" : ""}`,
+		levelValue: base + (isPlus ? 0.6 : 0),
+		internalLevel: rounded.toFixed(1),
+		internalLevelValue: rounded,
+	};
+};

@@ -64,14 +64,14 @@ describe("static asset size accounting", () => {
 		directory = await mkdtemp(path.join(tmpdir(), "maimaid-manifest-"));
 		candidates = collectStaticAssetCandidates({
 			resources: {
-				data_json: { songs: [{ imageName: "cover.png" }, { imageName: "cover.png" }] },
+				data_json: { songs: [{ imageName: "cover.png" }, { imageName: "cover.png" }, { imageName: "other.png" }] },
 				lxns_icon_list: { icons: [{ id: 7 }] },
 			},
 		});
 		for (const candidate of candidates) {
 			const destination = assetDestination(directory, candidate);
 			await mkdir(path.dirname(destination), { recursive: true });
-			await writeFile(destination, Buffer.alloc(candidate.kind === "cover" ? 300 : 50));
+			await writeFile(destination, Buffer.alloc(candidate.name === "cover.png" ? 300 : 50));
 		}
 	});
 

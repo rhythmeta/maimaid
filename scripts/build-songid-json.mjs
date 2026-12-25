@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,7 +12,9 @@ const SOURCE_URL = "https://raw.githubusercontent.com/AdingApkgg/adx-dl/main/dat
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
 const outputPath = resolve(process.argv[2] ?? repositoryRoot, process.argv[2] ? "" : "songid.json");
 
-const source = await fetchJSON(SOURCE_URL);
+const source = process.env.ADX_CATALOG_PATH
+	? JSON.parse(await readFile(process.env.ADX_CATALOG_PATH, "utf8"))
+	: await fetchJSON(SOURCE_URL);
 if (!isRecord(source) || !Array.isArray(source.entries)) {
 	throw new TypeError("ADX catalog must contain an entries array");
 }

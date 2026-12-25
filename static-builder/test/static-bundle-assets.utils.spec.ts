@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { collectStaticAssetCandidates } from "../src/assets.js";
 
 describe("static bundle asset collection", () => {
-	it("deduplicates covers and maps preset icon ids to hosted PNGs", () => {
+	it("deduplicates covers and leaves preset icons to the collectible service", () => {
 		const assets = collectStaticAssetCandidates({
 			resources: {
 				data_json: {
@@ -30,16 +30,6 @@ describe("static bundle asset collection", () => {
 					"https://dp4p6x0xfi5o9.cloudfront.net/maimai/img/cover/cover-two.png",
 					"https://shama.dxrating.net/images/cover/v2/cover-two.jpg",
 				],
-			},
-			{
-				kind: "presetAvatar",
-				name: "1.png",
-				sourceUrls: ["https://maimaid-assets.rhythmeta.org/collections/icon/1.png"],
-			},
-			{
-				kind: "presetAvatar",
-				name: "605905.png",
-				sourceUrls: ["https://maimaid-assets.rhythmeta.org/collections/icon/605905.png"],
 			},
 		]);
 	});

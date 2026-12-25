@@ -63,18 +63,20 @@ jobs:
           digest=$( (find static-worker/public/covers static-worker/public/lxns-icons -type f -printf '%p %s\n' 2>/dev/null || true) | sort | sha256sum | cut -d ' ' -f 1 )
           echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
 
-      - name: Mirror chart assets
+      - name: Generate static assets and mirror charts
         id: mirror-chart-assets
-        run: pnpm --dir static-builder run mirror:chart-assets
-
-      - name: Generate static assets
         working-directory: static-builder
         env:
           MAIMAID_STATIC_ASSETS_URL: ${{ secrets.MAIMAID_STATIC_ASSETS_URL }}
+          MIRROR_CHART_ASSETS: "1"
+          ADX_CATALOG_PATH: ${{ runner.temp }}/adx-catalog.json
+          SIMAIHUB_API_URL: https://simaihub.dev
           NODE_OPTIONS: --max-old-space-size=4096
         run: |
           set -euo pipefail
           : "${MAIMAID_STATIC_ASSETS_URL:?Missing GitHub Secret MAIMAID_STATIC_ASSETS_URL}"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://raw.githubusercontent.com/AdingApkgg/adx-dl/main/data/catalog/index.json -o "$ADX_CATALOG_PATH"
           pnpm run build
 
       - name: Verify chart assets
@@ -115,4 +117,3 @@ jobs:
           : "${CLOUDFLARE_API_TOKEN:?Missing GitHub Secret CLOUDFLARE_API_TOKEN}"
           : "${CLOUDFLARE_ACCOUNT_ID:?Missing GitHub Secret CLOUDFLARE_ACCOUNT_ID}"
           pnpm exec wrangler deploy --config ../static-worker/wrangler.jsonc
-

@@ -228,7 +228,7 @@ export const promoteEmbeddedCovers = async (
 	for (const rawSong of songs) {
 		const song = toRecord(rawSong);
 		const imageName = song?.imageName;
-		if (!song || typeof imageName !== "string" || !imageName.trim()) continue;
+		if (!song || typeof imageName !== "string") continue;
 
 		const sheets = Array.isArray(song.sheets) ? song.sheets : [];
 		let picture: Picture | null = null;
@@ -251,7 +251,7 @@ export const promoteEmbeddedCovers = async (
 
 		const embedded = imageSizeOf(picture.bytes);
 		if (!embedded) continue;
-		const catalogSize = await imageSizeOfFile(path.join(options.outputDirectory, "covers", imageName));
+		const catalogSize = imageName ? await imageSizeOfFile(path.join(options.outputDirectory, "covers", imageName)) : null;
 		if (catalogSize && catalogSize.width * catalogSize.height >= embedded.width * embedded.height) continue;
 
 		const sha256 = createHash("sha256").update(picture.bytes).digest("hex");

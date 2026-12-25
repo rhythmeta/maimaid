@@ -1,8 +1,9 @@
+import { mergeSimaiHub } from "./simaihub.js";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { parse as parseYaml } from "yaml";
 import { AppError } from "./errors.js";
-import { difficultyByLevelIndex, normalizeChartType } from "./compat.js";
+import { difficultyByLevelIndex, metadataForInternalLevel, normalizeChartType } from "./compat.js";
 import { mergeChartStatsPayloads } from "./chart-fit.js";
 import { mergeArcadeSongsCatalog } from "./catalog-supplement.js";
 
@@ -220,18 +221,6 @@ const versionedInternalLevel = (payload: unknown, targetVersion: string | null):
 	);
 	const value = Number(matchingVersion ? values[matchingVersion] : undefined);
 	return Number.isFinite(value) && value > 0 ? value : null;
-};
-
-const metadataForInternalLevel = (value: number) => {
-	const rounded = Math.round(value * 10) / 10;
-	const base = Math.floor(rounded);
-	const isPlus = rounded >= base + 0.6;
-	return {
-		level: `${base}${isPlus ? "+" : ""}`,
-		levelValue: base + (isPlus ? 0.6 : 0),
-		internalLevel: rounded.toFixed(1),
-		internalLevelValue: rounded,
-	};
 };
 
 const positiveNumber = (value: unknown): number | null => {
@@ -489,7 +478,7 @@ export const fetchStaticSourceByUrl = async (category: string, url: string): Pro
 		const raw = await readFile(new URL(url), "utf8");
 		return { url, contentType: "application/json", content: normalizeResourcePayload(category, JSON.parse(raw), raw) };
 	}
-	const response = await fetch(url, { method: "GET", signal: AbortSignal.timeout(60000) });
+	const response = await fetch(url, { method: "GET", signal: AbortSignal.timeout(category === "simaihub" ? 12000 : 60000) });
 	if (!response.ok) {
 		throw new AppError(502, "static_source_fetch_failed", `Static source fetch failed: ${category}`, {
 			category,
@@ -1221,7 +1210,7 @@ export const composeBundlePayload = async (
 	const sourceMeta: Record<string, unknown> = {};
 	const resources: Record<string, unknown> = {};
 
-	const commonFetched = await mapWithConcurrency(commonSources, 4, async (source) => {
+	const common = mapWithConcurrency(commonSources, 10, async (source) => {
 		try {
 			return {
 				source,
@@ -1230,10 +1219,15 @@ export const composeBundlePayload = async (
 			};
 		} catch (error) {
 			// A supplementary catalog outage must not block the primary catalog.
-			if (source.category !== "arcade_songs") throw error;
+			if (source.category !== "arcade_songs" && source.category !== "simaihub") throw error;
 			return { source, fetched: null, error: error instanceof Error ? error.message : "unknown_error" };
 		}
 	});
+	// Remote statistics are independent of the local song-ID mapping.
+	const [commonFetched, remoteFit] = await Promise.all([
+		common,
+		chartFitSource ? fetchChartFitSources(chartFitSource, undefined) : undefined,
+	]);
 	for (const item of commonFetched) {
 		if (!item.fetched) {
 			sourceMeta[item.source.category] = { url: item.source.activeUrl, contentType: null, error: item.error };
@@ -1263,6 +1257,18 @@ export const composeBundlePayload = async (
 		delete resources.arcade_songs;
 	}
 
+	if (resources.simaihub !== undefined) {
+		const metadata = toRecord(sourceMeta.simaihub);
+		try {
+			const result = mergeSimaiHub(resources.data_json, resources.simaihub);
+			resources.data_json = result.catalog;
+			sourceMeta.simaihub = { ...metadata, ...result.stats };
+		} catch (error) {
+			sourceMeta.simaihub = { ...metadata, error: String(error) };
+		}
+		delete resources.simaihub;
+	}
+
 	if (resources.lxns_song_list === undefined) {
 		throw new AppError(502, "static_source_missing", "LXNS song list source is required for CN region validation.");
 	}
@@ -1282,11 +1288,15 @@ export const composeBundlePayload = async (
 		songidJson: resources.songid_json,
 	});
 
-	if (chartFitSource) {
-		const merged = await fetchChartFitSources(chartFitSource, selfChartFit.payload);
-		resources.chart_fit = mergeChartStatsPayloads(merged.primaryPayload, merged.secondaryPayload, {
-			secondaryMinCnt: 1000,
-		});
+	if (remoteFit) {
+		const merged = remoteFit;
+		resources.chart_fit = mergeChartStatsPayloads(
+			merged.primaryPayload,
+			merged.extraResolvedUrl ? merged.secondaryPayload : selfChartFit.payload,
+			{
+				secondaryMinCnt: 1000,
+			},
+		);
 		sourceMeta.chart_fit = {
 			url: merged.primaryResolvedUrl,
 			contentType: merged.primaryContentType,

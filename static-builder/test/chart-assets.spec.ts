@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { mirrorChartAssets, parseChartCatalog, verifyChartAssets } from "../src/chart-assets.js";
+import { createZip } from "./zip-fixture.js";
 
 const response = (body: string | object, headers: Record<string, string> = {}) =>
 	new Response(typeof body === "string" ? body : JSON.stringify(body), { status: 200, headers });
@@ -405,6 +406,224 @@ describe("chart asset mirroring", () => {
 		expect(entry?.path).toMatch(/\.mp3$/u);
 		expect(entry?.sha256).toBe(createHash("sha256").update(published).digest("hex"));
 		expect(entry?.size).toBe(published.length);
+		await verifyChartAssets({ publicDirectory });
+	});
+});
+
+describe("SimaiHub chart asset supplement", () => {
+	const apiUrl = "https://simaihub.dev";
+	const archiveUrl = "https://storage-cdn.simaihub.dev/30/base.zip";
+	const adxMaidataUrl = "https://astrodx-charts-alice.saop.cc/21/30/maidata.txt";
+	const adxAudioUrl = "https://astrodx-charts.saop.cc/21/30/track.mp3";
+
+	it("replaces an unavailable ADX asset from a SimaiHub archive and reuses both caches", async () => {
+		const root = await mkdtemp(path.join(tmpdir(), "maimaid-simaihub-fallback-"));
+		const publicDirectory = path.join(root, "public", "chart-assets");
+		const cacheDirectory = path.join(root, "cache");
+		const catalogPath = path.join(root, "catalog.json");
+		await writeFile(
+			catalogPath,
+			JSON.stringify({
+				entries: [
+					{
+						slug: "30",
+						versionid: 21,
+						title: "Song",
+						files: { maidata: adxMaidataUrl, audio: adxAudioUrl },
+					},
+				],
+			}),
+		);
+		const simaiHubMaidata = "&title=Song\n&inote_1=(120)E\n";
+		const simaiHubAudio = "simaihub audio bytes";
+		const adxAudio = "adx audio bytes";
+		const archive = createZip([
+			{ name: "maidata.txt", data: simaiHubMaidata },
+			{ name: "track.mp3", data: simaiHubAudio },
+		]);
+		let archiveGets = 0;
+		let archiveDown = false;
+		const fetcher: typeof fetch = async (url, init) => {
+			const target = String(url);
+			const method = init?.method ?? "GET";
+			if (target === `${apiUrl}/api/charts`) {
+				return response([{ music_id: 30, name: "Song", has_base: true }]);
+			}
+			if (target === `${apiUrl}/api/chart/30/download`) {
+				expect(method).toBe("POST");
+				expect(JSON.parse(String(init?.body))).toEqual({ pv: false });
+				return response({ base_url: archiveUrl, pv_url: null });
+			}
+			if (target === archiveUrl) {
+				if (archiveDown) return new Response("error code: 1033", { status: 530 });
+				const headers = {
+					etag: '"zip-v1"',
+					"last-modified": "Wed, 18 Nov 2026 06:29:02 GMT",
+					"content-length": String(archive.length),
+				};
+				if (method === "HEAD") return response("", headers);
+				archiveGets += 1;
+				return new Response(new Uint8Array(archive), { status: 200, headers });
+			}
+			if (target === adxMaidataUrl) return new Response("error code: 1033", { status: 530 });
+			if (target === adxAudioUrl) {
+				const headers = { etag: '"audio-v1"', "content-length": String(Buffer.byteLength(adxAudio)) };
+				if (method === "HEAD") return response("", headers);
+				return response(adxAudio, headers);
+			}
+			throw new Error(`Unexpected request: ${method} ${target}`);
+		};
+		const options = {
+			catalogPath,
+			simaiHubApiUrl: apiUrl,
+			publicDirectory,
+			cacheDirectory,
+			fetcher,
+			concurrency: 1,
+			prepareAudio: async (bytes: Buffer) => bytes,
+		};
+
+		const first = await mirrorChartAssets(options);
+		expect(first.index.entries.map((entry) => entry.id)).toEqual([30]);
+		expect(first.index.entries[0]?.files.maidata?.sourceUrl).toBe(`${apiUrl}/api/chart/30#maidata.txt`);
+		expect(first.index.entries[0]?.files.audio?.sourceUrl).toBe(adxAudioUrl);
+		expect(first.index.source.attribution).toContain("SimaiHub");
+		expect(first).toMatchObject({ downloaded: 2, reused: 0, stale: 0, supplemented: 1 });
+		expect(archiveGets).toBe(1);
+
+		const second = await mirrorChartAssets(options);
+		expect(second).toMatchObject({ downloaded: 0, reused: 2, stale: 0, supplemented: 1, changed: false });
+		expect(archiveGets).toBe(1);
+
+		archiveDown = true;
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			const third = await mirrorChartAssets(options);
+			expect(third).toMatchObject({ downloaded: 0, reused: 1, stale: 1, supplemented: 1, changed: false });
+			await verifyChartAssets({ publicDirectory });
+		} finally {
+			warn.mockRestore();
+		}
+	});
+
+	it("adds SimaiHub-only charts without replacing complete ADX entries", async () => {
+		const root = await mkdtemp(path.join(tmpdir(), "maimaid-simaihub-new-"));
+		const publicDirectory = path.join(root, "public", "chart-assets");
+		const cacheDirectory = path.join(root, "cache");
+		const catalogPath = path.join(root, "catalog.json");
+		await writeFile(
+			catalogPath,
+			JSON.stringify({
+				entries: [
+					{
+						slug: "30",
+						versionid: 21,
+						title: "Existing",
+						files: { maidata: adxMaidataUrl, audio: adxAudioUrl },
+					},
+				],
+			}),
+		);
+		const newArchiveUrl = "https://storage-cdn.simaihub.dev/10042/base.zip";
+		const newArchive = createZip([
+			{ name: "maidata.txt", data: "&title=New\n&inote_1=(150)E\n" },
+			{ name: "track.mp3", data: "new audio" },
+		]);
+		let newArchiveGets = 0;
+		const fetcher: typeof fetch = async (url, init) => {
+			const target = String(url);
+			const method = init?.method ?? "GET";
+			if (target === `${apiUrl}/api/charts`) {
+				return response([
+					{ music_id: 30, name: "Existing", has_base: true },
+					{ music_id: 10042, name: "New", has_base: true },
+					{ music_id: 10043, name: "No base", has_base: false },
+				]);
+			}
+			if (target === `${apiUrl}/api/chart/10042/download`) return response({ base_url: newArchiveUrl, pv_url: null });
+			if (target === newArchiveUrl) {
+				const headers = { etag: '"new-v1"', "content-length": String(newArchive.length) };
+				if (method === "HEAD") return response("", headers);
+				newArchiveGets += 1;
+				return new Response(new Uint8Array(newArchive), { status: 200, headers });
+			}
+			const body = target === adxMaidataUrl ? "&title=Existing\n" : "adx audio";
+			const headers = {
+				etag: `"${target === adxMaidataUrl ? "m" : "a"}-v1"`,
+				"content-length": String(Buffer.byteLength(body)),
+			};
+			if (method === "HEAD") return response("", headers);
+			return response(body, headers);
+		};
+		const options = {
+			catalogPath,
+			simaiHubApiUrl: apiUrl,
+			publicDirectory,
+			cacheDirectory,
+			fetcher,
+			concurrency: 1,
+			prepareAudio: async (bytes: Buffer) => bytes,
+		};
+
+		const first = await mirrorChartAssets(options);
+		expect(first.index.entries.map((entry) => entry.id)).toEqual([30, 10042]);
+		expect(first.index.entries[0]?.files.audio?.sourceUrl).toBe(adxAudioUrl);
+		expect(first.index.entries[1]?.files.audio?.sourceUrl).toBe(`${apiUrl}/api/chart/10042#track.mp3`);
+		expect(first).toMatchObject({ downloaded: 4, supplemented: 2 });
+		expect(newArchiveGets).toBe(1);
+
+		const second = await mirrorChartAssets(options);
+		expect(second).toMatchObject({ downloaded: 0, reused: 4, supplemented: 2, changed: false });
+		expect(newArchiveGets).toBe(1);
+		await verifyChartAssets({ publicDirectory });
+	});
+
+	it("keeps the ADX-only build when the SimaiHub chart list is unavailable", async () => {
+		const root = await mkdtemp(path.join(tmpdir(), "maimaid-simaihub-outage-"));
+		const publicDirectory = path.join(root, "public", "chart-assets");
+		const cacheDirectory = path.join(root, "cache");
+		const catalogPath = path.join(root, "catalog.json");
+		await writeFile(
+			catalogPath,
+			JSON.stringify({
+				entries: [
+					{
+						slug: "30",
+						versionid: 21,
+						title: "Song",
+						files: { maidata: adxMaidataUrl, audio: adxAudioUrl },
+					},
+				],
+			}),
+		);
+		const fetcher: typeof fetch = async (url, init) => {
+			const target = String(url);
+			if (target === `${apiUrl}/api/charts`) return new Response("unavailable", { status: 503 });
+			const body = target === adxMaidataUrl ? "&title=Song\n" : "adx audio";
+			const headers = {
+				etag: `"${target === adxMaidataUrl ? "maidata" : "audio"}"`,
+				"content-length": String(Buffer.byteLength(body)),
+			};
+			if ((init?.method ?? "GET") === "HEAD") return response("", headers);
+			return response(body, headers);
+		};
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			const result = await mirrorChartAssets({
+				catalogPath,
+				simaiHubApiUrl: apiUrl,
+				publicDirectory,
+				cacheDirectory,
+				fetcher,
+				concurrency: 1,
+				prepareAudio: async (bytes: Buffer) => bytes,
+			});
+			expect(result).toMatchObject({ downloaded: 2, supplemented: 0 });
+			expect(result.index.source.attribution).not.toContain("SimaiHub");
+			expect(warn).toHaveBeenCalledWith(expect.stringContaining("SimaiHub chart list unavailable"));
+		} finally {
+			warn.mockRestore();
+		}
 		await verifyChartAssets({ publicDirectory });
 	});
 });

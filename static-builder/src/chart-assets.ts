@@ -2,6 +2,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { stripMp3MetadataFrame } from "./mp3-seekable.js";
+import {
+	extractSimaiHubArchive,
+	parseSimaiHubCharts,
+	parseSimaiHubDownloadUrl,
+	simaiHubAssetUrl,
+	simaiHubDownloadUrl,
+	type SimaiHubChart,
+} from "./simaihub-assets.js";
 
 export const CHART_CATALOG_URL = "https://raw.githubusercontent.com/AdingApkgg/adx-dl/main/data/catalog/index.json";
 export const CHART_ATTRIBUTION = "ADX 谱面资源 — https://adxdls.saop.cc (catalog metadata: CC BY 4.0)";
@@ -20,7 +28,7 @@ export const CHART_ASSET_PIPELINE_VERSION = 2;
 
 const MAIDATA_HOST = "astrodx-charts-alice.saop.cc";
 const AUDIO_HOST = "astrodx-charts.saop.cc";
-const CONCURRENCY = 16;
+const CONCURRENCY = 24;
 const OUTPUT_DIRECTORY = path.resolve(process.cwd(), "../static-worker/public/chart-assets");
 const CACHE_DIRECTORY = path.resolve(process.cwd(), "../static-worker/.chart-assets-cache");
 
@@ -33,6 +41,8 @@ type SourceAsset = {
 	 * upload sometimes lands, so this value can lag behind the CDN; see [reportDeclaredSizeDrift].
 	 */
 	expectedBytes: number | null;
+	/** Present only when this asset is supplied by SimaiHub instead of the ADX catalog. */
+	simaiHubId?: number;
 };
 
 type SourceEntry = {
@@ -93,6 +103,8 @@ export type MirrorChartAssetsResult = {
 	downloaded: number;
 	/** Assets republished from cache because the upstream host was unavailable. */
 	stale: number;
+	/** Assets served from the optional SimaiHub supplement instead of the ADX catalog. */
+	supplemented: number;
 	/** Newly catalogued chart IDs left out of the index because an asset was unavailable and uncached. */
 	skipped: number[];
 	changed: boolean;
@@ -286,9 +298,7 @@ const probeRemote = async (url: string, fetcher: typeof fetch): Promise<RemoteMe
 	try {
 		response = await retry(() => fetcher(url, { method: "HEAD", signal: AbortSignal.timeout(60_000) }));
 	} catch (error) {
-		throw new UpstreamUnavailableError(
-			`Failed to probe ${url}: ${error instanceof Error ? error.message : String(error)}`,
-		);
+		throw new UpstreamUnavailableError(`Failed to probe ${url}: ${error instanceof Error ? error.message : String(error)}`);
 	}
 	if (response.status === 404 || response.status === 410) throw new Error(`Upstream asset is missing: ${url}`);
 	// A 429/5xx HEAD says nothing about the asset itself; return no metadata so the download is
@@ -323,6 +333,9 @@ const mapConcurrent = async <T>(items: T[], limit: number, operation: (item: T) 
 
 export type MirrorChartAssetsOptions = {
 	catalogUrl?: string;
+	catalogPath?: string;
+	/** Optional SimaiHub origin, e.g. https://simaihub.dev. Supplementing is disabled when omitted. */
+	simaiHubApiUrl?: string;
 	publicDirectory?: string;
 	cacheDirectory?: string;
 	fetcher?: typeof fetch;
@@ -344,9 +357,56 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 		options.concurrency !== undefined && Number.isSafeInteger(options.concurrency) && options.concurrency > 0
 			? options.concurrency
 			: CONCURRENCY;
-	const catalogResponse = await retry(() => fetcher(catalogUrl, { headers: { Accept: "application/json" } }));
-	if (!catalogResponse.ok) throw new Error(`Failed to fetch ADX catalog: HTTP ${catalogResponse.status}`);
-	const entries = parseChartCatalog(await catalogResponse.json());
+	const loadCatalog = async () => {
+		if (options.catalogPath) return JSON.parse(await readFile(options.catalogPath, "utf8"));
+		const response = await retry(() => fetcher(catalogUrl, { headers: { Accept: "application/json" } }));
+		if (!response.ok) throw new Error(`Failed to fetch ADX catalog: HTTP ${response.status}`);
+		return response.json();
+	};
+	const entries = parseChartCatalog(await loadCatalog());
+	const simaiHubBaseUrl = options.simaiHubApiUrl?.trim().replace(/\/+$/u, "") || null;
+	let simaiHubCharts = new Map<number, SimaiHubChart>();
+	if (simaiHubBaseUrl) {
+		try {
+			const response = await retry(
+				() =>
+					fetcher(`${simaiHubBaseUrl}/api/charts`, {
+						headers: { Accept: "application/json" },
+						signal: AbortSignal.timeout(30_000),
+					}),
+				2,
+			);
+			if (!response.ok) throw new Error(`HTTP ${response.status}`);
+			const rows = parseSimaiHubCharts(await response.json());
+			simaiHubCharts = new Map(rows.map((chart) => [chart.id, chart]));
+		} catch (error) {
+			console.warn(
+				`[chart-assets] SimaiHub chart list unavailable; preview supplement disabled: ${error instanceof Error ? error.message : String(error)}`,
+			);
+		}
+	}
+	const simaiHubAsset = (id: number, type: SourceAsset["type"]): SourceAsset => {
+		if (!simaiHubBaseUrl) throw new Error("SimaiHub API URL is not configured");
+		return {
+			type,
+			url: simaiHubAssetUrl(simaiHubBaseUrl, id, type),
+			pathExtension: type === "maidata" ? "txt" : "mp3",
+			expectedBytes: null,
+			simaiHubId: id,
+		};
+	};
+	if (simaiHubBaseUrl) {
+		const adxIds = new Set(entries.map((entry) => entry.id));
+		for (const chart of simaiHubCharts.values()) {
+			if (!chart.hasBase || adxIds.has(chart.id)) continue;
+			entries.push({
+				id: chart.id,
+				title: chart.title,
+				assets: [simaiHubAsset(chart.id, "maidata"), simaiHubAsset(chart.id, "audio")],
+			});
+		}
+		entries.sort((left, right) => left.id - right.id);
+	}
 	const cachePath = path.join(cacheDirectory, "source-cache.json");
 	const oldCache = await readCache(cachePath);
 	const nextCache: CacheFile = { schemaVersion: 1, assets: {} };
@@ -357,6 +417,7 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 	let reused = 0;
 	let downloaded = 0;
 	let stale = 0;
+	let supplemented = 0;
 	let audioSeekable = 0;
 	let audioUnchanged = 0;
 	const failures: string[] = [];
@@ -368,6 +429,70 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 			.map((key) => Number(key.split(":")[0]))
 			.filter((id) => Number.isSafeInteger(id)),
 	);
+	const simaiHubDownloadUrls = new Map<number, Promise<string>>();
+	const simaiHubProbes = new Map<number, Promise<RemoteMetadata | null>>();
+	const simaiHubArchives = new Map<number, Promise<{ maidata: Buffer; audio: Buffer; responseMetadata: RemoteMetadata }>>();
+
+	const resolveSimaiHubArchive = (id: number): Promise<string> => {
+		let pending = simaiHubDownloadUrls.get(id);
+		if (!pending) {
+			pending = (async () => {
+				if (!simaiHubBaseUrl) throw new Error("SimaiHub API URL is not configured");
+				let response: Response;
+				try {
+					response = await retry(() =>
+						fetcher(simaiHubDownloadUrl(simaiHubBaseUrl, id), {
+							method: "POST",
+							headers: { Accept: "application/json", "Content-Type": "application/json" },
+							body: JSON.stringify({ pv: false }),
+							signal: AbortSignal.timeout(30_000),
+						}),
+					);
+				} catch (error) {
+					throw new UpstreamUnavailableError(
+						`Failed to resolve SimaiHub archive for chart ${id}: ${error instanceof Error ? error.message : String(error)}`,
+					);
+				}
+				if (!response.ok) {
+					const message = `Failed to resolve SimaiHub archive for chart ${id}: HTTP ${response.status}`;
+					throw isUnavailableStatus(response.status) ? new UpstreamUnavailableError(message) : new Error(message);
+				}
+				try {
+					return parseSimaiHubDownloadUrl(await response.json());
+				} catch (error) {
+					if (error instanceof UpstreamUnavailableError) throw error;
+					throw new Error(
+						`Invalid SimaiHub download response for chart ${id}: ${error instanceof Error ? error.message : String(error)}`,
+					);
+				}
+			})();
+			simaiHubDownloadUrls.set(id, pending);
+		}
+		return pending;
+	};
+	const probeSimaiHubArchive = (id: number): Promise<RemoteMetadata | null> => {
+		let pending = simaiHubProbes.get(id);
+		if (!pending) {
+			pending = resolveSimaiHubArchive(id).then((url) => probeRemote(url, fetcher));
+			simaiHubProbes.set(id, pending);
+		}
+		return pending;
+	};
+	const fetchSimaiHubArchive = (id: number): Promise<{ maidata: Buffer; audio: Buffer; responseMetadata: RemoteMetadata }> => {
+		let pending = simaiHubArchives.get(id);
+		if (!pending) {
+			pending = (async () => {
+				const url = await resolveSimaiHubArchive(id);
+				const remote = await probeSimaiHubArchive(id);
+				const fetched = await fetchBytes(url, fetcher);
+				validateServedBytes(url, fetched.bytes, remote, fetched.responseMetadata);
+				const files = extractSimaiHubArchive(fetched.bytes, maxAssetBytes);
+				return { ...files, responseMetadata: fetched.responseMetadata };
+			})();
+			simaiHubArchives.set(id, pending);
+		}
+		return pending;
+	};
 
 	const publishCached = (entry: SourceEntry, asset: SourceAsset, key: string, cached: CachedAsset): void => {
 		nextCache.assets[key] = cached;
@@ -379,12 +504,13 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 		};
 	};
 
-	await mapConcurrent(tasks, Math.max(1, concurrency), async ({ entry, asset }) => {
+	const syncAsset = async (entry: SourceEntry, asset: SourceAsset): Promise<void> => {
 		const key = assetKey(entry.id, asset.type);
 		expectedCacheKeys.add(key);
 		const oldValue = oldCache.assets[key];
 		try {
-			const remote = await probeRemote(asset.url, fetcher);
+			const remote =
+				asset.simaiHubId === undefined ? await probeRemote(asset.url, fetcher) : await probeSimaiHubArchive(asset.simaiHubId);
 			if (
 				remote &&
 				hasUsefulValidator(remote) &&
@@ -395,11 +521,29 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 				(await verifyCachedFile(outputDirectory, oldValue))
 			) {
 				publishCached(entry, asset, key, oldValue);
-				reportDeclaredSizeDrift(asset, remote.contentLength);
+				if (asset.simaiHubId === undefined) reportDeclaredSizeDrift(asset, remote.contentLength);
 				reused += 1;
 				return;
 			}
-			const value = await downloadAssetWithFetcher(asset, remote, outputDirectory, fetcher, prepareAudio, maxAssetBytes);
+			const fetched =
+				asset.simaiHubId === undefined
+					? await fetchBytes(asset.url, fetcher).then((result) => {
+							validateServedBytes(asset.url, result.bytes, remote, result.responseMetadata);
+							return result;
+						})
+					: await fetchSimaiHubArchive(asset.simaiHubId).then((archive) => ({
+							bytes: asset.type === "maidata" ? archive.maidata : archive.audio,
+							responseMetadata: archive.responseMetadata,
+						}));
+			const value = await publishAsset(
+				asset,
+				remote,
+				outputDirectory,
+				fetched.bytes,
+				fetched.responseMetadata,
+				prepareAudio,
+				maxAssetBytes,
+			);
 			nextCache.assets[key] = value;
 			indexEntries.get(entry.id)!.files[asset.type] = {
 				path: `/${value.path}`,
@@ -427,17 +571,40 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 				console.warn(`[chart-assets] ${error.message}; republishing cached asset`);
 				return;
 			}
-			// A newly catalogued chart whose media is not reachable yet is left out of this index
-			// and picked up by a later run, instead of blocking every other chart. Charts that
-			// were published before still fail here: for them an uncached, unavailable asset means
-			// the cache was lost, which must not silently shrink the published set.
-			if (error instanceof UpstreamUnavailableError && !knownIds.has(entry.id)) {
-				skippedIds.add(entry.id);
-				console.warn(`[chart-assets] ${error.message}; skipping new chart ${entry.id} for this run`);
-				return;
-			}
-			failures.push(`${asset.url}: ${error instanceof Error ? error.message : String(error)}`);
+			throw error;
 		}
+	};
+
+	await mapConcurrent(tasks, Math.max(1, concurrency), async ({ entry, asset }) => {
+		let primaryError: unknown;
+		try {
+			await syncAsset(entry, asset);
+			if (asset.simaiHubId !== undefined) supplemented += 1;
+			return;
+		} catch (error) {
+			primaryError = error;
+		}
+
+		const simaiHubChart = simaiHubCharts.get(entry.id);
+		if (asset.simaiHubId === undefined && simaiHubBaseUrl && simaiHubChart?.hasBase) {
+			try {
+				await syncAsset(entry, simaiHubAsset(entry.id, asset.type));
+				supplemented += 1;
+				console.log(`[chart-assets] supplemented chart ${entry.id} ${asset.type} from SimaiHub`);
+				return;
+			} catch (fallbackError) {
+				console.warn(
+					`[chart-assets] SimaiHub fallback failed for chart ${entry.id} ${asset.type}: ${fallbackError instanceof Error ? fallbackError.message : String(fallbackError)}`,
+				);
+			}
+		}
+
+		if (primaryError instanceof UpstreamUnavailableError && !knownIds.has(entry.id)) {
+			skippedIds.add(entry.id);
+			console.warn(`[chart-assets] ${primaryError.message}; skipping new chart ${entry.id} for this run`);
+			return;
+		}
+		failures.push(`${asset.url}: ${primaryError instanceof Error ? primaryError.message : String(primaryError)}`);
 	});
 
 	if (failures.length > 0) {
@@ -467,7 +634,7 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 		source: {
 			name: "ADX 谱面资源",
 			catalogUrl,
-			attribution: CHART_ATTRIBUTION,
+			attribution: supplemented > 0 ? CHART_ATTRIBUTION + " | SimaiHub — https://simaihub.dev" : CHART_ATTRIBUTION,
 			metadataLicense: "CC BY 4.0",
 			mediaRights: "Original rights holders; redistributed under maimaid authorization.",
 		},
@@ -480,7 +647,7 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 	await pruneUnusedAssets(outputDirectory, new Set(Object.values(nextCache.assets).map((value) => value.path)));
 	console.log(
 		`[chart-assets] ${reused} reused, ${downloaded} downloaded, ${stale} stale from cache, ` +
-			`${skipped.length} new chart(s) skipped, ${tasks.length} total`,
+			`${supplemented} supplemented from SimaiHub, ${skipped.length} new chart(s) skipped, ${tasks.length} total`,
 	);
 	if (downloaded > 0) {
 		console.log(
@@ -488,27 +655,18 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 				`${audioUnchanged} byte-identical`,
 		);
 	}
-	return { index, reused, downloaded, stale, skipped, changed: downloaded > 0 || removedCacheEntries > 0 };
+	return { index, reused, downloaded, stale, supplemented, skipped, changed: downloaded > 0 || removedCacheEntries > 0 };
 };
 
-const downloadAssetWithFetcher = async (
-	asset: SourceAsset,
-	remote: RemoteMetadata | null,
-	outputDirectory: string,
-	fetcher: typeof fetch,
-	prepareAudio: ChartAudioPreparer,
-	maxAssetBytes: number,
-): Promise<CachedAsset> => {
+const fetchBytes = async (url: string, fetcher: typeof fetch) => {
 	let response: Response;
 	try {
-		response = await retry(() => fetcher(asset.url, { signal: AbortSignal.timeout(180_000) }));
+		response = await retry(() => fetcher(url, { signal: AbortSignal.timeout(180_000) }));
 	} catch (error) {
-		throw new UpstreamUnavailableError(
-			`Failed to download ${asset.url}: ${error instanceof Error ? error.message : String(error)}`,
-		);
+		throw new UpstreamUnavailableError(`Failed to download ${url}: ${error instanceof Error ? error.message : String(error)}`);
 	}
 	if (!response.ok) {
-		const message = `Failed to download ${asset.url}: HTTP ${response.status}`;
+		const message = `Failed to download ${url}: HTTP ${response.status}`;
 		throw isUnavailableStatus(response.status) ? new UpstreamUnavailableError(message) : new Error(message);
 	}
 	const responseMetadata = remoteMetadata(response.headers);
@@ -516,12 +674,17 @@ const downloadAssetWithFetcher = async (
 	try {
 		bytes = Buffer.from(await response.arrayBuffer());
 	} catch (error) {
-		throw new UpstreamUnavailableError(
-			`Failed to download ${asset.url}: ${error instanceof Error ? error.message : String(error)}`,
-		);
+		throw new UpstreamUnavailableError(`Failed to download ${url}: ${error instanceof Error ? error.message : String(error)}`);
 	}
-	if (bytes.byteLength === 0) throw new Error(`Empty chart asset: ${asset.url}`);
-	if (bytes.byteLength > maxAssetBytes) throw new Error(`Chart asset exceeds Workers limit: ${asset.url}`);
+	return { bytes, responseMetadata };
+};
+
+const validateServedBytes = (
+	url: string,
+	bytes: Buffer,
+	remote: RemoteMetadata | null,
+	responseMetadata: RemoteMetadata,
+): void => {
 	// Only the sizes the CDN reports for this transfer can prove it was truncated; the catalog's
 	// declared size is advisory and reported separately below.
 	const servedLengths = [remote?.contentLength, responseMetadata.contentLength].filter(
@@ -529,12 +692,25 @@ const downloadAssetWithFetcher = async (
 	);
 	if (servedLengths.some((value) => value !== bytes.byteLength)) {
 		throw new Error(
-			`Chart asset byte count mismatch for ${asset.url}: downloaded ${bytes.byteLength}, expected ${servedLengths.join(" / ")}`,
+			`Chart asset byte count mismatch for ${url}: downloaded ${bytes.byteLength}, expected ${servedLengths.join(" / ")}`,
 		);
 	}
 	if (remote && hasUsefulValidator(remote) && !compatibleMetadata(remote, responseMetadata)) {
-		throw new Error(`Chart asset changed between HEAD and GET: ${asset.url}`);
+		throw new Error(`Chart asset changed between HEAD and GET: ${url}`);
 	}
+};
+
+const publishAsset = async (
+	asset: SourceAsset,
+	remote: RemoteMetadata | null,
+	outputDirectory: string,
+	bytes: Buffer,
+	responseMetadata: RemoteMetadata,
+	prepareAudio: ChartAudioPreparer,
+	maxAssetBytes: number,
+): Promise<CachedAsset> => {
+	if (bytes.byteLength === 0) throw new Error(`Empty chart asset: ${asset.url}`);
+	if (bytes.byteLength > maxAssetBytes) throw new Error(`Chart asset exceeds Workers limit: ${asset.url}`);
 	reportDeclaredSizeDrift(asset, bytes.byteLength);
 	let published: Buffer<ArrayBufferLike> = bytes;
 	if (asset.type === "audio") {
@@ -560,7 +736,8 @@ const downloadAssetWithFetcher = async (
 		sourceUrl: asset.url,
 		etag: responseMetadata.etag ?? remote?.etag ?? null,
 		lastModified: responseMetadata.lastModified ?? remote?.lastModified ?? null,
-		contentLength: responseMetadata.contentLength ?? remote?.contentLength ?? bytes.byteLength,
+		contentLength:
+			responseMetadata.contentLength ?? remote?.contentLength ?? (asset.simaiHubId === undefined ? bytes.byteLength : null),
 		path: relativePath,
 		sha256,
 		size: published.byteLength,
@@ -594,7 +771,7 @@ export const verifyChartAssets = async (options: VerifyChartAssetsOptions = {}):
 	if (index.schemaVersion !== 1 || !Array.isArray(index.entries)) throw new Error("Invalid chart asset index");
 	const referenced = new Set<string>();
 	const chartIds = new Set<number>();
-	for (const entry of index.entries) {
+	await mapConcurrent(index.entries, 6, async (entry) => {
 		if (!Number.isSafeInteger(entry.id) || entry.id <= 0) throw new Error(`Invalid chart ID in index: ${entry.id}`);
 		if (chartIds.has(entry.id)) throw new Error(`Duplicate chart ID in index: ${entry.id}`);
 		chartIds.add(entry.id);
@@ -617,7 +794,7 @@ export const verifyChartAssets = async (options: VerifyChartAssetsOptions = {}):
 			}
 			referenced.add(relativePath);
 		}
-	}
+	});
 	const allFiles = await listFiles(path.dirname(outputDirectory));
 	if (allFiles.length > maxFiles)
 		throw new Error(`Workers static asset file count ${allFiles.length} exceeds limit ${maxFiles}`);

@@ -1,5 +1,6 @@
 import type { StaticSourceTarget } from "./bundle.js";
 export const sources: StaticSourceTarget[] = [
+	{ category: "simaihub", activeUrl: "https://simaihub.dev/api/charts", fallbackUrls: [] },
 	{
 		category: "data_json",
 		activeUrl: "https://raw.githubusercontent.com/gekichumai/dxrating/refs/heads/main/packages/dxdata/dxdata.json",

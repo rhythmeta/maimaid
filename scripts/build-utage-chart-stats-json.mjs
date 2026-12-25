@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,7 +18,9 @@ function readCount(notes, key, entryId) {
 	return value;
 }
 
-const source = await fetchJSON(SOURCE_URL);
+const source = process.env.ADX_CATALOG_PATH
+	? JSON.parse(await readFile(process.env.ADX_CATALOG_PATH, "utf8"))
+	: await fetchJSON(SOURCE_URL);
 if (!isRecord(source) || !Array.isArray(source.entries)) {
 	throw new TypeError("ADX catalog must contain an entries array");
 }

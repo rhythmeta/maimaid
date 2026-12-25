@@ -93,3 +93,31 @@ Required GitHub Actions secrets:
 
 Configure the `MAIMAID_STATIC_ASSETS_URL` hostname as this Worker's custom
 domain. Run the repository workflow to generate and deploy independently of the API.
+
+### SimaiHub supplement
+
+For catalog metadata, the builder reads the chart list at
+https://simaihub.dev/api/charts as an optional source. It matches provider IDs
+first, then unambiguous titles and chart types. For 14 days from chart release
+(date-only values start at midnight in Japan), SimaiHub takes priority for
+difficulty constants, display levels and designers. Song artist and BPM use the
+song release window. Older or undated records only receive missing fields.
+Region-specific overrides still apply. The build logs the counts and stores
+them in `sourceMeta.simaihub`. A failed or invalid SimaiHub metadata request is
+recorded there and does not stop the build.
+
+The chart preview mirror uses the same API as a supplement to the ADX catalog.
+Charts present in https://simaihub.dev/api/charts but absent from ADX are added
+as new index entries. If an ADX chart asset is unavailable and has no valid
+cached copy, the mirror resolves that chart through
+`POST /api/chart/{id}/download` and reads `maidata.txt` and `track.mp3` from the
+returned base ZIP. The ZIP is downloaded at most once per chart per run, even
+when both assets need it. Only those two members are inflated; the reader
+checks entry sizes, CRC32, and the ZIP/HTTP validators before publishing, and
+the audio still passes through the seekable-MP3 recipe. Valid SimaiHub cache
+entries are reused on later runs, including stale-while-error republishing when
+the archive host is temporarily unavailable. The index records the SimaiHub
+provenance URL and appends SimaiHub attribution when at least one asset came
+from it. `SIMAIHUB_API_URL` overrides the default `https://simaihub.dev` origin;
+an empty value disables the supplement. The chart mirror logs the
+`supplemented` asset count and writes it to the workflow output.

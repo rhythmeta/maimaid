@@ -70,9 +70,10 @@ const downloadAsset = async (candidate: StaticAssetCandidate) => {
 	});
 };
 
-const writeStaticTree = async () => {
+const prepareCatalog = async () => {
 	console.log(`[build] ${sources.length} public sources`);
 	const composed = await composeBundlePayload(sources, async () => ({ payload: { charts: {}, diff_data: {} }, meta: {} }));
+	console.log("[catalog] SimaiHub", composed.sourceMeta.simaihub);
 	const supplement = toRecord(composed.sourceMeta.arcade_songs);
 	if (supplement?.error) {
 		console.warn(`[catalog] arcade-songs supplement unavailable: ${supplement.error}`);
@@ -107,7 +108,7 @@ const writeStaticTree = async () => {
 	const candidates = collectStaticAssetCandidates(composed.payload);
 	const skipImages = process.env.SKIP_IMAGES === "1";
 	const existingAssets = new Set<string>();
-	for (const candidate of candidates) {
+	await mapWithConcurrency(candidates, 32, async (candidate) => {
 		try {
 			const metadata = await stat(assetDestination(outputDirectory, candidate));
 			if (metadata.isFile() && metadata.size > 0) {
@@ -116,7 +117,7 @@ const writeStaticTree = async () => {
 		} catch {
 			// The cache may be empty or may not contain this newly referenced asset.
 		}
-	}
+	});
 	const missingCandidates = candidates.filter((candidate) => !existingAssets.has(`${candidate.kind}|${candidate.name}`));
 	if (skipImages) {
 		console.log(`[assets] SKIP_IMAGES=1, reusing ${existingAssets.size} of ${candidates.length} object(s)`);
@@ -132,6 +133,14 @@ const writeStaticTree = async () => {
 		});
 	}
 
+	return { composed, assets, createdAt, version, candidates, existingAssets, skipImages };
+};
+
+const writeStaticTree = async () => {
+	const [{ composed, assets, createdAt, version, candidates, existingAssets, skipImages }] = await Promise.all([
+		prepareCatalog(),
+		process.env.MIRROR_CHART_ASSETS === "1" ? import("./mirror-chart-assets.js") : undefined,
+	]);
 	// Embedded jacket art replaces blurrier catalog covers before the bundle is serialized, so the
 	// published `imageName` already points at the promoted `hd-` file and clients never re-check.
 	const covers = await promoteEmbeddedCovers(composed.payload, {
