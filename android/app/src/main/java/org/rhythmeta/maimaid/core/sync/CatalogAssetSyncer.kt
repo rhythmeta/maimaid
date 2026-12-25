@@ -38,13 +38,14 @@ class CatalogAssetSyncer(
     val progress: StateFlow<CatalogSyncProgress?> = mutableProgress.asStateFlow()
 
     /**
-     * Downloads every missing cover and preset avatar.
+     * Downloads missing covers.
      *
      * Per-image failures are tolerated by the image stores, so a run that reaches the end counts as
      * a success even when some files could not be fetched. Only a failure to reach the CDN at all
      * keeps [CatalogSyncStateStore.isImageAssetsSyncPending] set, which lets the next launch retry.
      */
     suspend fun sync(): Boolean = mutex.withLock {
+        mutableProgress.value = CatalogSyncProgress(CatalogSyncStage.Covers, overallFraction = 0f)
         var reachedEnd = false
         try {
             // Reconfigures StaticAssetUrls for a cold process, but a manifest hiccup must not stop
@@ -76,12 +77,12 @@ class CatalogAssetSyncer(
     private suspend fun downloadMissingCovers(
         assets: StaticAssetConfiguration?,
         sizes: StaticManifestSizes?,
-    ): CatalogSyncProgressReporter {
+    ) {
         val imageNames = catalogDao.imageNames()
         val reporter = CatalogSyncProgressReporter(
             stage = CatalogSyncStage.Covers,
             overallStart = 0f,
-            overallEnd = 0.85f,
+            overallEnd = 1f,
             byteBudget = CatalogSyncByteBudget(
                 // Start from what is already on disk so a resumed run or a settings-page update
                 // reports "how much of the catalog I have", not "how much moved this run".
@@ -95,6 +96,5 @@ class CatalogAssetSyncer(
             client.downloadCover(name, destination, assets, reporter::onTransfer)
         }
         reporter.complete()
-        return reporter
     }
 }

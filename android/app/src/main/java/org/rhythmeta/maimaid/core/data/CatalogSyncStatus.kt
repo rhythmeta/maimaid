@@ -28,3 +28,11 @@ data class CatalogSyncProgress(
     val totalBytes: Long? = null,
     val bytesPerSecond: Long = 0,
 )
+
+/** The catalog takes priority while a background cover download is still running. */
+internal fun CatalogSyncStatus.activeDownloadProgress(coverProgress: CatalogSyncProgress?): CatalogSyncProgress? =
+    when (this) {
+        is CatalogSyncStatus.Downloading -> progress
+        CatalogSyncStatus.Checking -> null
+        else -> coverProgress
+    }

@@ -37,11 +37,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.rhythmeta.maimaid.BuildConfig
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.rhythmeta.maimaid.R
 import org.rhythmeta.maimaid.ui.best.Best50ExportAction
 import org.rhythmeta.maimaid.core.AppContainer
 import org.rhythmeta.maimaid.core.data.StaticManifest
 import org.rhythmeta.maimaid.core.data.CatalogSyncStatus
+import org.rhythmeta.maimaid.core.data.activeDownloadProgress
 import org.rhythmeta.maimaid.core.database.GameVersionEntity
 import org.rhythmeta.maimaid.core.database.ScoreEntity
 import org.rhythmeta.maimaid.ui.MainUiState
@@ -493,7 +495,9 @@ private fun StaticDataDetail(
         is StaticDataUpdateState.Available -> current.manifest
         else -> null
     }
-    val isSyncing = isApplyingUpdate || state.catalogSyncStatus is CatalogSyncStatus.Downloading
+    val coverProgress by container.catalogAssetSyncer.progress.collectAsStateWithLifecycle()
+    val progress = state.catalogSyncStatus.activeDownloadProgress(coverProgress)
+    val isSyncing = isApplyingUpdate || state.catalogSyncStatus == CatalogSyncStatus.Checking || progress != null
     val statusIcon = when (updateState) {
         StaticDataUpdateState.Idle, StaticDataUpdateState.Checking -> Icons.Rounded.Sync
         is StaticDataUpdateState.UpToDate -> Icons.Rounded.CheckCircleOutline
@@ -631,18 +635,15 @@ private fun StaticDataDetail(
                             .padding(horizontal = 4.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        when (val syncStatus = state.catalogSyncStatus) {
-                            is CatalogSyncStatus.Downloading -> CatalogDownloadProgressContent(
-                                progress = syncStatus.progress,
+                        if (progress != null) {
+                            CatalogDownloadProgressContent(progress = progress)
+                        } else {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            Text(
+                                text = stringResource(R.string.static_update_checking),
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
-                            else -> {
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                                Text(
-                                    text = stringResource(R.string.static_update_checking),
-                                    style = MiuixTheme.textStyles.footnote1,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                )
-                            }
                         }
                     }
                 } else {
@@ -660,6 +661,10 @@ private fun StaticDataDetail(
                                         when (val syncStatus = container.catalogRepository.syncStatus.value) {
                                             is CatalogSyncStatus.Failed -> {
                                                 updateState = StaticDataUpdateState.Failed(syncStatus.message)
+                                            }
+                                            is CatalogSyncStatus.Ready -> {
+                                                container.startAssetSyncIfNeeded()
+                                                checkForUpdate()
                                             }
                                             else -> checkForUpdate()
                                         }

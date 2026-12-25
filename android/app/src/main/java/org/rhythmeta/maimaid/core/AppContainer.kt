@@ -46,6 +46,7 @@ import org.rhythmeta.maimaid.core.ml.OnnxSessionFactory
 import org.rhythmeta.maimaid.core.ml.RemoteModelStore
 import org.rhythmeta.maimaid.core.network.BackendApiClient
 import org.rhythmeta.maimaid.core.network.StaticBundleClient
+import org.rhythmeta.maimaid.core.sync.CatalogAssetSyncService
 import org.rhythmeta.maimaid.core.sync.CatalogAssetSyncer
 import org.rhythmeta.maimaid.widget.WidgetUpdateCoordinator
 
@@ -200,6 +201,13 @@ class AppContainer(context: Context) {
         chartFitStore = chartFitStore,
         danStore = DanStore(applicationContext, json),
     )
+
+    suspend fun startAssetSyncIfNeeded() {
+        if (!catalogRepository.isImageAssetsSyncPending()) return
+        // A background start is rejected by the platform on Android 12+; the pending marker keeps the
+        // run recoverable on the next foreground launch instead of crashing.
+        runCatching { CatalogAssetSyncService.start(applicationContext) }
+    }
 
     val catalogAssetSyncer = CatalogAssetSyncer(
         database = database,
