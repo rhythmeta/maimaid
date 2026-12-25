@@ -152,6 +152,8 @@ final class ChartPlaybackController {
 
     /// Stops playback when the page leaves the foreground.
     func handleBackground() {
+        wasPlayingBeforeScrub = false
+        endScrub()
         pause()
     }
 

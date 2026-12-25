@@ -206,7 +206,7 @@ nonisolated extension ChartNote {
 /// `TimelineView` is involved here either.
 struct ChartRhythmTimeline: View {
     /// Lane height; the Android widget is `42.dp` tall.
-    private static let height: CGFloat = 42
+    static let height: CGFloat = 42
 
     let data: ChartRhythmData
     let positionMs: Double
@@ -214,6 +214,7 @@ struct ChartRhythmTimeline: View {
     /// keeps the flow speed in sync with the chart's hi-speed settings.
     let speedScale: Double
     let isPlaying: Bool
+    var showBpm = true
 
     /// Owned here so the BPM flash keeps its start instant between frames, like the Android
     /// `remember(data) { BpmChangeFlash() }`.
@@ -237,6 +238,7 @@ struct ChartRhythmTimeline: View {
                     data: data,
                     positionMs: positionMs,
                     speedScale: speedScale,
+                    showBpm: showBpm,
                     flashColor: flashColor,
                     textSizes: textSizes,
                     in: context,
@@ -365,6 +367,7 @@ nonisolated enum ChartRhythmPainter {
         data: ChartRhythmData,
         positionMs: Double,
         speedScale: Double,
+        showBpm: Bool,
         flashColor: Color?,
         textSizes: TextSizes,
         in context: GraphicsContext,
@@ -374,7 +377,7 @@ nonisolated enum ChartRhythmPainter {
         let height = size.height
         guard width > 0, height > 0 else { return }
 
-        let anchorX = width * anchorFraction
+        let anchorX = showBpm ? width * anchorFraction : 14
         let position = positionMs
         let pxPerMs = width / CGFloat(windowMs) * CGFloat(min(max(speedScale, minSpeedScale), maxSpeedScale))
         // Chart time → x, the Kotlin `xAt`.
@@ -398,14 +401,16 @@ nonisolated enum ChartRhythmPainter {
         playhead.addLine(to: CGPoint(x: anchorX, y: height))
         context.stroke(playhead, with: .color(.accentColor), lineWidth: 2)
 
-        drawBpmReadout(
-            data: data,
-            position: position,
-            anchorX: anchorX,
-            flashColor: flashColor,
-            textSizes: textSizes,
-            in: context
-        )
+        if showBpm {
+            drawBpmReadout(
+                data: data,
+                position: position,
+                anchorX: anchorX,
+                flashColor: flashColor,
+                textSizes: textSizes,
+                in: context
+            )
+        }
         drawSteps(
             data: data,
             position: position,

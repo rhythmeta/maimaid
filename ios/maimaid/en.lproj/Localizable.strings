@@ -804,6 +804,10 @@
 "scanner.sgwcmaid.card.title" = "SGWCMAID code";
 
 // MARK: - Chart Preview
+"chart.preview.fullscreen" = "Fullscreen playback";
+"chart.preview.exitFullscreen" = "Exit fullscreen";
+"chart.preview.settings.misc" = "Miscellaneous";
+"chart.preview.settings.disableFullscreenGestures" = "Disable fullscreen gestures";
 "chart.preview.title" = "Chart Preview";
 "chart.preview.action" = "Preview Chart";
 "chart.preview.action.save" = "Save Chart";

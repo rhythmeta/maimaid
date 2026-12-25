@@ -12,6 +12,10 @@
 	<string name="action_done">Done</string>
 	<string name="action_retry">Retry</string>
 	<string name="chart_preview_action">Preview chart</string>
+	<string name="chart_fullscreen">Fullscreen playback</string>
+	<string name="chart_exit_fullscreen">Exit fullscreen</string>
+	<string name="chart_settings_misc">Miscellaneous</string>
+	<string name="chart_disable_fullscreen_gestures">Disable fullscreen gestures</string>
 	<string name="chart_preview_title">Chart preview</string>
 	<string name="chart_preview_no_chart">No previewable chart for this song</string>
 	<string name="chart_preview_load_failed">Could not load the chart preview</string>

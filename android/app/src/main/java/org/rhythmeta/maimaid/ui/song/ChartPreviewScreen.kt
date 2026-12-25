@@ -1,6 +1,18 @@
 package org.rhythmeta.maimaid.ui.song
 
 import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.Brush
+import kotlinx.coroutines.delay
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -10,7 +22,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,6 +63,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -64,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.floor
+import kotlin.math.sqrt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import org.rhythmeta.maimaid.BuildConfig
@@ -72,13 +93,17 @@ import org.rhythmeta.maimaid.core.AppContainer
 import org.rhythmeta.maimaid.core.chart.Chart
 import org.rhythmeta.maimaid.core.chart.ChartAudioEvents
 import org.rhythmeta.maimaid.core.chart.ChartAudioState
+import org.rhythmeta.maimaid.core.chart.ChartConstants
+import org.rhythmeta.maimaid.core.chart.ChartKeyDensity
 import org.rhythmeta.maimaid.core.chart.ChartPreviewSettings
 import org.rhythmeta.maimaid.core.chart.ChartRenderConfig
 import org.rhythmeta.maimaid.core.chart.SimaiParser
 import org.rhythmeta.maimaid.core.chart.TimingTimeline
 import org.rhythmeta.maimaid.core.chart.audio.PcmChartAudioEngine
 import org.rhythmeta.maimaid.core.chart.audio.TrackDownloadProgress
+import org.rhythmeta.maimaid.core.chart.render.BpmChangeFlash
 import org.rhythmeta.maimaid.core.chart.render.ChartRenderer
+import org.rhythmeta.maimaid.core.chart.render.TempoPainter
 import kotlinx.coroutines.launch
 import org.rhythmeta.maimaid.ui.components.TrackTopBarContentScroll
 import org.rhythmeta.maimaid.ui.components.squircleShape
@@ -404,7 +429,6 @@ private fun ChartPreviewContent(
         }
     }
 
-    val stageDescription = stringResource(R.string.chart_preview_title)
     val densityData = remember(chart, clock.durationMs) {
         ChartDensityData.from(chart.notes, clock.durationMs)
     }
@@ -422,7 +446,7 @@ private fun ChartPreviewContent(
         if (usesPcm && pcmEngine.isReady) {
             pcmEngine.seekTo(
                 clock.position.doubleValue,
-                playAfterSeek = clock.wasPlayingBeforeScrub,
+                playAfterSeek = clock.isPlaying && clock.wasPlayingBeforeScrub,
             )
         }
         clock.wasPlayingBeforeScrub = false
@@ -465,6 +489,38 @@ private fun ChartPreviewContent(
         onDispose { onPlaybackSpeedChange(settings.playbackSpeed.toFloat()) }
     }
 
+    // Keeping the chart flow speed also pins the lane's own wall-clock travel: with the
+    // chart slowed down, the lane must widen its window instead of crawling.
+    val rhythmScale = settings.rhythmSpeed *
+        if (settings.alwaysKeepHiSpeed) {
+            1.0 / settings.playbackSpeed.coerceAtLeast(0.1)
+        } else {
+            1.0
+        }
+    var fullscreen by rememberSaveable { mutableStateOf(false) }
+    var fullscreenDrawn by remember(fullscreen) { mutableStateOf(false) }
+    val stage: @Composable (Modifier, Boolean) -> Unit = { modifier, expanded ->
+        PreviewStage(
+            chart = chart,
+            clock = clock,
+            config = renderConfig,
+            cover = cover,
+            speedBoostActive = speedBoostActive,
+            waitingForAudio = waitingForAudio,
+            downloadProgress = downloadProgress,
+            density = densityData,
+            rhythm = rhythmData,
+            rhythmScale = rhythmScale,
+            onSeekPreview = onSeekPreview,
+            onSeekFinished = onSeekFinished,
+            onTogglePlay = onTogglePlay,
+            onSpeedBoost = ::setSpeedBoost,
+            fullscreen = expanded,
+            gesturesDisabled = expanded && settings.disableFullscreenGestures,
+            onToggleFullscreen = { fullscreen = !fullscreen },
+            modifier = modifier,
+        )
+    }
     val scrollState = rememberScrollState()
     TrackTopBarContentScroll(scrollState)
     Column(
@@ -483,50 +539,20 @@ private fun ChartPreviewContent(
             )
             Spacer(Modifier.height(10.dp))
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .aspectRatio(1f)
-                .clip(squircleShape(20.dp))
-                .background(Color.Black)
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        // A single tap is nothing; pause needs a double tap.
-                        onTap = {},
-                        onDoubleTap = { onTogglePlay() },
-                        // Hold to fast-forward, but only while the chart is actually playing.
-                        onLongPress = { if (clock.isPlaying) setSpeedBoost(true) },
-                        onPress = {
-                            // `tryAwaitRelease` covers both up and cancellation of this pointer.
-                            // Other taps elsewhere cannot end this press.
-                            tryAwaitRelease()
-                            setSpeedBoost(false)
-                        },
-                    )
-                }
-                .semantics {
-                    contentDescription = stageDescription
-                    role = Role.Button
-                },
-        ) {
-            ChartStage(
-                chart = chart,
-                clock = clock,
-                config = renderConfig,
-                cover = cover,
-                speedBoostActive = speedBoostActive,
-            )
-            PreviewStageOverlay(clock = clock, waitingForAudio = waitingForAudio)
-            val progress = downloadProgress
-            if (progress != null) {
-                MusicDownloadOverlay(
-                    progress = progress,
-                    // Bottom-left, just above the BREAK counter.
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(start = 12.dp, bottom = 34.dp),
-                )
+        val inlineStage = Modifier.fillMaxWidth().padding(horizontal = 16.dp).aspectRatio(1f)
+        // Keep the inline stage visible until its replacement has drawn. Once covered,
+        // retain only its layout space so we don't render the chart twice during playback.
+        if (fullscreenDrawn) {
+            Spacer(inlineStage.clip(squircleShape(20.dp)).background(Color.Black))
+        } else {
+            stage(inlineStage.clip(squircleShape(20.dp)), false)
+        }
+        if (fullscreen) {
+            ChartFullscreen(
+                onDismiss = { fullscreen = false },
+                onFirstFrame = { fullscreenDrawn = true },
+            ) {
+                stage(Modifier.fillMaxSize(), true)
             }
         }
 
@@ -543,6 +569,7 @@ private fun ChartPreviewContent(
         Spacer(Modifier.height(4.dp))
         ChartDensityTimeline(
             data = densityData,
+            enabled = !waitingForAudio && !fullscreen,
             positionMs = { clock.position.doubleValue },
             onScrubStart = onSeekPreview,
             onScrub = onSeekPreview,
@@ -553,14 +580,7 @@ private fun ChartPreviewContent(
         ChartRhythmTimeline(
             data = rhythmData,
             positionMs = { clock.position.doubleValue },
-            // Keeping the chart flow speed also pins the lane's own wall-clock travel: with the
-            // chart slowed down, the lane must widen its window instead of crawling.
-            speedScale = settings.rhythmSpeed *
-                if (settings.alwaysKeepHiSpeed) {
-                    1.0 / settings.playbackSpeed.coerceAtLeast(0.1)
-                } else {
-                    1.0
-                },
+            speedScale = rhythmScale,
             isPlaying = clock.isPlaying,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
@@ -568,9 +588,7 @@ private fun ChartPreviewContent(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         )
 
-        Spacer(Modifier.height(8.dp))
-
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(20.dp))
         ChartSpeedSettings(
             settings = settings,
             onChange = onSettingsChange,
@@ -589,12 +607,253 @@ private fun ChartPreviewContent(
             modifier = Modifier.padding(horizontal = 16.dp),
         )
 
+        Spacer(Modifier.height(12.dp))
+        ChartMiscSettings(settings, onSettingsChange, Modifier.padding(horizontal = 16.dp))
         Spacer(Modifier.height(20.dp))
     }
 }
 
 @Composable
+private fun PreviewStage(
+    chart: Chart,
+    clock: PreviewClock,
+    config: ChartRenderConfig,
+    cover: Bitmap?,
+    speedBoostActive: Boolean,
+    waitingForAudio: Boolean,
+    downloadProgress: TrackDownloadProgress?,
+    density: ChartDensityData,
+    rhythm: ChartRhythmData,
+    rhythmScale: Double,
+    onSeekPreview: (Double) -> Unit,
+    onSeekFinished: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onSpeedBoost: (Boolean) -> Unit,
+    fullscreen: Boolean,
+    gesturesDisabled: Boolean,
+    onToggleFullscreen: () -> Unit,
+    modifier: Modifier,
+) {
+    val stageDescription = stringResource(R.string.chart_preview_title)
+    val togglePlay by rememberUpdatedState(onTogglePlay)
+    val speedBoost by rememberUpdatedState(onSpeedBoost)
+    val seek by rememberUpdatedState(onSeekPreview)
+    val finishSeek by rememberUpdatedState(onSeekFinished)
+    val showTimeline = fullscreen && !gesturesDisabled
+    val canSeek = !waitingForAudio && !gesturesDisabled
+    var reveal by remember(clock, showTimeline) { mutableIntStateOf(0) }
+    fun showProgress() {
+        if (showTimeline && !waitingForAudio) reveal++
+    }
+    val scrubbing = showTimeline && clock.isScrubbing
+    LaunchedEffect(reveal, scrubbing) {
+        if (reveal != 0 && !scrubbing) {
+            delay(2500)
+            reveal = 0
+        }
+    }
+    BoxWithConstraints(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+        val renderer = remember { ChartRenderer() }
+        val stageConfig = if (fullscreen) {
+            config.copy(showBpm = false, showNoteTotal = false, showBreakCount = false)
+        } else config
+        val side = if (fullscreen) minOf(maxHeight, maxWidth * .6f) else maxWidth
+        Box(Modifier.size(side)) {
+            ChartStage(renderer, chart, clock, stageConfig, cover, speedBoostActive && !fullscreen)
+        }
+        if (fullscreen) {
+            FullscreenTempo(
+                chart = chart,
+                clock = clock,
+                stageSide = side,
+                modifier = Modifier.align(Alignment.TopStart).displayCutoutPadding().padding(12.dp),
+            )
+            ChartFullscreenStats(
+                chart = chart,
+                prepared = remember(renderer, chart) { renderer.prepare(chart) },
+                noExLabel = config.hudBreakNoExLabel.takeIf { config.showBreakCount },
+                positionMs = { clock.position.doubleValue },
+            )
+            val laneTop = 12.dp
+            val cutoutTop = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+            val laneWidth = fullscreenRhythmWidth(
+                maxWidth.value,
+                maxHeight.value,
+                side.value,
+                (cutoutTop + laneTop + RhythmLaneHeight).value,
+            ).dp
+            ChartRhythmTimeline(
+                data = rhythm,
+                positionMs = { clock.position.doubleValue },
+                speedScale = rhythmScale,
+                isPlaying = clock.isPlaying,
+                showBpm = false,
+                modifier = Modifier.align(Alignment.TopEnd)
+                    .width(laneWidth)
+                    .windowInsetsPadding(
+                        WindowInsets.displayCutout.only(WindowInsetsSides.End + WindowInsetsSides.Top),
+                    )
+                    .padding(top = laneTop)
+                    .clipToBounds(),
+            )
+            if (speedBoostActive) {
+                Text(
+                    text = "${BOOST_SPEED}X",
+                    color = DensityColors.hold,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.TopEnd)
+                        .displayCutoutPadding()
+                        .padding(top = laneTop + RhythmLaneHeight, end = 12.dp),
+                )
+            }
+        }
+        // Keep the timeline and fullscreen button outside the stage's gesture
+        // target. The timeline seeks absolutely, the stage seeks by displacement.
+        Box(
+            Modifier.matchParentSize()
+                .semantics {
+                    contentDescription = stageDescription
+                    role = Role.Button
+                }
+                .pointerInput(clock, waitingForAudio, gesturesDisabled, fullscreen) {
+                    if (gesturesDisabled) return@pointerInput
+                    detectTapGestures(
+                        onTap = {
+                            if (showTimeline && !waitingForAudio && !clock.isScrubbing) {
+                                reveal = if (reveal == 0) 1 else 0
+                            }
+                        },
+                        onDoubleTap = {
+                            showProgress()
+                            togglePlay()
+                        },
+                        onLongPress = { if (clock.isPlaying) speedBoost(true) },
+                        onPress = {
+                            try { tryAwaitRelease() } finally { speedBoost(false) }
+                        },
+                    )
+                }
+                .pointerInput(clock, canSeek, density, fullscreen) {
+                    if (!canSeek) return@pointerInput
+                    var origin = 0.0
+                    var distance = 0f
+                    var dragging = false
+                    fun finish() {
+                        if (!dragging) return
+                        dragging = false
+                        finishSeek()
+                    }
+                    try {
+                        detectHorizontalDragGestures(
+                            onDragStart = {
+                                origin = clock.position.doubleValue
+                                distance = 0f
+                                dragging = true
+                                showProgress()
+                            },
+                            onDragCancel = { finish() },
+                            onDragEnd = { finish() },
+                        ) { _, dx ->
+                            distance += dx
+                            seek(stageSeekPosition(origin, distance, size.width, density.durationMs))
+                        }
+                    } finally {
+                        finish()
+                    }
+                },
+        ) {
+            PreviewStageOverlay(clock, waitingForAudio) {
+                showProgress()
+                togglePlay()
+            }
+        }
+        if (showTimeline) {
+            AnimatedVisibility(
+                visible = reveal != 0 || scrubbing,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                ChartDensityTimeline(
+                    data = density,
+                    positionMs = { clock.position.doubleValue },
+                    onScrubStart = { showProgress(); seek(it) },
+                    onScrub = { seek(it) },
+                    onScrubEnd = { finishSeek() },
+                    enabled = canSeek,
+                    onDarkBackground = true,
+                    modifier = Modifier.displayCutoutPadding().background(Brush.verticalGradient(
+                        0f to Color.Transparent, .38f to Color.Black.copy(alpha = .72f),
+                        1f to Color.Black.copy(alpha = .9f),
+                    )).padding(start = 16.dp, end = 60.dp, top = 32.dp, bottom = 6.dp),
+                )
+            }
+        }
+        if (!fullscreen && downloadProgress != null) {
+            MusicDownloadOverlay(
+                downloadProgress,
+                Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 34.dp),
+            )
+        }
+        IconButton(
+            onClick = onToggleFullscreen,
+            modifier = Modifier.align(Alignment.BottomEnd)
+                .then(if (fullscreen) Modifier.displayCutoutPadding() else Modifier)
+                .padding(bottom = if (!fullscreen && config.showBreakCount) side * .10f else 0.dp)
+                .padding(10.dp)
+                .size(36.dp)
+                .background(Color.Black.copy(alpha = .38f), CircleShape),
+        ) {
+            Icon(
+                if (fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+                contentDescription = stringResource(
+                    if (fullscreen) R.string.chart_exit_fullscreen else R.string.chart_fullscreen,
+                ),
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+/** The lower-left corner of the lane comes closest to the disc. Keep a 4 dp gap. */
+internal fun fullscreenRhythmWidth(width: Float, height: Float, diameter: Float, laneBottom: Float): Float {
+    val radius = diameter / 2 + 4f
+    val dy = (height / 2 - laneBottom).coerceIn(0f, radius)
+    return (width / 2 - sqrt(radius * radius - dy * dy)).coerceAtLeast(0f)
+}
+
+internal fun stageSeekPosition(originMs: Double, distancePx: Float, widthPx: Int, durationMs: Double): Double =
+    (originMs + distancePx.toDouble() / widthPx.coerceAtLeast(1) * durationMs).coerceIn(0.0, durationMs)
+
+@Composable
+private fun FullscreenTempo(chart: Chart, clock: PreviewClock, stageSide: Dp, modifier: Modifier) {
+    val tempo = remember { TempoPainter() }
+    val timeline = remember(chart) { TimingTimeline.fromChart(chart) }
+    val presses = remember(chart) { ChartKeyDensity.pressTimes(chart.notes) }
+    val flash = remember(chart) { BpmChangeFlash() }
+    Canvas(modifier.fillMaxSize()) {
+        val ms = clock.position.doubleValue
+        val beat = timeline.beatFromMs(ms)
+        val bpm = timeline.bpmAtBeat(beat)
+        drawIntoCanvas { canvas ->
+            tempo.draw(
+                canvas = canvas.nativeCanvas,
+                radius = stageSide.toPx() * .45f,
+                padding = 0f,
+                currentBpm = bpm,
+                currentBeats = beat,
+                divisor = timeline.divisorAtBeat(beat),
+                keysPerSecond = ChartKeyDensity.keysPerSecond(presses, ms),
+                bpmFlashColor = flash.colorFor(bpm, clock.isPlaying, ChartConstants.Colors.WHITE),
+            )
+        }
+    }
+}
+
+@Composable
 private fun ChartStage(
+    renderer: ChartRenderer,
     chart: Chart,
     clock: PreviewClock,
     config: ChartRenderConfig,
@@ -602,7 +861,6 @@ private fun ChartStage(
     speedBoostActive: Boolean,
 ) {
     val context = LocalContext.current
-    val renderer = remember { ChartRenderer() }
     val timeline = remember(chart) { TimingTimeline.fromChart(chart) }
     val sensorImage = remember { loadSensorImage(context.assets) }
     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -657,7 +915,7 @@ private fun MusicDownloadOverlay(
 }
 
 @Composable
-private fun PreviewStageOverlay(clock: PreviewClock, waitingForAudio: Boolean) {
+private fun PreviewStageOverlay(clock: PreviewClock, waitingForAudio: Boolean, onPlay: () -> Unit) {
     if (waitingForAudio) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(
@@ -688,14 +946,14 @@ private fun PreviewStageOverlay(clock: PreviewClock, waitingForAudio: Boolean) {
         }
         return
     }
-    if (clock.isPlaying) return
+    if (clock.isPlaying || clock.isScrubbing) return
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(
+        IconButton(
+            onClick = onPlay,
             modifier = Modifier
                 .size(64.dp)
                 .clip(CircleShape)
                 .background(Color.Black.copy(alpha = 0.45f)),
-            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Rounded.PlayArrow,

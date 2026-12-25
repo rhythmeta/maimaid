@@ -27,6 +27,13 @@ nonisolated struct ChartPreviewSettings: Codable, Equatable, Sendable {
     /// Positive values delay the judge/answer SFX relative to the chart.
     var sfxOffsetMs: Int = 0
 
+    // Older saved settings have no gesture key. Preserve their audio and display values.
+    private var fullscreenGesturesDisabled: Bool?
+    var disableFullscreenGestures: Bool {
+        get { fullscreenGesturesDisabled ?? false }
+        set { fullscreenGesturesDisabled = newValue ? true : nil }
+    }
+
     static let `default` = ChartPreviewSettings()
 
     func toRenderConfig(comboLabel: String, breakNoExLabel: String) -> ChartRenderConfig {

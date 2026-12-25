@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DisplaySettings
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -249,6 +250,28 @@ internal fun ChartAudioSettings(
             label = stringResource(R.string.chart_settings_sfx_offset),
             value = settings.sfxOffsetMs,
             onChange = { onChange(settings.copy(sfxOffsetMs = it)) },
+        )
+    }
+}
+
+@Composable
+internal fun ChartMiscSettings(
+    settings: ChartPreviewSettings,
+    onChange: (ChartPreviewSettings) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    SettingsCard(
+        modifier = modifier,
+        title = stringResource(R.string.chart_settings_misc),
+        icon = Icons.Rounded.Tune,
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+    ) {
+        SwitchRow(
+            title = stringResource(R.string.chart_disable_fullscreen_gestures),
+            checked = settings.disableFullscreenGestures,
+            onCheckedChange = { onChange(settings.copy(disableFullscreenGestures = it)) },
         )
     }
 }

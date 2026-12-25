@@ -11,6 +11,10 @@
 	<string name="action_done">完了</string>
 	<string name="action_retry">再試行</string>
 	<string name="chart_preview_action">譜面をプレビュー</string>
+	<string name="chart_fullscreen">全画面再生</string>
+	<string name="chart_exit_fullscreen">全画面を終了</string>
+	<string name="chart_settings_misc">その他</string>
+	<string name="chart_disable_fullscreen_gestures">全画面でのジェスチャー操作を無効にする</string>
 	<string name="chart_preview_title">譜面プレビュー</string>
 	<string name="chart_preview_no_chart">この楽曲にはプレビューできる譜面がありません</string>
 	<string name="chart_preview_load_failed">譜面プレビューを読み込めませんでした</string>

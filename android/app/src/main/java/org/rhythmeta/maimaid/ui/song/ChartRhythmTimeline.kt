@@ -219,13 +219,14 @@ internal fun ChartRhythmTimeline(
     positionMs: () -> Double,
     speedScale: Double = 1.0,
     isPlaying: Boolean = true,
+    showBpm: Boolean = true,
 ) {
     if (data.steps.isEmpty()) return
     val density = LocalDensity.current
     val primary = MiuixTheme.colorScheme.primary
     val muted = MiuixTheme.colorScheme.onSurfaceVariantSummary
     val active = MiuixTheme.colorScheme.onSurface
-    val measureTick = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    val measureTick = if (showBpm) MiuixTheme.colorScheme.onSurface.copy(alpha = 0.10f) else Color.White.copy(alpha = .25f)
     val description = stringResource(R.string.chart_rhythm_label)
     val numberSize = with(density) { 8.sp.toPx() }
     val bpmCaptionSize = with(density) { 8.sp.toPx() }
@@ -272,11 +273,11 @@ internal fun ChartRhythmTimeline(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(42.dp)
+            .height(RhythmLaneHeight)
             .semantics { contentDescription = description },
     ) {
         val width = size.width
-        val anchorX = width * RHYTHM_ANCHOR_FRACTION
+        val anchorX = if (showBpm) width * RHYTHM_ANCHOR_FRACTION else chordRingRadius + currentRingWidth
         val pxPerMs = (width / RHYTHM_WINDOW_MS * speedScale.coerceIn(0.1, 5.0)).toFloat()
         val position = positionMs()
         fun xAt(timeMs: Double): Float =
@@ -294,7 +295,7 @@ internal fun ChartRhythmTimeline(
 
             // Left of the playhead: live BPM instead of notes that were already judged.
             val textRight = anchorX - bpmGap
-            if (textRight > 0f) {
+            if (showBpm && textRight > 0f) {
                 bpmCaptionPaint.color = muted.toArgb()
                 native.drawText(BPM_CAPTION, textRight, bpmCaptionBaseline, bpmCaptionPaint)
                 val currentBpm = data.bpmAt(position)
@@ -486,6 +487,7 @@ private fun formatBpm(bpm: Double): String {
  * How much of the chart the rhythm lane shows ahead of the playhead. Kept short so consecutive
  * dots stay separated instead of overlapping in dense charts.
  */
+internal val RhythmLaneHeight = 42.dp
 private const val RHYTHM_WINDOW_MS = 2_000.0
 
 /** Fraction of the lane width that sits at the playhead; the rest of the left side is BPM. */

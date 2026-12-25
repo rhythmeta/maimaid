@@ -800,6 +800,10 @@
 "scanner.sgwcmaid.card.title" = "SGWCMAID 码";
 
 // MARK: - 谱面预览
+"chart.preview.fullscreen" = "全屏播放";
+"chart.preview.exitFullscreen" = "退出全屏";
+"chart.preview.settings.misc" = "杂项";
+"chart.preview.settings.disableFullscreenGestures" = "禁用全屏模式手势操作";
 "chart.preview.title" = "谱面预览";
 "chart.preview.action" = "预览谱面";
 "chart.preview.action.save" = "保存谱面";
@@ -813,7 +817,7 @@
 "chart.preview.soundOff" = "关闭音效";
 "chart.preview.audioLoading" = "正在加载音频…";
 "chart.preview.hud.combo" = "连击";
-"chart.preview.hud.breakNoEx" = "NO EX";
+"chart.preview.hud.breakNoEx" = "无保护";
 "chart.preview.error.noChart" = "该歌曲没有可预览的谱面";
 "chart.preview.playback.hint" = "双击播放或暂停";
 

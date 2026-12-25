@@ -153,6 +153,10 @@ nonisolated final class PreparedChart {
     }
 
     func countCompleted(_ sortedTimes: [Double], _ currentTimeMs: Double) -> Int {
+        Self.completedCount(sortedTimes, currentTimeMs)
+    }
+
+    static func completedCount(_ sortedTimes: [Double], _ currentTimeMs: Double) -> Int {
         var lo = 0
         var hi = sortedTimes.count
         while lo < hi {

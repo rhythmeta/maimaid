@@ -8,6 +8,7 @@ import Foundation
 nonisolated final class ChartSceneGraph {
     let chart: Chart
     let prepared: PreparedChart
+    let progress: ChartProgress
     let timeline: TimingTimeline
     let keyPressTimes: [Double]
 
@@ -18,6 +19,7 @@ nonisolated final class ChartSceneGraph {
 
     init(chart: Chart) {
         self.chart = chart
+        self.progress = ChartProgress(notes: chart.notes)
         self.prepared = PreparedChart.build(chart: chart)
         self.timeline = TimingTimeline.fromChart(chart)
         self.keyPressTimes = ChartKeyDensity.pressTimes(chart.notes)

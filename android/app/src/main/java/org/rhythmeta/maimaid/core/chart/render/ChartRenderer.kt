@@ -35,6 +35,7 @@ class ChartRenderer {
     private val touchPainter = TouchPainter(context)
     private val effectsPainter = EffectsPainter(context, notePainter, touchPainter)
     private val stagePainter = StagePainter(context)
+    private val tempoPainter = TempoPainter()
 
     private val headFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val headStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -125,11 +126,14 @@ class ChartRenderer {
         }
 
         if (config.showBpm) {
-            stagePainter.renderBpmDisplay(
+            tempoPainter.draw(
+                canvas,
+                context.radius,
+                (20 * context.radius / 300f).roundToInt().toFloat(),
                 currentBpm,
                 currentBeats,
                 divisor,
-							keysPerSecond = ChartKeyDensity.keysPerSecond(keyPressTimesFor(chart), currentTimeMs),
+                keysPerSecond = ChartKeyDensity.keysPerSecond(keyPressTimesFor(chart), currentTimeMs),
                 bpmFlashColor = bpmFlash.colorFor(currentBpm, isPlaying, ChartConstants.Colors.WHITE),
             )
         }

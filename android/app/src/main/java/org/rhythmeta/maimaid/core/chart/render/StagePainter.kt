@@ -104,59 +104,6 @@ class StagePainter(context: RenderContext) : BasePainter(context) {
         }
     }
 
-    /** BPM readout plus the measure/beat/divisor line. */
-    fun renderBpmDisplay(
-        currentBpm: Double,
-        currentBeats: Double,
-        divisor: Double,
-				keysPerSecond: Int = 0,
-        bpmFlashColor: Int? = null,
-    ) {
-        val radius = context.radius
-        val fontSize = (22 * radius / 300f).roundToInt().toFloat()
-        val smallFontSize = (16 * radius / 300f).roundToInt().toFloat()
-        val padding = (20 * radius / 300f).roundToInt().toFloat()
-        val lineGap = (4 * radius / 300f).roundToInt().toFloat()
-        val shadowOffset = 2 * radius / 300f
-        val canvas = context.canvas
-
-        textPaint.textAlign = Paint.Align.LEFT
-        textPaint.textSize = fontSize
-        textPaint.color = ChartConstants.Colors.WHITE
-        val bpmText = "BPM: ${kotlin.math.floor(currentBpm).toInt()}"
-        val metrics = textPaint.fontMetrics
-        val baseline = padding - metrics.ascent
-
-        // A tempo change flashes the readout (red up, green down) and fades back to white.
-        drawShadowedText(
-            bpmText,
-            padding,
-            baseline,
-            shadowOffset,
-            bpmFlashColor ?: ChartConstants.Colors.WHITE,
-            fontSize,
-        )
-
-        val measure = kotlin.math.floor(currentBeats / 4).toInt()
-        val beatInMeasure = currentBeats - measure * 4
-        val beat = kotlin.math.floor(beatInMeasure).toInt() + 1
-        val fraction = beatInMeasure - kotlin.math.floor(beatInMeasure)
-        val currentY = padding + fontSize + lineGap
-        textPaint.textSize = smallFontSize
-        val fractionText = kotlin.math.floor(fraction * 100).toInt().toString().padStart(2, '0')
-        val beatText = "$measure:$beat.$fractionText [1/${formatDivisor(divisor)}]"
-        textPaint.textAlign = Paint.Align.LEFT
-        textPaint.color = ChartConstants.Colors.HUD_MUTED
-        canvas.drawText(beatText, padding, currentY - textPaint.fontMetrics.ascent, textPaint)
-
-        // Key density sits under the measure readout: presses inside the trailing second.
-        val kpsY = currentY + smallFontSize + lineGap
-        canvas.drawText("KPS: $keysPerSecond", padding, kpsY - textPaint.fontMetrics.ascent, textPaint)
-    }
-
-    private fun formatDivisor(divisor: Double): String =
-        if (divisor == kotlin.math.floor(divisor)) divisor.toInt().toString() else divisor.toString()
-
     /** Note / break counters around the ring. */
     fun renderNoteCounts(
         totalNotes: Int,

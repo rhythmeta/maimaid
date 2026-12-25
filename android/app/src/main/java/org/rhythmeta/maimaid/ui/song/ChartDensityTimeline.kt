@@ -158,13 +158,15 @@ internal fun ChartDensityTimeline(
     onScrubStart: (Double) -> Unit,
     onScrub: (Double) -> Unit,
     onScrubEnd: () -> Unit,
+    onDarkBackground: Boolean = false,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     if (data.buckets.isEmpty()) return
     val density = LocalDensity.current
     val primary = MiuixTheme.colorScheme.primary
-    val muted = MiuixTheme.colorScheme.onSurfaceVariantSummary
-    val border = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val muted = if (onDarkBackground) Color.White else MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val border = if (onDarkBackground) Color.White.copy(alpha = .25f) else MiuixTheme.colorScheme.onSurface.copy(alpha = .12f)
 	val labelTextSize = with(density) { 9.sp.toPx() }
     val badgeTextSize = with(density) { 10.sp.toPx() }
     val labelPaint = remember(labelTextSize, muted) {
@@ -204,18 +206,21 @@ internal fun ChartDensityTimeline(
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp)
-            .pointerInput(data.durationMs) {
-                if (data.durationMs <= 0) return@pointerInput
+            .pointerInput(data, enabled) {
+                if (!enabled || data.durationMs <= 0) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     fun seek(x: Float): Double =
                         (x / size.width.toFloat()).coerceIn(0f, 1f) * data.durationMs
                     onScrubStart(seek(down.position.x))
-                    drag(down.id) { change ->
-                        onScrub(seek(change.position.x))
-                        change.consume()
+                    try {
+                        drag(down.id) { change ->
+                            onScrub(seek(change.position.x))
+                            change.consume()
+                        }
+                    } finally {
+                        onScrubEnd()
                     }
-                    onScrubEnd()
                 }
             },
     ) {

@@ -128,11 +128,11 @@ nonisolated final class StagePainter: BasePainter {
 
     /// BPM readout plus the measure/beat/divisor and KPS lines.
     func renderBpmDisplay(currentBpm: Double, currentBeats: Double, divisor: Double,
-                          keysPerSecond: Int, bpmFlashColor: ChartColor?) {
+                          keysPerSecond: Int, bpmFlashColor: ChartColor?, inset: CGFloat? = nil) {
         let radius = Double(context.radius)
         let fontSize = CGFloat((22 * radius / 300).rounded())
         let smallFontSize = CGFloat((16 * radius / 300).rounded())
-        let padding = CGFloat((20 * radius / 300).rounded())
+        let padding = inset ?? CGFloat((20 * radius / 300).rounded())
         let lineGap = CGFloat((4 * radius / 300).rounded())
         let shadowOffset = CGFloat(2 * radius / 300)
         let canvas = context.canvas

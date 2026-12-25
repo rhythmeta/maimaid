@@ -14,6 +14,7 @@ struct ChartPreviewView: View {
     @State private var rhythmData: ChartRhythmData?
     @State private var soundEnabled = true
     @State private var boostActive = false
+    @State private var fullscreen = false
     @State private var exportFile: ChartExportFile?
     @State private var isExporting = false
     @State private var exportError: String?
@@ -27,7 +28,22 @@ struct ChartPreviewView: View {
     }
 
     var body: some View {
-        content
+        ZStack {
+            content
+                .opacity(fullscreen ? 0 : 1)
+                .allowsHitTesting(!fullscreen)
+                .accessibilityHidden(fullscreen)
+            if fullscreen, let scene, let controller, let densityData, let rhythmData {
+                ChartFullscreenView(
+                    scene: scene, controller: controller, model: model, density: densityData, rhythm: rhythmData,
+                    rhythmScale: rhythmSpeedScale, config: renderConfig, boosted: boostActive,
+                    toggle: togglePlayback, boost: setBoost, exit: toggleFullscreen
+                )
+            }
+        }
+            .toolbar(fullscreen ? .hidden : .visible, for: .navigationBar)
+            .statusBarHidden(fullscreen)
+            .persistentSystemOverlays(fullscreen ? .hidden : .automatic)
             .navigationTitle("chart.preview.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -75,7 +91,7 @@ struct ChartPreviewView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active {
-                    controller?.pause()
+                    controller?.handleBackground()
                 }
             }
             .onAppear {
@@ -132,7 +148,11 @@ struct ChartPreviewView: View {
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding()
                 } else if let scene, let controller {
-                    stage(scene: scene, controller: controller)
+                    if fullscreen {
+                        Color.black.aspectRatio(1, contentMode: .fit)
+                    } else {
+                        stage(scene: scene, controller: controller)
+                    }
                     ChartPreviewTransport(
                         controller: controller,
                         soundEnabled: soundEnabled,
@@ -170,7 +190,7 @@ struct ChartPreviewView: View {
         .overlay {
             ChartPreviewStageOverlay(
                 isWaitingForAudio: model.audioPending,
-                isPlaying: controller.isPlaying
+                isPlaying: controller.isPlaying || controller.isScrubbing
             )
         }
         .overlay(alignment: .bottomLeading) {
@@ -182,21 +202,13 @@ struct ChartPreviewView: View {
             }
             #endif
         }
-        .contentShape(.rect)
-        .onTapGesture(count: 2) { togglePlayback() }
-        .onLongPressGesture(minimumDuration: 0.2) {
-            // Hold-to-boost is applied by the pressing state below; the action itself does nothing.
-        } onPressingChanged: { isPressing in
-            guard controller.isPlaying else {
-                setBoost(false)
-                return
-            }
-            setBoost(isPressing)
+        .modifier(ChartStageGestures(controller: controller, enabled: !model.audioPending,
+                                     toggle: togglePlayback, boost: setBoost))
+        .overlay(alignment: .bottomTrailing) {
+            ChartFullscreenButton(expanded: false, action: toggleFullscreen)
+                .padding(.trailing)
+                .padding(.bottom, model.settings.showBreakCount ? 44 : 8)
         }
-        .accessibilityElement()
-        .accessibilityLabel(Text("chart.preview.title"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint(Text("chart.preview.playback.hint"))
     }
 
     @ViewBuilder
@@ -234,6 +246,9 @@ struct ChartPreviewView: View {
                 model.updateSettings { $0 = next }
             }
             ChartAudioSettingsPanel(settings: model.settings) { next in
+                model.updateSettings { $0 = next }
+            }
+            ChartMiscSettingsPanel(settings: model.settings) { next in
                 model.updateSettings { $0 = next }
             }
         }
@@ -300,6 +315,12 @@ struct ChartPreviewView: View {
             settingsSpeed: settings.playbackSpeed,
             boost: boostActive ? ChartPreviewTiming.boostSpeed : 1
         )
+    }
+
+    private func toggleFullscreen() {
+        setBoost(false)
+        controller?.endScrub()
+        fullscreen.toggle()
     }
 
     private func togglePlayback() {

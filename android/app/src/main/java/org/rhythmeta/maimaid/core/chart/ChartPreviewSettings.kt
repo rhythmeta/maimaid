@@ -31,6 +31,7 @@ data class ChartPreviewSettings(
     val musicOffsetMs: Int = 0,
     /** Positive values delay the judge/answer SFX relative to the chart. */
     val sfxOffsetMs: Int = 0,
+    val disableFullscreenGestures: Boolean = false,
 ) {
     fun toRenderConfig(comboLabel: String, breakNoExLabel: String): ChartRenderConfig =
         ChartRenderConfig(

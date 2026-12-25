@@ -804,6 +804,10 @@
 "scanner.sgwcmaid.card.title" = "SGWCMAID コード";
 
 // MARK: - 譜面プレビュー
+"chart.preview.fullscreen" = "全画面再生";
+"chart.preview.exitFullscreen" = "全画面を終了";
+"chart.preview.settings.misc" = "その他";
+"chart.preview.settings.disableFullscreenGestures" = "全画面でのジェスチャー操作を無効にする";
 "chart.preview.title" = "譜面プレビュー";
 "chart.preview.action" = "譜面をプレビュー";
 "chart.preview.action.save" = "譜面を保存";
@@ -817,7 +821,7 @@
 "chart.preview.soundOff" = "効果音をオフ";
 "chart.preview.audioLoading" = "音声を読み込み中…";
 "chart.preview.hud.combo" = "コンボ";
-"chart.preview.hud.breakNoEx" = "NO EX";
+"chart.preview.hud.breakNoEx" = "保護なし";
 "chart.preview.error.noChart" = "この楽曲にはプレビューできる譜面がありません";
 "chart.preview.playback.hint" = "ダブルタップで再生・一時停止";
 
