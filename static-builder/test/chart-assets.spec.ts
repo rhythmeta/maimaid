@@ -128,28 +128,75 @@ describe("chart asset mirroring", () => {
 		expect(getCount).toBe(8);
 	});
 
-	it("leaves the published index unchanged when a referenced asset fails", async () => {
-		const root = await mkdtemp(path.join(tmpdir(), "maimaid-chart-asset-failure-"));
+	it("republishes cached assets when the upstream host is unavailable", async () => {
+		const root = await mkdtemp(path.join(tmpdir(), "maimaid-chart-asset-stale-"));
 		const publicDirectory = path.join(root, "public", "chart-assets");
 		const cacheDirectory = path.join(root, "cache");
 		const catalogUrl = "https://catalog.test/index.json";
 		const maidataUrl = "https://astrodx-charts-alice.saop.cc/21/30/maidata.txt";
 		const audioUrl = "https://astrodx-charts.saop.cc/21/30/track.mp3";
-		let fail = false;
-		let etag = '"v1"';
+		let mode: "ok" | "unavailable" | "missing" = "ok";
 		const fetcher: typeof fetch = async (url, init) => {
 			if (url === catalogUrl)
 				return response({
 					entries: [{ slug: "30", versionid: 21, title: "Song", files: { maidata: maidataUrl, audio: audioUrl } }],
 				});
-			if ((init?.method ?? "GET") === "HEAD") return response("", { etag, "content-length": "5" });
-			return fail ? new Response("upstream failure", { status: 503 }) : response("chart", { etag, "content-length": "5" });
+			if (mode === "unavailable") return new Response("error code: 1033", { status: 530 });
+			if (mode === "missing") return new Response("gone", { status: 404 });
+			const headers = { etag: '"v1"', "content-length": "5" };
+			if ((init?.method ?? "GET") === "HEAD") return response("", headers);
+			return response("chart", headers);
+		};
+		const options = { catalogUrl, publicDirectory, cacheDirectory, fetcher, concurrency: 1 };
+		const first = await mirrorChartAssets(options);
+		expect(first.stale).toBe(0);
+
+		mode = "unavailable";
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			const second = await mirrorChartAssets(options);
+			expect(second.stale).toBe(2);
+			expect(second.downloaded).toBe(0);
+			expect(second.changed).toBe(false);
+			expect(second.index.entries[0]?.files).toEqual(first.index.entries[0]?.files);
+			expect(warn).toHaveBeenCalledWith(expect.stringContaining("republishing cached asset"));
+			await verifyChartAssets({ publicDirectory });
+		} finally {
+			warn.mockRestore();
+		}
+
+		// An asset the upstream reports as gone must not be resurrected from cache.
+		mode = "missing";
+		await expect(mirrorChartAssets(options)).rejects.toThrow("Upstream asset is missing");
+	});
+
+	it("leaves the published index unchanged when an uncached asset fails", async () => {
+		const root = await mkdtemp(path.join(tmpdir(), "maimaid-chart-asset-failure-"));
+		const publicDirectory = path.join(root, "public", "chart-assets");
+		const cacheDirectory = path.join(root, "cache");
+		const catalogUrl = "https://catalog.test/index.json";
+		const filesFor = (slug: string) => ({
+			maidata: `https://astrodx-charts-alice.saop.cc/21/${slug}/maidata.txt`,
+			audio: `https://astrodx-charts.saop.cc/21/${slug}/track.mp3`,
+		});
+		let includeNewEntry = false;
+		const fetcher: typeof fetch = async (url, init) => {
+			if (url === catalogUrl)
+				return response({
+					entries: [
+						{ slug: "30", versionid: 21, title: "Song", files: filesFor("30") },
+						...(includeNewEntry ? [{ slug: "31", versionid: 21, title: "New", files: filesFor("31") }] : []),
+					],
+				});
+			if (String(url).includes("/31/")) return new Response("upstream failure", { status: 503 });
+			const headers = { etag: '"v1"', "content-length": "5" };
+			if ((init?.method ?? "GET") === "HEAD") return response("", headers);
+			return response("chart", headers);
 		};
 		const options = { catalogUrl, publicDirectory, cacheDirectory, fetcher, concurrency: 1 };
 		await mirrorChartAssets(options);
 		const oldIndex = await readFile(path.join(publicDirectory, "index.json"), "utf8");
-		fail = true;
-		etag = '"v2"';
+		includeNewEntry = true;
 		await expect(mirrorChartAssets(options)).rejects.toThrow("Failed to mirror 2 chart asset");
 		expect(await readFile(path.join(publicDirectory, "index.json"), "utf8")).toBe(oldIndex);
 	});

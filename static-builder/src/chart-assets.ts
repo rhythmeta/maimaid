@@ -91,8 +91,20 @@ export type MirrorChartAssetsResult = {
 	index: ChartAssetIndex;
 	reused: number;
 	downloaded: number;
+	/** Assets republished from cache because the upstream host was unavailable. */
+	stale: number;
 	changed: boolean;
 };
+
+/**
+ * The upstream host could not serve the asset right now (network failure, 429, or 5xx), as
+ * opposed to the asset being gone (404/410) or the served bytes failing validation. Only this
+ * failure kind may fall back to the cached copy: an outage should not block publishing every
+ * other asset, but a removed or corrupt asset must not be silently resurrected from cache.
+ */
+class UpstreamUnavailableError extends Error {}
+
+const isUnavailableStatus = (status: number): boolean => status === 429 || status >= 500;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
@@ -268,8 +280,17 @@ const cachedFilePath = (publicDirectory: string, value: CachedAsset): string =>
 	path.join(path.dirname(publicDirectory), value.path);
 
 const probeRemote = async (url: string, fetcher: typeof fetch): Promise<RemoteMetadata | null> => {
-	const response = await retry(() => fetcher(url, { method: "HEAD", signal: AbortSignal.timeout(60_000) }));
+	let response: Response;
+	try {
+		response = await retry(() => fetcher(url, { method: "HEAD", signal: AbortSignal.timeout(60_000) }));
+	} catch (error) {
+		throw new UpstreamUnavailableError(
+			`Failed to probe ${url}: ${error instanceof Error ? error.message : String(error)}`,
+		);
+	}
 	if (response.status === 404 || response.status === 410) throw new Error(`Upstream asset is missing: ${url}`);
+	// A 429/5xx HEAD says nothing about the asset itself; return no metadata so the download is
+	// still attempted, and let its outcome decide between fresh bytes and the cached copy.
 	if (!response.ok) return null;
 	return remoteMetadata(response.headers);
 };
@@ -333,16 +354,27 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 	const tasks = entries.flatMap((entry) => entry.assets.map((asset) => ({ entry, asset })));
 	let reused = 0;
 	let downloaded = 0;
+	let stale = 0;
 	let audioSeekable = 0;
 	let audioUnchanged = 0;
 	const failures: string[] = [];
 
+	const publishCached = (entry: SourceEntry, asset: SourceAsset, key: string, cached: CachedAsset): void => {
+		nextCache.assets[key] = cached;
+		indexEntries.get(entry.id)!.files[asset.type] = {
+			path: `/${cached.path}`,
+			sourceUrl: asset.url,
+			size: cached.size,
+			sha256: cached.sha256,
+		};
+	};
+
 	await mapConcurrent(tasks, Math.max(1, concurrency), async ({ entry, asset }) => {
 		const key = assetKey(entry.id, asset.type);
 		expectedCacheKeys.add(key);
+		const oldValue = oldCache.assets[key];
 		try {
 			const remote = await probeRemote(asset.url, fetcher);
-			const oldValue = oldCache.assets[key];
 			if (
 				remote &&
 				hasUsefulValidator(remote) &&
@@ -352,13 +384,7 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 				oldValue.contentLength === remote.contentLength &&
 				(await verifyCachedFile(outputDirectory, oldValue))
 			) {
-				nextCache.assets[key] = oldValue;
-				indexEntries.get(entry.id)!.files[asset.type] = {
-					path: `/${oldValue.path}`,
-					sourceUrl: asset.url,
-					size: oldValue.size,
-					sha256: oldValue.sha256,
-				};
+				publishCached(entry, asset, key, oldValue);
 				reportDeclaredSizeDrift(asset, remote.contentLength);
 				reused += 1;
 				return;
@@ -377,6 +403,20 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 				else audioUnchanged += 1;
 			}
 		} catch (error) {
+			// Stale-while-error: an unavailable upstream host republishes the last verified copy
+			// instead of failing the whole bundle. Assets without a valid cached copy, assets the
+			// upstream reports as gone, and bytes that fail validation still fail the run.
+			if (
+				error instanceof UpstreamUnavailableError &&
+				isValidCacheEntry(oldValue) &&
+				oldValue.sourceUrl === asset.url &&
+				(await verifyCachedFile(outputDirectory, oldValue))
+			) {
+				publishCached(entry, asset, key, oldValue);
+				stale += 1;
+				console.warn(`[chart-assets] ${error.message}; republishing cached asset`);
+				return;
+			}
 			failures.push(`${asset.url}: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	});
@@ -404,14 +444,16 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 	await writeJSONAtomically(cachePath, nextCache);
 	await writeJSONAtomically(path.join(outputDirectory, "index.json"), index);
 	await pruneUnusedAssets(outputDirectory, new Set(Object.values(nextCache.assets).map((value) => value.path)));
-	console.log(`[chart-assets] ${reused} reused, ${downloaded} downloaded, ${tasks.length} total`);
+	console.log(
+		`[chart-assets] ${reused} reused, ${downloaded} downloaded, ${stale} stale from cache, ${tasks.length} total`,
+	);
 	if (downloaded > 0) {
 		console.log(
 			`[chart-assets] audio rebuilt this run: ${audioSeekable} without a Xing/Info frame, ` +
 				`${audioUnchanged} byte-identical`,
 		);
 	}
-	return { index, reused, downloaded, changed: downloaded > 0 || removedCacheEntries > 0 };
+	return { index, reused, downloaded, stale, changed: downloaded > 0 || removedCacheEntries > 0 };
 };
 
 const downloadAssetWithFetcher = async (
@@ -422,10 +464,27 @@ const downloadAssetWithFetcher = async (
 	prepareAudio: ChartAudioPreparer,
 	maxAssetBytes: number,
 ): Promise<CachedAsset> => {
-	const response = await retry(() => fetcher(asset.url, { signal: AbortSignal.timeout(180_000) }));
-	if (!response.ok) throw new Error(`Failed to download ${asset.url}: HTTP ${response.status}`);
+	let response: Response;
+	try {
+		response = await retry(() => fetcher(asset.url, { signal: AbortSignal.timeout(180_000) }));
+	} catch (error) {
+		throw new UpstreamUnavailableError(
+			`Failed to download ${asset.url}: ${error instanceof Error ? error.message : String(error)}`,
+		);
+	}
+	if (!response.ok) {
+		const message = `Failed to download ${asset.url}: HTTP ${response.status}`;
+		throw isUnavailableStatus(response.status) ? new UpstreamUnavailableError(message) : new Error(message);
+	}
 	const responseMetadata = remoteMetadata(response.headers);
-	const bytes = Buffer.from(await response.arrayBuffer());
+	let bytes: Buffer;
+	try {
+		bytes = Buffer.from(await response.arrayBuffer());
+	} catch (error) {
+		throw new UpstreamUnavailableError(
+			`Failed to download ${asset.url}: ${error instanceof Error ? error.message : String(error)}`,
+		);
+	}
 	if (bytes.byteLength === 0) throw new Error(`Empty chart asset: ${asset.url}`);
 	if (bytes.byteLength > maxAssetBytes) throw new Error(`Chart asset exceeds Workers limit: ${asset.url}`);
 	// Only the sizes the CDN reports for this transfer can prove it was truncated; the catalog's
