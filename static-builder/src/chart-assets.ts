@@ -93,6 +93,8 @@ export type MirrorChartAssetsResult = {
 	downloaded: number;
 	/** Assets republished from cache because the upstream host was unavailable. */
 	stale: number;
+	/** Newly catalogued chart IDs left out of the index because an asset was unavailable and uncached. */
+	skipped: number[];
 	changed: boolean;
 };
 
@@ -358,6 +360,14 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 	let audioSeekable = 0;
 	let audioUnchanged = 0;
 	const failures: string[] = [];
+	const skippedIds = new Set<number>();
+	// Charts the previous run already published. A chart outside this set is newly catalogued, so
+	// an unavailable, uncached asset means its media has not landed yet rather than data loss.
+	const knownIds = new Set(
+		Object.keys(oldCache.assets)
+			.map((key) => Number(key.split(":")[0]))
+			.filter((id) => Number.isSafeInteger(id)),
+	);
 
 	const publishCached = (entry: SourceEntry, asset: SourceAsset, key: string, cached: CachedAsset): void => {
 		nextCache.assets[key] = cached;
@@ -417,6 +427,15 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 				console.warn(`[chart-assets] ${error.message}; republishing cached asset`);
 				return;
 			}
+			// A newly catalogued chart whose media is not reachable yet is left out of this index
+			// and picked up by a later run, instead of blocking every other chart. Charts that
+			// were published before still fail here: for them an uncached, unavailable asset means
+			// the cache was lost, which must not silently shrink the published set.
+			if (error instanceof UpstreamUnavailableError && !knownIds.has(entry.id)) {
+				skippedIds.add(entry.id);
+				console.warn(`[chart-assets] ${error.message}; skipping new chart ${entry.id} for this run`);
+				return;
+			}
 			failures.push(`${asset.url}: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	});
@@ -425,6 +444,21 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 		throw new Error(
 			`Failed to mirror ${failures.length} chart asset(s):\n${failures.slice(0, 10).join("\n")}${failures.length > 10 ? `\n... and ${failures.length - 10} more` : ""}`,
 		);
+	}
+
+	const skipped = [...skippedIds].sort((left, right) => left - right);
+	for (const id of skipped) {
+		indexEntries.delete(id);
+		// A sibling asset may have downloaded before the other one failed; drop it from the cache
+		// too so the entry is retried whole next run and its file is pruned below.
+		delete nextCache.assets[assetKey(id, "maidata")];
+		delete nextCache.assets[assetKey(id, "audio")];
+	}
+	if (indexEntries.size === 0) {
+		throw new Error("Refusing to publish an empty chart asset index: every catalogued chart was skipped");
+	}
+	if (skipped.length > 0) {
+		console.warn(`[chart-assets] skipped ${skipped.length} new chart(s) with unavailable assets: ${skipped.join(", ")}`);
 	}
 
 	const index: ChartAssetIndex = {
@@ -445,7 +479,8 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 	await writeJSONAtomically(path.join(outputDirectory, "index.json"), index);
 	await pruneUnusedAssets(outputDirectory, new Set(Object.values(nextCache.assets).map((value) => value.path)));
 	console.log(
-		`[chart-assets] ${reused} reused, ${downloaded} downloaded, ${stale} stale from cache, ${tasks.length} total`,
+		`[chart-assets] ${reused} reused, ${downloaded} downloaded, ${stale} stale from cache, ` +
+			`${skipped.length} new chart(s) skipped, ${tasks.length} total`,
 	);
 	if (downloaded > 0) {
 		console.log(
@@ -453,7 +488,7 @@ export const mirrorChartAssets = async (options: MirrorChartAssetsOptions = {}):
 				`${audioUnchanged} byte-identical`,
 		);
 	}
-	return { index, reused, downloaded, stale, changed: downloaded > 0 || removedCacheEntries > 0 };
+	return { index, reused, downloaded, stale, skipped, changed: downloaded > 0 || removedCacheEntries > 0 };
 };
 
 const downloadAssetWithFetcher = async (

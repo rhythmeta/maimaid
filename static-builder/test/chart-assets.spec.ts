@@ -170,8 +170,8 @@ describe("chart asset mirroring", () => {
 		await expect(mirrorChartAssets(options)).rejects.toThrow("Upstream asset is missing");
 	});
 
-	it("leaves the published index unchanged when an uncached asset fails", async () => {
-		const root = await mkdtemp(path.join(tmpdir(), "maimaid-chart-asset-failure-"));
+	it("skips a newly catalogued chart whose assets are unavailable, then picks it up later", async () => {
+		const root = await mkdtemp(path.join(tmpdir(), "maimaid-chart-asset-skip-"));
 		const publicDirectory = path.join(root, "public", "chart-assets");
 		const cacheDirectory = path.join(root, "cache");
 		const catalogUrl = "https://catalog.test/index.json";
@@ -180,6 +180,7 @@ describe("chart asset mirroring", () => {
 			audio: `https://astrodx-charts.saop.cc/21/${slug}/track.mp3`,
 		});
 		let includeNewEntry = false;
+		let newEntryAvailable = false;
 		const fetcher: typeof fetch = async (url, init) => {
 			if (url === catalogUrl)
 				return response({
@@ -188,17 +189,97 @@ describe("chart asset mirroring", () => {
 						...(includeNewEntry ? [{ slug: "31", versionid: 21, title: "New", files: filesFor("31") }] : []),
 					],
 				});
-			if (String(url).includes("/31/")) return new Response("upstream failure", { status: 503 });
+			// Only the new chart's maidata host is down; its audio downloads fine and must not be
+			// published or cached without the chart.
+			if (String(url).includes("/31/") && String(url).endsWith("maidata.txt") && !newEntryAvailable)
+				return new Response("error code: 1033", { status: 530 });
 			const headers = { etag: '"v1"', "content-length": "5" };
 			if ((init?.method ?? "GET") === "HEAD") return response("", headers);
 			return response("chart", headers);
 		};
 		const options = { catalogUrl, publicDirectory, cacheDirectory, fetcher, concurrency: 1 };
 		await mirrorChartAssets(options);
-		const oldIndex = await readFile(path.join(publicDirectory, "index.json"), "utf8");
 		includeNewEntry = true;
-		await expect(mirrorChartAssets(options)).rejects.toThrow("Failed to mirror 2 chart asset");
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			const skippedRun = await mirrorChartAssets(options);
+			expect(skippedRun.skipped).toEqual([31]);
+			expect(skippedRun.index.entries.map((entry) => entry.id)).toEqual([30]);
+			await verifyChartAssets({ publicDirectory });
+			const cache = await readFile(path.join(cacheDirectory, "source-cache.json"), "utf8");
+			expect(cache).not.toContain('"31:');
+		} finally {
+			warn.mockRestore();
+		}
+
+		newEntryAvailable = true;
+		const recovered = await mirrorChartAssets(options);
+		expect(recovered.skipped).toEqual([]);
+		expect(recovered.index.entries.map((entry) => entry.id)).toEqual([30, 31]);
+		await verifyChartAssets({ publicDirectory });
+	});
+
+	it("fails instead of skipping a previously published chart whose cache was lost", async () => {
+		const root = await mkdtemp(path.join(tmpdir(), "maimaid-chart-asset-cache-loss-"));
+		const publicDirectory = path.join(root, "public", "chart-assets");
+		const cacheDirectory = path.join(root, "cache");
+		const catalogUrl = "https://catalog.test/index.json";
+		const maidataUrl = "https://astrodx-charts-alice.saop.cc/21/30/maidata.txt";
+		const audioUrl = "https://astrodx-charts.saop.cc/21/30/track.mp3";
+		let unavailable = false;
+		const fetcher: typeof fetch = async (url, init) => {
+			if (url === catalogUrl)
+				return response({
+					entries: [{ slug: "30", versionid: 21, title: "Song", files: { maidata: maidataUrl, audio: audioUrl } }],
+				});
+			if (unavailable) return new Response("error code: 1033", { status: 530 });
+			const headers = { etag: '"v1"', "content-length": "5" };
+			if ((init?.method ?? "GET") === "HEAD") return response("", headers);
+			return response("chart", headers);
+		};
+		const options = { catalogUrl, publicDirectory, cacheDirectory, fetcher, concurrency: 1 };
+		const first = await mirrorChartAssets(options);
+		const oldIndex = await readFile(path.join(publicDirectory, "index.json"), "utf8");
+		// Lose the cached maidata file, then take the upstream down: no stale copy to republish,
+		// and the chart was published before, so it must not be silently skipped.
+		const maidataPath = first.index.entries[0]?.files.maidata?.path ?? "";
+		await writeFile(path.join(root, "public", maidataPath), "corrupted");
+		unavailable = true;
+		await expect(mirrorChartAssets(options)).rejects.toThrow("Failed to mirror 1 chart asset");
 		expect(await readFile(path.join(publicDirectory, "index.json"), "utf8")).toBe(oldIndex);
+	});
+
+	it("refuses to publish an empty index when every chart is skipped", async () => {
+		const root = await mkdtemp(path.join(tmpdir(), "maimaid-chart-asset-empty-"));
+		const publicDirectory = path.join(root, "public", "chart-assets");
+		const cacheDirectory = path.join(root, "cache");
+		const catalogUrl = "https://catalog.test/index.json";
+		const fetcher: typeof fetch = async (url) => {
+			if (url === catalogUrl)
+				return response({
+					entries: [
+						{
+							slug: "30",
+							versionid: 21,
+							title: "Song",
+							files: {
+								maidata: "https://astrodx-charts-alice.saop.cc/21/30/maidata.txt",
+								audio: "https://astrodx-charts.saop.cc/21/30/track.mp3",
+							},
+						},
+					],
+				});
+			return new Response("error code: 1033", { status: 530 });
+		};
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			await expect(mirrorChartAssets({ catalogUrl, publicDirectory, cacheDirectory, fetcher, concurrency: 1 })).rejects.toThrow(
+				"empty chart asset index",
+			);
+		} finally {
+			warn.mockRestore();
+		}
+		await expect(stat(path.join(publicDirectory, "index.json"))).rejects.toThrow();
 	});
 
 	it("publishes the served bytes when the catalog declares a stale size", async () => {
