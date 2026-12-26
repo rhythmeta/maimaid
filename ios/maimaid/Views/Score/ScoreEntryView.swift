@@ -21,8 +21,8 @@ struct ScoreEntryView: View {
     @State private var rateText = ""
     @State private var dxScoreText = ""
     @State private var isSaved = false
-    @FocusState private var isRateFocused: Bool
-    @FocusState private var isDxScoreFocused: Bool
+    @State private var isRateFocused = false
+    @State private var isDxScoreFocused = false
 
     @State private var selectedFC: String?
     @State private var selectedFS: String?
@@ -31,6 +31,7 @@ struct ScoreEntryView: View {
     @ScaledMetric(relativeTo: .title3) private var headerAccentHeight = 50
     @ScaledMetric(relativeTo: .largeTitle) private var achievementFontSize = 48
     @ScaledMetric(relativeTo: .title3) private var achievementPercentFontSize = 24
+    @ScaledMetric(relativeTo: .body) private var dxFontSize = 17
     @ScaledMetric(relativeTo: .body) private var dxScoreFieldMinWidth = 88
 
     init(
@@ -45,20 +46,26 @@ struct ScoreEntryView: View {
         self.initialFS = initialFS
     }
 
-    private var trimmedRateText: String {
-        rateText.trimmingCharacters(in: .whitespacesAndNewlines)
+    private var parsedRate: Double? { Double(rateText) }
+    private var parsedDxScore: Int? { Int(dxScoreText) }
+
+    private func acceptRate(_ raw: String) -> String? {
+        if raw.isEmpty { return "" }
+        let normalized = raw.replacing(",", with: ".")
+        let text = normalized.hasPrefix(".") ? "0" + normalized : normalized
+        let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count <= 2, parts[0].count <= 3,
+              parts.count == 1 || parts[1].count <= 4,
+              parts.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } }),
+              let rate = Double(text), (0...101).contains(rate) else { return nil }
+        return text
     }
 
-    private var trimmedDxScoreText: String {
-        dxScoreText.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var parsedRate: Double? {
-        Double(trimmedRateText)
-    }
-
-    private var parsedDxScore: Int? {
-        Int(trimmedDxScoreText)
+    private func acceptDxScore(_ raw: String) -> String? {
+        if raw.isEmpty { return "" }
+        guard raw.utf8.allSatisfy({ (48...57).contains($0) }), let score = Int32(raw),
+              maxDxScore == 0 || score <= maxDxScore else { return nil }
+        return raw
     }
 
     private var maxDxScore: Int {
@@ -138,38 +145,6 @@ struct ScoreEntryView: View {
         }
     }
 
-    private var rateValidationMessage: String? {
-        guard !trimmedRateText.isEmpty else { return nil }
-        guard let rate = parsedRate else {
-            return String(localized: "score.entry.validation.rateFormat")
-        }
-        guard rate >= 0 && rate <= 101 else {
-            return String(localized: "score.entry.validation.rateRange")
-        }
-        return nil
-    }
-
-    private var dxScoreValidationMessage: String? {
-        guard !trimmedDxScoreText.isEmpty else { return nil }
-        guard let dxScore = parsedDxScore, dxScore >= 0 else {
-            return String(localized: "score.entry.validation.dxFormat")
-        }
-        guard maxDxScore == 0 || dxScore <= maxDxScore else {
-            return String(format: String(localized: "score.entry.validation.dxRange %lld"), maxDxScore)
-        }
-        return nil
-    }
-
-    private var validationMessage: (text: String, color: Color, icon: String)? {
-        if let rateValidationMessage {
-            return (rateValidationMessage, .red, "exclamationmark.circle.fill")
-        }
-        if let dxScoreValidationMessage {
-            return (dxScoreValidationMessage, .red, "exclamationmark.circle.fill")
-        }
-        return nil
-    }
-
     private var savedMessage: (text: String, color: Color, icon: String)? {
         if isSaved {
             return (String(localized: "score.entry.savedHint"), .green, "checkmark.circle.fill")
@@ -178,15 +153,7 @@ struct ScoreEntryView: View {
     }
 
     private var isValid: Bool {
-        guard let rate = parsedRate else { return false }
-        let rateValid = rate >= 0 && rate <= 101.0
-
-        if let dxScore = parsedDxScore {
-            let dxValid = dxScore >= 0 && (maxDxScore == 0 || dxScore <= maxDxScore)
-            return rateValid && dxValid
-        }
-
-        return rateValid
+        parsedRate != nil && acceptRate(rateText) != nil && acceptDxScore(dxScoreText) != nil
     }
 
     private var saveButtonBackground: Color {
@@ -328,14 +295,8 @@ struct ScoreEntryView: View {
                     .foregroundStyle(.secondary)
 
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    TextField("0.0000", text: $rateText)
-                        .font(.system(size: achievementFontSize, weight: .black, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.center)
-                        .keyboardType(.decimalPad)
-                        .submitLabel(.next)
-                        .focused($isRateFocused)
+                    ScoreNumberField(text: $rateText, focused: $isRateFocused, placeholder: "0.0000",
+                                     fontSize: achievementFontSize, decimal: true, acceptedText: acceptRate)
                         .accessibilityLabel(Text("song.detail.table.achievement"))
 
                     Text("%")
@@ -375,15 +336,10 @@ struct ScoreEntryView: View {
                         .foregroundStyle(dxScoreText.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(.yellow))
                         .accessibilityHidden(true)
 
-                    TextField(String(localized: "score.entry.dxScore"), text: $dxScoreText)
-                        .font(.body.bold())
-                        .fontDesign(.rounded)
-                        .monospacedDigit()
-                        .foregroundStyle((parsedDxScore ?? 0) > maxDxScore && maxDxScore > 0 ? .red : .primary)
+                    ScoreNumberField(text: $dxScoreText, focused: $isDxScoreFocused,
+                                     placeholder: String(localized: "score.entry.dxScore"),
+                                     fontSize: dxFontSize, compact: true, acceptedText: acceptDxScore)
                         .frame(minWidth: dxScoreFieldMinWidth)
-                        .keyboardType(.numberPad)
-                        .submitLabel(.done)
-                        .focused($isDxScoreFocused)
                         .accessibilityLabel(Text("score.entry.dxScore"))
 
                     if maxDxScore > 0 {
@@ -399,18 +355,6 @@ struct ScoreEntryView: View {
                 .padding(.horizontal, 12)
                 .background(
                     dxScoreText.isEmpty ? Color.secondary.opacity(0.08) : Color.yellow.opacity(0.12), in: Capsule())
-            }
-
-            if let validationMessage {
-                Label {
-                    Text(validationMessage.text)
-                        .font(.footnote)
-                } icon: {
-                    Image(systemName: validationMessage.icon)
-                }
-                .foregroundStyle(validationMessage.color)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .transition(.opacity)
             }
 
             HStack(spacing: 12) {
@@ -544,16 +488,14 @@ struct ScoreEntryView: View {
     private func loadInitialValues() {
         cachedCurrentScore = ScoreService.shared.score(for: sheet, context: modelContext)
 
-        if let initialRate {
-            rateText = String(format: "%.4f", initialRate)
-        } else if let cachedCurrentScore {
-            rateText = String(format: "%.4f", cachedCurrentScore.rate)
+        if let rate = initialRate ?? cachedCurrentScore?.rate {
+            let formatted = rate.formatted(
+                .number.locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(4))
+            )
+            rateText = acceptRate(formatted) ?? ""
         }
-
-        if let initialDxScore {
-            dxScoreText = "\(initialDxScore)"
-        } else if let cachedCurrentScore {
-            dxScoreText = cachedCurrentScore.dxScore > 0 ? "\(cachedCurrentScore.dxScore)" : ""
+        if let dx = initialDxScore ?? cachedCurrentScore?.dxScore {
+            dxScoreText = dx == 0 && initialDxScore == nil ? "" : acceptDxScore(String(dx)) ?? ""
         }
 
         if let initialFC, !initialFC.isEmpty {
