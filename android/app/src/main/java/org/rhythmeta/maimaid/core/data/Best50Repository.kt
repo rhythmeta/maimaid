@@ -58,7 +58,7 @@ class Best50Repository(
                         server = profile.server,
                         b35Count = b35CountOverride ?: profile.b35Count,
                         b15Count = b15CountOverride ?: profile.b15Count,
-                        versionOverride = versionOverride,
+                        versionOverride = versionOverride ?: profile.gameVersion?.takeIf { name -> versions.any { it.name == name } },
                         constantMode = constantMode,
                         chartFit = chartFit,
                         filters = filters,
@@ -90,7 +90,7 @@ class Best50Repository(
                         songs = songs,
                         sheets = sheets,
                         server = profile.server,
-                        versionOverride = versionOverride,
+                        versionOverride = versionOverride ?: profile.gameVersion?.takeIf { name -> versions.any { it.name == name } },
                         chartFit = chartFit,
                     )
                 }
@@ -112,12 +112,12 @@ internal fun calculateBest50(
 	filters: Best50FilterSettings = Best50FilterSettings(),
 ): Best50State {
     val versionNames = versions.sortedBy { it.sortOrder }.map { it.name }
-    val latest = versionOverride?.takeIf { candidate ->
+    val selectedVersion = versionOverride?.takeIf { candidate ->
         versionNames.any { it.equals(candidate, ignoreCase = true) }
-    } ?: RatingUtils.latestVersionForServer(songs, sheets, versions, server)
-    val hasVersionOverride = versionOverride != null
-    // A concrete version selection is an explicit historical snapshot. Treat
-    // every chart as playable and use the shared JP/INTL version-window rules.
+    }
+    val latest = selectedVersion ?: RatingUtils.latestVersionForServer(songs, sheets, versions, server)
+    val hasVersionOverride = selectedVersion != null
+    // Explicit versions use the release window regardless of current server availability.
     val categoryServer = if (hasVersionOverride && server.equals("cn", ignoreCase = true)) "jp" else server
     val afterCircle = RatingUtils.isAfterCircle(latest, versionNames)
     val sheetsByKey = sheets.filterNot { it.isRemoved }.associateBy { it.sheetKey }
@@ -203,10 +203,11 @@ internal fun calculateTheoreticalBest50(
     chartFit: StaticBundleResponse.ChartFitPayload = StaticBundleResponse.ChartFitPayload(),
 ): Best50State {
     val versionNames = versions.sortedBy { it.sortOrder }.map { it.name }
-    val latest = versionOverride?.takeIf { candidate ->
+    val selectedVersion = versionOverride?.takeIf { candidate ->
         versionNames.any { it.equals(candidate, ignoreCase = true) }
-    } ?: RatingUtils.latestVersionForServer(songs, sheets, versions, server)
-    val hasVersionOverride = versionOverride != null
+    }
+    val latest = selectedVersion ?: RatingUtils.latestVersionForServer(songs, sheets, versions, server)
+    val hasVersionOverride = selectedVersion != null
     val categoryServer = if (hasVersionOverride && server.equals("cn", ignoreCase = true)) "jp" else server
     val afterCircle = RatingUtils.isAfterCircle(latest, versionNames)
     val songsById = songs.filterNot { it.isRemoved }.associateBy(SongEntity::songIdentifier)

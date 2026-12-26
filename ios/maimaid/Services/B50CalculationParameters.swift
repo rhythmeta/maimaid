@@ -8,6 +8,7 @@ struct B50CalculationParameters: Equatable {
     let b35Limit: Int
     let b15Limit: Int
     let version: String?
+    let hasVersionOverride: Bool
     let constantMode: Best50ConstantMode
     let theoretical: Bool
     let filters: BestTableFilterSettings

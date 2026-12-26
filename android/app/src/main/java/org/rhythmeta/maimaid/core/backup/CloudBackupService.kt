@@ -133,11 +133,11 @@ class CloudBackupService(
         val snapshot = database.withTransaction {
             val output = Proto.Snapshot.newBuilder().setMagic("RHYTHMETA_BACKUP").setFormatVersion(1).setGame("maimaid")
                 .setCreatedAt(System.currentTimeMillis()).setClientVersion(BuildConfig.VERSION_NAME)
-            for ((id, name, server, avatarPath, avatarUrl, isActive, createdAt, dfUsername, playerRating, plate, lastImportDateDf, lastImportDateLxns, b35Count, b15Count, b35RecLimit, b15RecLimit) in database.profileDao().profiles()) {
+            for ((id, name, server, avatarPath, avatarUrl, isActive, createdAt, dfUsername, playerRating, plate, lastImportDateDf, lastImportDateLxns, b35Count, b15Count, b35RecLimit, b15RecLimit, gameVersion) in database.profileDao().profiles()) {
                 val avatar = avatarPath?.let { path -> withContext(Dispatchers.IO) {
                     val file = File(path); require(file.length() <= 16 * 1024 * 1024); file.readBytes()
                 } }
-                val builder = Proto.Profile.newBuilder().setId(id).setName(name).setServer(server)
+                val builder = Proto.Profile.newBuilder().setId(id).setName(name).setServer(server).setGameVersion(gameVersion.orEmpty())
                     .setAvatar(ByteString.copyFrom(avatar ?: byteArrayOf())).setAvatarUrl(avatarUrl.orEmpty())
                     .setActive(isActive).setCreatedAt(createdAt).setDfUsername(dfUsername)
                     .setPlayerRating(playerRating).setPlate(plate.orEmpty())
@@ -182,7 +182,7 @@ class CloudBackupService(
         try {
             val profiles = snapshot.profilesList.map {
                 val path = if (it.avatar.isEmpty) null else checkNotNull(avatars.saveRemote(it.avatar.toByteArray(), it.id)).also(newAvatars::add)
-                UserProfileEntity(it.id,it.name,it.server,path,it.avatarUrl.ifEmpty { null },it.active,it.createdAt,it.dfUsername,it.playerRating,it.plate.ifEmpty { null },it.lastImportDf.takeIf { value -> value > 0 },it.lastImportLxns.takeIf { value -> value > 0 },it.b35Count,it.b15Count,it.b35RecLimit,it.b15RecLimit)
+                UserProfileEntity(it.id,it.name,it.server,path,it.avatarUrl.ifEmpty { null },it.active,it.createdAt,it.dfUsername,it.playerRating,it.plate.ifEmpty { null },it.lastImportDf.takeIf { value -> value > 0 },it.lastImportLxns.takeIf { value -> value > 0 },it.b35Count,it.b15Count,it.b35RecLimit,it.b15RecLimit,it.gameVersion.ifEmpty { null })
             }
             database.withTransaction {
                 database.songCollectionDao().deleteAllItems(); database.songCollectionDao().deleteAllCollections()

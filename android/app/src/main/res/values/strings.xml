@@ -486,6 +486,7 @@
 	<string name="profile_save">Save</string>
 	<string name="profile_name">Name</string>
 	<string name="profile_plate">Title</string>
+	<string name="profile_server_version">Server &amp; Version</string>
 	<string name="profile_server">Server</string>
 	<string name="profile_section_basic">Basic info</string>
 	<string name="profile_change_avatar">Change avatar</string>

@@ -40,21 +40,16 @@ struct HomeView: View {
 
     private var displayRating: Int {
         guard let activeProfile else { return 0 }
-        return HomeProfileRating.display(
-            profileID: activeProfile.id,
-            reported: activeProfile.playerRating,
-            calculated: standardB50Rating
-        )
+        return HomeProfileRating.display(profileID: activeProfile.id, calculated: standardB50Rating)
     }
 
     /// Generates a lightweight fingerprint to detect changes relevant to B50 calculation.
     private func b50Fingerprint(scoreFingerprint: String) -> String {
         let songCount = songs.count
-        let b35 = currentB35Count
-        let b15 = currentB15Count
+        let version = activeProfile?.preferredVersion ?? "auto"
         let profileId = activeProfile?.id.uuidString ?? "none"
         let server = activeProfile?.server ?? "jp"
-        return "\(songCount)_\(b35)_\(b15)_\(profileId)_\(server)_\(scoreFingerprint)"
+        return "\(songCount)_\(version)_\(profileId)_\(server)_\(scoreFingerprint)"
     }
 
     let columns = [
@@ -126,6 +121,9 @@ struct HomeView: View {
                 }
             )
             .homeDestinations()
+            .onChange(of: activeProfile?.gameVersion) { _, _ in
+                scheduleB50Update()
+            }
             .onChange(of: isSwitchingProfile) { _, isSwitching in
                 if isSwitching {
                     b50UpdateTask?.cancel()
@@ -216,13 +214,15 @@ struct HomeView: View {
         var descriptor = FetchDescriptor<Song>()
         descriptor.relationshipKeyPathsForPrefetching = [\Song.sheets]
         let catalog = (try? modelContext.fetch(descriptor)) ?? songs
+        let serverVersion = activeProfile?.preferredVersion
+            ?? server.flatMap { ServerVersionService.shared.latestVersion(for: $0, songs: catalog) }
         let input = await catalog.toCalculationInput(
-            userProfileId: profileId, server: server, preloadedScores: scoreMap
+            userProfileId: profileId, server: server, preloadedScores: scoreMap,
+            constantMode: .server, selectedVersion: serverVersion,
+            hasVersionOverride: activeProfile?.preferredVersion != nil
         )
 
         guard !Task.isCancelled else { return }
-
-        let serverVersion = server.flatMap { ServerVersionService.shared.latestVersion(for: $0, songs: catalog) }
 
         let total = await Task.detached(priority: .userInitiated) {
             await RatingUtils.calculateB50(

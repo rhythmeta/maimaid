@@ -22,6 +22,7 @@ struct UserProfileEditView: View {
 
     @State private var name: String = ""
     @State private var plate: String = ""
+    @State private var gameVersion: String?
     @State private var selectedServer: GameServer = .jp
 
     @State private var avatarUrl: String?
@@ -57,6 +58,14 @@ struct UserProfileEditView: View {
                         Text(server.displayName).tag(server)
                     }
                 }
+                .tint(.secondary)
+                Picker("filter.version", selection: $gameVersion) {
+                    Text("bestTable.settings.version.auto").tag(String?.none)
+                    ForEach(UserDefaults.app.maimaiVersionSequence.reversed(), id: \.self) { version in
+                        Text(verbatim: version).tag(Optional(version))
+                    }
+                }
+                .tint(.secondary)
             }
         }
         .navigationTitle(isEditing ? "userProfile.editTitle" : "userProfile.createTitle")
@@ -78,6 +87,7 @@ struct UserProfileEditView: View {
             if let profileId, let profile = fetchProfile(profileId) {
                 name = profile.name
                 plate = profile.plate ?? ""
+                gameVersion = profile.gameVersion
                 selectedServer = GameServer(rawValue: profile.server) ?? .jp
                 selectedImageData = profile.avatarData
                 avatarUrl = profile.avatarUrl
@@ -112,7 +122,8 @@ struct UserProfileEditView: View {
             plate: plate,
             server: selectedServer,
             avatarData: selectedImageData,
-            avatarURL: avatarUrl
+            avatarURL: avatarUrl,
+            gameVersion: gameVersion
         )
         do {
             try UserProfileMutationService.save(

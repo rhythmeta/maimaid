@@ -1557,6 +1557,7 @@ fun MaimaidApp(
 
         ProfileEditorSheet(
             visible = showHomeProfileEditor,
+            versions = uiState.gameVersions,
             profile = uiState.activeProfile,
             container = container,
             onDismiss = { showHomeProfileEditor = false },

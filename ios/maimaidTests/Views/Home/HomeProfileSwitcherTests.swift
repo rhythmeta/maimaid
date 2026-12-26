@@ -42,10 +42,8 @@ struct HomeProfileSwitcherTests {
         let previous = HomeProfileRating(profileID: UUID(), total: 15_000)
         let current = HomeProfileRating(profileID: target, total: 13_000)
 
-        #expect(HomeProfileRating.display(profileID: target, reported: 0, calculated: previous) == 0)
-        #expect(HomeProfileRating.display(profileID: target, reported: 12_000, calculated: previous) == 12_000)
-        #expect(HomeProfileRating.display(profileID: target, reported: 12_000, calculated: current) == 13_000)
-        #expect(HomeProfileRating.display(profileID: target, reported: 14_000, calculated: current) == 14_000)
+        #expect(HomeProfileRating.display(profileID: target, calculated: previous) == 0)
+        #expect(HomeProfileRating.display(profileID: target, calculated: current) == 13_000)
     }
 
     @Test func listUsesAvailableSpaceWithoutShiftingTheCard() {

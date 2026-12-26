@@ -467,6 +467,7 @@
 	<string name="profile_save">保存</string>
 	<string name="profile_name">名前</string>
 	<string name="profile_plate">称号</string>
+	<string name="profile_server_version">サーバー＆バージョン</string>
 	<string name="profile_server">サーバー</string>
 	<string name="profile_section_basic">基本情報</string>
 	<string name="profile_change_avatar">アバターを変更</string>

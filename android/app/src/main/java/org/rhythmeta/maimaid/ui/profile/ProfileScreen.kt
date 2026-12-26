@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.runtime.Composable
@@ -143,6 +144,7 @@ fun ProfileScreen(
 
     ProfileEditorSheet(
         visible = editorTarget != null,
+        versions = versions,
         profile = (editorTarget as? ProfileEditorTarget.Edit)?.profile,
         container = container,
         onDismiss = { editorTarget = null },
@@ -212,7 +214,8 @@ private fun ProfileListCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val version = RatingUtils.latestVersionForServer(songs, sheets, versions, profile.server)?.let {
+    val version = (profile.gameVersion?.takeIf { name -> versions.any { it.name == name } }
+        ?: RatingUtils.latestVersionForServer(songs, sheets, versions, profile.server))?.let {
         SongVisualUtils.versionAbbreviation(it, versions)
     }
     Card(
@@ -299,6 +302,7 @@ private fun ProfileListCard(
 internal fun ProfileEditorSheet(
     visible: Boolean,
     profile: UserProfileEntity?,
+    versions: List<GameVersionEntity>,
     container: AppContainer,
     onDismiss: () -> Unit,
 ) {
@@ -306,6 +310,10 @@ internal fun ProfileEditorSheet(
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var plate by remember { mutableStateOf("") }
+    val versionOptions = remember(versions) {
+        listOf<String?>(null) + versions.sortedByDescending { it.sortOrder }.map { it.name }.distinct()
+    }
+    var gameVersion by remember { mutableStateOf<String?>(null) }
     var server by remember { mutableStateOf("jp") }
     var avatarPath by remember { mutableStateOf<String?>(null) }
     var stagedAvatarPath by remember { mutableStateOf<String?>(null) }
@@ -343,6 +351,7 @@ internal fun ProfileEditorSheet(
         name = profile?.name.orEmpty()
         plate = profile?.plate.orEmpty()
         server = profile?.server ?: "jp"
+        gameVersion = profile?.gameVersion
         avatarPath = profile?.avatarPath
         avatarUrl = profile?.avatarUrl
         stagedAvatarPath = null
@@ -373,6 +382,7 @@ internal fun ProfileEditorSheet(
                     name = name,
                     plate = plate,
                     server = server,
+                    gameVersion = gameVersion,
                     dfUsername = targetProfile.dfUsername,
                     avatarPath = when {
                         clearAvatar -> null
@@ -485,7 +495,7 @@ internal fun ProfileEditorSheet(
                 }
             }
             item {
-                ProfileEditorSection(stringResource(R.string.profile_server)) {
+                ProfileEditorSection(stringResource(R.string.profile_server_version)) {
                     WindowDropdownPreference(
                         items = listOf(
                             stringResource(R.string.server_jp),
@@ -498,6 +508,15 @@ internal fun ProfileEditorSheet(
                             PreferenceIcon(Icons.Rounded.Language, tint = MiuixTheme.colorScheme.primary)
                         },
                         onSelectedIndexChange = { index -> server = ServerValues[index] },
+                    )
+                    WindowDropdownPreference(
+                        items = versionOptions.map { it ?: stringResource(R.string.best50_version_auto) },
+                        selectedIndex = versionOptions.indexOf(gameVersion).coerceAtLeast(0),
+                        title = stringResource(R.string.catalog_filter_version),
+                        startAction = {
+                            PreferenceIcon(Icons.Rounded.History, tint = MiuixTheme.colorScheme.primary)
+                        },
+                        onSelectedIndexChange = { gameVersion = versionOptions[it] },
                     )
                 }
             }

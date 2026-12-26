@@ -6,6 +6,11 @@ final class UserProfile {
     @Attribute(.unique) var id: UUID
     var name: String
     var server: String          // "jp", "intl", "cn", "usa"
+    var gameVersion: String?
+    @MainActor var preferredVersion: String? {
+        guard let gameVersion, UserDefaults.app.maimaiVersionSequence.contains(gameVersion) else { return nil }
+        return gameVersion
+    }
     var avatarData: Data?
     var avatarUrl: String?
     var isActive: Bool
@@ -47,11 +52,13 @@ final class UserProfile {
         b35Count: Int = 35,
         b15Count: Int = 15,
         b35RecLimit: Int = 10,
-        b15RecLimit: Int = 10
+        b15RecLimit: Int = 10,
+        gameVersion: String? = nil
     ) {
         self.id = id
         self.name = name
         self.server = server
+        self.gameVersion = gameVersion
         self.avatarData = avatarData
         self.avatarUrl = avatarUrl
         self.isActive = isActive

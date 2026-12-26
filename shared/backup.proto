@@ -43,6 +43,7 @@ message Profile {
   // AES-256-GCM blob keyed by the signed-in backend account. Empty when absent,
   // and ignored when it cannot be decrypted on the restoring account.
   bytes sgwcmaid_binding = 18;
+  string game_version = 19;
 }
 message Score {
   string profile_id = 1;

@@ -453,6 +453,7 @@
 	<string name="profile_save">保存</string>
 	<string name="profile_name">名字</string>
 	<string name="profile_plate">称号</string>
+	<string name="profile_server_version">服务器 &amp; 版本</string>
 	<string name="profile_server">服务器</string>
 	<string name="profile_section_basic">基本信息</string>
 	<string name="profile_change_avatar">更换头像</string>

@@ -47,7 +47,7 @@ struct BestTableView: View {
     }
 
     private var serverVersion: String? {
-        cachedServerVersion
+        activeProfile?.preferredVersion ?? cachedServerVersion
     }
 
     private var currentB35Count: Int {
@@ -99,7 +99,7 @@ struct BestTableView: View {
             server: activeProfile?.server,
             b35Count: currentB35Count,
             b15Count: currentB15Count,
-            version: overriddenVersion,
+            version: overriddenVersion ?? activeProfile?.preferredVersion,
             constantMode: constantMode,
             filters: preferences.filters,
             theoretical: preferences.theoretical
@@ -156,7 +156,7 @@ struct BestTableView: View {
                 selectedVersion: $overriddenVersion,
                 b35Count: $b35CountDraft,
                 b15Count: $b15CountDraft,
-                serverVersion: cachedServerVersion,
+                serverVersion: serverVersion,
                 availableVersions: availableVersions,
                 categories: filterCategories,
                 onCommitB35: { commitCapacity(.old) },
@@ -188,6 +188,10 @@ struct BestTableView: View {
         }
         .onDisappear {
             isVisible = false
+            if overriddenVersion != nil {
+                cache.discardTemporaryResult()
+                overriddenVersion = nil
+            }
             exportTask?.cancel()
             calculationTask?.cancel()
             calculationTask = nil

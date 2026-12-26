@@ -7,6 +7,7 @@ struct UserProfileFormValues: Sendable {
     let server: GameServer
     let avatarData: Data?
     let avatarURL: String?
+    var gameVersion: String?
 }
 
 enum UserProfileMutationError: LocalizedError {
@@ -51,6 +52,7 @@ enum UserProfileMutationService {
             profile.plate = values.plate.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         }
         profile.server = values.server.rawValue
+        profile.gameVersion = values.gameVersion
         profile.avatarData = values.avatarData
         profile.avatarUrl = values.avatarURL
 

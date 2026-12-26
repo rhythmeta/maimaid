@@ -97,7 +97,8 @@ final class B50CacheService {
         let songs = allSongs
         let server = activeProfile.flatMap { GameServer(rawValue: $0.server) }
         let latestVersion: String?
-        if let overriddenVersion {
+        let versionOverride = overriddenVersion ?? activeProfile?.preferredVersion
+        if let overriddenVersion = versionOverride {
             latestVersion = overriddenVersion
         } else if let server {
             latestVersion = ServerVersionService.shared.latestVersion(for: server, songs: songs)
@@ -122,6 +123,7 @@ final class B50CacheService {
             b35Limit: b35Limit,
             b15Limit: b15Limit,
             version: latestVersion,
+            hasVersionOverride: versionOverride != nil,
             constantMode: theoretical ? .version : constantMode,
             theoretical: theoretical,
             filters: theoretical ? .init() : filters,
@@ -147,7 +149,8 @@ final class B50CacheService {
             server: server,
             preloadedScores: snapshot.scoreMap,
             constantMode: theoretical ? .version : constantMode,
-            selectedVersion: latestVersion
+            selectedVersion: latestVersion,
+            hasVersionOverride: params.hasVersionOverride
         )
 
         guard !Task.isCancelled, currentCalculationID == calculationID else { return false }
@@ -199,6 +202,12 @@ final class B50CacheService {
     }
 
     // MARK: - Manual invalidation
+
+    func discardTemporaryResult() {
+        invalidate()
+        b50Result = (0, [], [])
+        isFirstLoad = true
+    }
 
     func invalidate() {
         currentCalculationTask?.cancel()

@@ -123,7 +123,7 @@ internal fun HomeProfileSwitcher(
         val ratingReveal = remember(pendingProfileId) { Animatable(0f) }
         val tappedProfile = options.firstOrNull { it.id == pendingProfileId }
         val tappedRating = tappedProfile?.let { profile ->
-            activeRating.takeIf { activeProfileId == profile.id } ?: profile.playerRating.takeIf { it > 0 }
+            activeRating.takeIf { activeProfileId == profile.id }
         }
         val ratingAvailable by rememberUpdatedState(tappedRating != null)
         val dismiss = {

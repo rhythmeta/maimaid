@@ -58,7 +58,8 @@ extension CloudSnapshotStore {
           lastImportDateLXNS: profile.lastImportLxns == 0 ? nil : date(profile.lastImportLxns),
           b35Count: Int(profile.b35Count), b15Count: Int(profile.b15Count),
           b35RecLimit: Int(profile.b35RecLimit),
-          b15RecLimit: Int(profile.b15RecLimit)))
+          b15RecLimit: Int(profile.b15RecLimit),
+          gameVersion: profile.gameVersion.isEmpty ? nil : profile.gameVersion))
     }
   }
   static func replaceScores(_ snapshot: RHYSnapshot, context: ModelContext, sheets: [String: Sheet])

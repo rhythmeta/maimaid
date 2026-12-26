@@ -159,7 +159,7 @@ struct UserProfileListView: View {
                 }
 
                 let server = GameServer(rawValue: profile.server) ?? .jp
-                let version = serverVersionCache[server] ?? ThemeUtils.latestVersion
+                let version = profile.preferredVersion ?? serverVersionCache[server] ?? ThemeUtils.latestVersion
 
                 HStack(spacing: 6) {
                     Text(server.displayName)

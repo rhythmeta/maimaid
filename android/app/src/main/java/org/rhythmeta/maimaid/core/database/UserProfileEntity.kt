@@ -25,4 +25,5 @@ data class UserProfileEntity(
     val b15Count: Int = 15,
     val b35RecLimit: Int = 10,
     val b15RecLimit: Int = 10,
+    val gameVersion: String? = null,
 )

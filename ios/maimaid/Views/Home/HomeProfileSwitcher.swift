@@ -30,9 +30,7 @@ struct HomeProfileSwitcher<Content: View>: View {
             action: edit,
             switchAction: switchAction
         )
-        let selectionRating = selection.map { profile in
-            profile.id == activeProfile?.id ? rating : max(0, profile.playerRating)
-        }
+        let selectionRating = selection?.id == activeProfile?.id ? rating : nil
         let dashboard = ScrollView(.vertical) {
             VStack(spacing: 16) {
                 card

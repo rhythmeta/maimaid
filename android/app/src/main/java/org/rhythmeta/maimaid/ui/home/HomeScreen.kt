@@ -105,9 +105,7 @@ fun HomeScreen(
     val profile = state.activeProfile
     val b35Count = profile?.b35Count ?: 35
     val b15Count = profile?.b15Count ?: 15
-    val playerRating = profile?.playerRating ?: 0
-    val displayRating = state.best50Rating?.let { maxOf(it, playerRating) }
-        ?: playerRating.takeIf { it > 0 }
+    val displayRating = state.best50Rating
     val tools = remember { homeTools() }
     val switcherVisible = remember { mutableStateOf(false) }
     val switcherDrag = remember { HomeProfileSwitcherDrag() }

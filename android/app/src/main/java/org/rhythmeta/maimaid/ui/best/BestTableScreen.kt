@@ -101,7 +101,7 @@ fun BestTableScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    var selectedVersion by remember { mutableStateOf<String?>(null) }
+    var selectedVersion by remember(activeProfile?.id) { mutableStateOf<String?>(null) }
     val filterSettings by container.appPreferencesRepository.best50FilterSettings
         .collectAsStateWithLifecycle(Best50FilterSettings())
     val theoretical by container.appPreferencesRepository.best50Theoretical

@@ -22,6 +22,7 @@ extension CloudSnapshotStore {
       profile.b15Count = Int32(row.b15Count)
       profile.b35RecLimit = Int32(row.b35RecLimit)
       profile.b15RecLimit = Int32(row.b15RecLimit)
+      profile.gameVersion = row.gameVersion ?? ""
       return profile
     }
   }

@@ -485,7 +485,8 @@ extension Array where Element == Song {
     private func extractCalculationData(
         server: GameServer?,
         constantMode: Best50ConstantMode,
-        selectedVersion: String?
+        selectedVersion: String?,
+        hasVersionOverride: Bool
     ) -> [SongExtractionData] {
         var extractedSongs: [SongExtractionData] = []
         extractedSongs.reserveCapacity(count)
@@ -513,7 +514,8 @@ extension Array where Element == Song {
                         version: metadata?.version ?? sheet.version,
                         total: sheet.total,
                         calculationLevel: modeConstant ?? metadata?.ratingLevel,
-                        isPlayable: server.map { ServerChartPolicy.isPlayable(sheet, on: $0) } ?? false
+                        isPlayable: hasVersionOverride
+                            || (server.map { ServerChartPolicy.isPlayable(sheet, on: $0) } ?? false)
                     )
                 )
             }
@@ -571,12 +573,14 @@ extension Array where Element == Song {
         server: GameServer?,
         preloadedScores: [String: Score],
         constantMode: Best50ConstantMode = .server,
-        selectedVersion: String? = nil
+        selectedVersion: String? = nil,
+        hasVersionOverride: Bool = false
     ) async -> RatingUtils.CalculationInput {
         let extractedSongs = extractCalculationData(
             server: server,
             constantMode: constantMode,
-            selectedVersion: selectedVersion
+            selectedVersion: selectedVersion,
+            hasVersionOverride: hasVersionOverride
         )
 
         var scoresData: [String: RatingUtils.ScoreCalculationData] = [:]
@@ -601,7 +605,8 @@ extension Array where Element == Song {
         return RatingUtils.CalculationInput(
             songs: songsData,
             userProfileId: userProfileId,
-            server: server,
+            // Historical snapshots exclude later releases, including CN previews.
+            server: hasVersionOverride && server == .cn ? .jp : server,
             scoreMap: scoresData
         )
     }

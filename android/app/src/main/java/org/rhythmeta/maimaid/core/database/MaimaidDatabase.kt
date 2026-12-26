@@ -22,7 +22,7 @@ import java.util.UUID
         SongCollectionEntity::class,
         SongCollectionItemEntity::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = true,
 )
 @TypeConverters(DatabaseConverters::class)
@@ -35,6 +35,12 @@ abstract class MaimaidDatabase : RoomDatabase() {
     abstract fun songCollectionDao(): SongCollectionDao
 
     companion object {
+        val Migration12To13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE user_profiles ADD COLUMN gameVersion TEXT")
+            }
+        }
+
         val Migration11To12 = object : Migration(11, 12) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE collectibles ADD COLUMN translations TEXT NOT NULL DEFAULT '{}'")
