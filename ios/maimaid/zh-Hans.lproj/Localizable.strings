@@ -541,6 +541,7 @@
 "settings.cloud.restore.localProfiles.remove" = "删除本地档案";
 "settings.cloud.syncing" = "正在同步...";
 "settings.cloud.logout" = "退出登录";
+"settings.cloud.logout.confirm" = "确定退出当前账号吗？本机档案和成绩会保留。";
 "settings.cloud.login.title" = "登录云端";
 "settings.cloud.login.subtitle" = "登录 Rhythmeta 账号以备份和恢复数据。";
 "settings.cloud.login.button" = "登录";

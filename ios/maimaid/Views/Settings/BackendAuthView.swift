@@ -28,6 +28,7 @@ struct BackendAuthView: View {
   @State private var backups = CloudBackupService.shared
   @State private var webAuthenticationSession: ASWebAuthenticationSession?
   @State private var isOpeningWebAuth = false
+  @State private var confirmLogout = false
   @State private var isSigningOut = false
   @State private var message: String?
   @State private var isErrorMessage = false
@@ -94,13 +95,19 @@ struct BackendAuthView: View {
       }
       if sessionManager.isAuthenticated {
         Section {
-          Button("settings.cloud.logout", role: .destructive) {
-            Task {
-              isSigningOut = true
-              await sessionManager.logout()
-              isSigningOut = false
+          Button("settings.cloud.logout", role: .destructive) { confirmLogout = true }
+            .confirmationDialog("settings.cloud.logout", isPresented: $confirmLogout, titleVisibility: .visible) {
+              Button("settings.cloud.logout", role: .destructive) {
+                isSigningOut = true
+                Task {
+                  await sessionManager.logout()
+                  isSigningOut = false
+                }
+              }
+              Button("settings.cloud.logout.option.cancel", role: .cancel) {}
+            } message: {
+              Text("settings.cloud.logout.confirm")
             }
-          }
         }
       }
     }

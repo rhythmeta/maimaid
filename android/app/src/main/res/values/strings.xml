@@ -652,6 +652,7 @@
 	<string name="cloud_backup">Back up to cloud</string>
 	<string name="cloud_restore">Restore from cloud</string>
 	<string name="cloud_logout">Sign out</string>
+	<string name="cloud_logout_confirm">Sign out of this account? Profiles and scores on this device will be kept.</string>
 	<string name="cloud_message_login_success">Signed in successfully</string>
 	<string name="cloud_message_auth_link_failed">The authentication link is invalid or expired</string>
 	<string name="cloud_message_backup_success">Cloud backup completed</string>

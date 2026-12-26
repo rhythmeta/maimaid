@@ -66,6 +66,7 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import org.rhythmeta.maimaid.ui.components.ActionConfirmationDialog
 import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
@@ -76,6 +77,7 @@ fun BackendAuthScreen(container: AppContainer, contentTopPadding: androidx.compo
     val snackbar = remember { SnackbarHostState() }
     var busy by remember { mutableStateOf(false) }
     var snapshots by remember { mutableStateOf<List<org.rhythmeta.maimaid.core.backup.CloudBackup>>(emptyList()) }
+    var confirmLogout by remember(sessionState.user?.id) { mutableStateOf(false) }
     var restoreTarget by remember { mutableStateOf<org.rhythmeta.maimaid.core.backup.CloudBackup?>(null) }
     fun message(text: String) { scope.launch { snackbar.showSnackbar(text) } }
     fun run(work: suspend () -> Unit) {
@@ -135,11 +137,24 @@ fun BackendAuthScreen(container: AppContainer, contentTopPadding: androidx.compo
                         CloudActionRow(Icons.Rounded.CloudDownload, stringResource(R.string.cloud_restore), !busy) { restoreTarget = snapshot }
                     }
                 } }
-                item { LogoutButton(enabled = !busy) { run { container.backendSessionManager.logout() } } }
+                item { LogoutButton(enabled = !busy) { confirmLogout = true } }
             }
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
+    ActionConfirmationDialog(
+        show = confirmLogout && !busy,
+        title = stringResource(R.string.cloud_logout),
+        message = stringResource(R.string.cloud_logout_confirm),
+        confirmLabel = stringResource(R.string.cloud_logout),
+        onDismiss = { confirmLogout = false },
+        onConfirm = {
+            if (confirmLogout) {
+                confirmLogout = false
+                run { container.backendSessionManager.logout() }
+            }
+        },
+    )
     if (busy && restoreTarget == null) WindowDialog(
         show = true,
         title = stringResource(R.string.cloud_sync_section),

@@ -623,6 +623,7 @@
 	<string name="cloud_backup">クラウドへバックアップ</string>
 	<string name="cloud_restore">クラウドから復元</string>
 	<string name="cloud_logout">ログアウト</string>
+	<string name="cloud_logout_confirm">現在のアカウントからログアウトしますか？端末内のプロフィールとスコアは保持されます。</string>
 	<string name="cloud_message_login_success">ログインしました</string>
 	<string name="cloud_message_auth_link_failed">認証リンクが無効か期限切れです</string>
 	<string name="cloud_message_backup_success">クラウドバックアップが完了しました</string>

@@ -609,6 +609,7 @@
 	<string name="cloud_backup">備份到雲端</string>
 	<string name="cloud_restore">從雲端恢復</string>
 	<string name="cloud_logout">退出登入</string>
+	<string name="cloud_logout_confirm">確定要登出目前的帳號嗎？本機的檔案和成績會保留。</string>
 	<string name="cloud_message_login_success">登入成功</string>
 	<string name="cloud_message_auth_link_failed">驗證連結無效或已過期</string>
 	<string name="cloud_message_backup_success">雲端備份完成</string>

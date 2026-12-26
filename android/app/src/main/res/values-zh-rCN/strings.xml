@@ -609,6 +609,7 @@
 	<string name="cloud_backup">备份到云端</string>
 	<string name="cloud_restore">从云端恢复</string>
 	<string name="cloud_logout">退出登录</string>
+	<string name="cloud_logout_confirm">确定退出当前账号吗？本机档案和成绩会保留。</string>
 	<string name="cloud_message_login_success">登录成功</string>
 	<string name="cloud_message_auth_link_failed">验证链接无效或已过期</string>
 	<string name="cloud_message_backup_success">云端备份完成</string>

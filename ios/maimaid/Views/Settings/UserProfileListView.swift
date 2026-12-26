@@ -29,13 +29,35 @@ struct UserProfileListView: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .overlay(alignment: .trailing) {
+                        // Swipe actions collapse on tap, so keep the dialog anchored to the row.
+                        Color.clear
+                            .frame(width: 44, height: 44)
+                            .allowsHitTesting(false)
+                            .confirmationDialog(
+                                "userProfile.delete.confirm.title",
+                                isPresented: Binding(
+                                    get: { deletingProfileId == profile.id },
+                                    set: { if !$0 && deletingProfileId == profile.id { deletingProfileId = nil } }
+                                ),
+                                titleVisibility: .visible
+                            ) {
+                                Button("userProfile.delete", role: .destructive) {
+                                    deleteProfile(profile.id)
+                                }
+                                Button("userProfile.cancel", role: .cancel) {}
+                            } message: {
+                                Text("userProfile.delete.confirm.message")
+                            }
+                    }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if !profile.isActive {
-                            Button(role: .destructive) {
+                            Button {
                                 deletingProfileId = profile.id
                             } label: {
                                 Label("userProfile.delete", systemImage: "trash")
                             }
+                            .tint(.red)
                         }
 
                         Button {
@@ -49,25 +71,6 @@ struct UserProfileListView: View {
             }
         }
         .navigationTitle("userProfile.title")
-        .confirmationDialog(
-            "userProfile.delete.confirm.title",
-            isPresented: Binding(
-                get: { deletingProfileId != nil },
-                set: { if !$0 { deletingProfileId = nil } }
-            ),
-            titleVisibility: .visible,
-            presenting: deletingProfileId
-        ) { profileId in
-            Button("userProfile.delete", role: .destructive) {
-                deletingProfileId = nil
-                deleteProfile(profileId)
-            }
-            Button("userProfile.cancel", role: .cancel) {
-                deletingProfileId = nil
-            }
-        } message: { _ in
-            Text("userProfile.delete.confirm.message")
-        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("userProfile.createTitle", systemImage: "plus") {

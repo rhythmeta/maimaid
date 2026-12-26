@@ -46,7 +46,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -80,7 +79,7 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import org.rhythmeta.maimaid.ui.components.ActionConfirmationDialog
 
 private sealed interface ProfileEditorTarget {
     data object Create : ProfileEditorTarget
@@ -149,47 +148,24 @@ fun ProfileScreen(
         onDismiss = { editorTarget = null },
     )
 
-    val profileToDelete = deleteTarget
-    WindowDialog(
-        show = profileToDelete != null,
+    ActionConfirmationDialog(
+        show = deleteTarget != null,
         title = stringResource(R.string.profile_delete_confirm_title),
-        summary = stringResource(R.string.profile_delete_confirm_message),
-        onDismissRequest = { deleteTarget = null },
-        outsideMargin = DpSize(24.dp, 24.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Button(
-                onClick = { deleteTarget = null },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(),
-            ) {
-                Text(stringResource(R.string.action_cancel))
-            }
-            Button(
-                onClick = {
-                    profileToDelete?.let { profile ->
-                        scope.launch {
-                            if (container.profileRepository.delete(profile)) {
-                                container.profileAvatarStore.deleteStored(profile.avatarPath)
-                                container.profileCredentialStore.delete(profile.id)
-                            }
-                            deleteTarget = null
-                        }
+        message = stringResource(R.string.profile_delete_confirm_message),
+        confirmLabel = stringResource(R.string.action_delete),
+        onDismiss = { deleteTarget = null },
+        onConfirm = {
+            deleteTarget?.let { profile ->
+                deleteTarget = null
+                scope.launch {
+                    if (container.profileRepository.delete(profile)) {
+                        container.profileAvatarStore.deleteStored(profile.avatarPath)
+                        container.profileCredentialStore.delete(profile.id)
                     }
-                },
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(
-                    color = MiuixTheme.colorScheme.errorContainer,
-                    contentColor = MiuixTheme.colorScheme.onErrorContainer,
-                ),
-            ) {
-                Text(stringResource(R.string.action_delete))
+                }
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable

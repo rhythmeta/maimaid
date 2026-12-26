@@ -545,6 +545,7 @@
 "settings.cloud.restore.localProfiles.remove" = "Remove local profiles";
 "settings.cloud.syncing" = "Syncing...";
 "settings.cloud.logout" = "Logout";
+"settings.cloud.logout.confirm" = "Sign out of this account? Profiles and scores on this device will be kept.";
 "settings.cloud.login.title" = "Cloud Login";
 "settings.cloud.login.subtitle" = "Sign in with your Rhythmeta account to back up and restore your data.";
 "settings.cloud.login.button" = "Login";

@@ -544,6 +544,7 @@
 "settings.cloud.restore.localProfiles.remove" = "ローカルプロフィールを削除";
 "settings.cloud.syncing" = "同期中...";
 "settings.cloud.logout" = "ログアウト";
+"settings.cloud.logout.confirm" = "現在のアカウントからログアウトしますか？端末内のプロフィールとスコアは保持されます。";
 "settings.cloud.login.title" = "クラウドログイン";
 "settings.cloud.login.subtitle" = "Rhythmeta アカウントでログインして、データをバックアップ・復元できます。";
 "settings.cloud.login.button" = "ログイン";
