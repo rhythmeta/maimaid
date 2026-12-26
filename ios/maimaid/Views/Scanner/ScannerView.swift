@@ -192,7 +192,6 @@ extension ScannerView {
     private func matchUtageSheet(for song: Song, kanji: String?, maxDxScore: Int?, dxScore: Int?) -> Sheet? {
         let utageSheets = song.sheets.filter {
             $0.type.lowercased() == "utage" &&
-                ServerChartPolicy.isPlayable($0, on: activeServer) &&
                 ScannerNoteCountValidator.isCompatible(maxDxScore: maxDxScore, sheetTotal: $0.total)
         }
 
@@ -654,10 +653,7 @@ struct ScannerView: View {
             for candidate in allCandidates {
                 let matches = songs.filter { song in
                     let standardSheets = song.sheets.filter { $0.type.lowercased() != "utage" }
-                    let isDeleted =
-                        standardSheets.isEmpty
-                        || standardSheets.allSatisfy { !$0.regionJp && !$0.regionIntl && !$0.regionCn }
-                    if isDeleted { return false }
+                    if standardSheets.isEmpty { return false }
                     return song.title.localizedCaseInsensitiveContains(candidate) ||
                         candidate.localizedCaseInsensitiveContains(song.title) ||
                         (song.searchKeywords?.localizedCaseInsensitiveContains(candidate) ?? false) ||
@@ -800,16 +796,14 @@ struct ScannerView: View {
         let hasKanji = validatedKanji != nil
         let hasExplicitUtagePrefix = explicitTitleKanji != nil
 
-        func hasAvailableStandardSheets(_ song: Song) -> Bool {
-            let standardSheets = song.sheets.filter { $0.type.lowercased() != "utage" }
-            return standardSheets.contains { ServerChartPolicy.isPlayable($0, on: activeServer) }
+        func hasStandardSheets(_ song: Song) -> Bool {
+            song.sheets.contains { $0.type.lowercased() != "utage" }
         }
 
         func matchesUtage(_ song: Song) -> Bool {
             if isUtage {
                 let utageSheets = song.sheets.filter {
                     $0.type.lowercased() == "utage" &&
-                        ServerChartPolicy.isPlayable($0, on: activeServer) &&
                         ScannerNoteCountValidator.isCompatible(maxDxScore: maxDxScore, sheetTotal: $0.total)
                 }
                 if utageSheets.isEmpty { return false }
@@ -852,9 +846,6 @@ struct ScannerView: View {
 
         func matchesStandard(_ song: Song) -> Bool {
             song.sheets.contains { sheet in
-                if !ServerChartPolicy.isPlayable(sheet, on: activeServer) {
-                    return false
-                }
                 if !ScannerNoteCountValidator.isCompatible(maxDxScore: maxDxScore, sheetTotal: sheet.total) {
                     return false
                 }
@@ -893,13 +884,13 @@ struct ScannerView: View {
         }
 
         var filteredSongs = songs.filter { song in
-            guard hasAvailableStandardSheets(song) else { return false }
+            guard hasStandardSheets(song) else { return false }
             return isUtage ? matchesUtage(song) : matchesStandard(song)
         }
 
         let hasAnyValidation = hasDifficulty || hasLevel || hasTotalNotes || hasDxScore || hasMaxDxScore || hasKanji
         if filteredSongs.isEmpty && !hasAnyValidation {
-            filteredSongs = songs.filter(hasAvailableStandardSheets)
+            filteredSongs = songs.filter(hasStandardSheets)
         }
         if filteredSongs.count == 1 && hasMaxDxScore { return filteredSongs }
 
@@ -1044,7 +1035,6 @@ struct ScannerView: View {
         // Every available OCR signal is optional and narrows compatible chart candidates.
         // swiftlint:disable:next cyclomatic_complexity
         func sheetOK(_ sheet: Sheet) -> Bool {
-            if !ServerChartPolicy.isPlayable(sheet, on: activeServer) { return false }
             if !ScannerNoteCountValidator.isCompatible(maxDxScore: maxDxScore, sheetTotal: sheet.total) {
                 return false
             }
@@ -1143,7 +1133,7 @@ struct ScannerView: View {
                 guard cleaned.count >= 2 else { continue }
                 for song in songs {
                     let std = song.sheets.filter { $0.type.lowercased() != "utage" }
-                    if std.isEmpty || std.allSatisfy({ !$0.regionJp && !$0.regionIntl && !$0.regionCn }) {
+                    if std.isEmpty {
                         continue
                     }
                     if song.title.localizedCaseInsensitiveContains(cleaned)
@@ -1538,7 +1528,6 @@ struct ScannerView: View {
         }
 
         let filteredCandidates = song.sheets.filter { sheet in
-            if !ServerChartPolicy.isPlayable(sheet, on: activeServer) { return false }
             if !ScannerNoteCountValidator.isCompatible(maxDxScore: maxDxScore, sheetTotal: sheet.total) {
                 return false
             }

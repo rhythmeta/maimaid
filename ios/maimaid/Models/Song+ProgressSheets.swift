@@ -14,9 +14,10 @@ extension Song {
         let dxSheets = sheets.filter { $0.type.lowercased() == "dx" }
         if !dxSheets.isEmpty { return hardestFirst(dxSheets) }
 
-        let standardSheets = sheets.filter { $0.type.lowercased() == "std" }
+        let standardSheets = sheets.filter { ["std", "standard"].contains($0.type.lowercased()) }
         if !standardSheets.isEmpty { return hardestFirst(standardSheets) }
 
-        return hardestFirst(sheets.filter { $0.type.lowercased().contains("utage") })
+        let utage = sheets.filter { $0.type.lowercased().contains("utage") }
+        return hardestFirst(utage.isEmpty ? sheets : utage)
     }
 }

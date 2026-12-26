@@ -133,7 +133,7 @@ internal object CatalogQuery {
                     it.type.equals("standard", ignoreCase = true)
             }.ifEmpty {
                 // 宴谱只有 utage 谱面，同样展示进度点。
-                sheets.filter { it.type.contains("utage", ignoreCase = true) }
+                sheets.filter { it.type.contains("utage", ignoreCase = true) }.ifEmpty { sheets }
             }
         }
         return pool.sortedByDescending { SongVisualUtils.difficultyOrder(it.difficulty) }

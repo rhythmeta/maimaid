@@ -46,7 +46,7 @@ object ScannerSongMatcher {
 
         var filteredSongs = catalog.songs.filter { song ->
             if (chooseScan && isBlankTitleSong(song, catalog)) return@filter false
-            (isUtage || hasAvailableStandardSheets(song, catalog)) && sheetsFor(song, catalog).any { sheet ->
+            (isUtage || hasStandardSheets(song, catalog)) && sheetsFor(song, catalog).any { sheet ->
                 sheetMatches(
                     sheet = sheet,
                     song = song,
@@ -72,7 +72,7 @@ object ScannerSongMatcher {
         if (filteredSongs.isEmpty() && !hasAnyValidation) {
             filteredSongs = catalog.songs.filter {
                 (!chooseScan || !isBlankTitleSong(it, catalog)) &&
-                    hasAvailableStandardSheets(it, catalog)
+                    hasStandardSheets(it, catalog)
             }
         }
         // The detector can confuse the standard chart badge with the DX badge.
@@ -90,7 +90,7 @@ object ScannerSongMatcher {
             val relaxedRecognition = recognition.copy(chartType = null)
             val relaxedSongs = catalog.songs.filter { song ->
                 if (chooseScan && isBlankTitleSong(song, catalog)) return@filter false
-                hasAvailableStandardSheets(song, catalog) && sheetsFor(song, catalog).any { sheet ->
+                hasStandardSheets(song, catalog) && sheetsFor(song, catalog).any { sheet ->
                     sheetMatches(
                         sheet = sheet,
                         song = song,
@@ -332,9 +332,7 @@ object ScannerSongMatcher {
         recognition: ScannerRawResult,
         catalog: ScannerCatalog,
     ): SheetEntity? {
-        val sheets = sheetsFor(song, catalog).filter {
-            ServerChartPolicy.isPlayable(it, catalog.server)
-        }
+        val sheets = sheetsFor(song, catalog).filterNot { it.isRemoved }
         if (recognition.chartType.equals("utage", ignoreCase = true)) {
             val strict = matchUtageSheet(sheets, recognition.kanji, recognition.maxDxScore, recognition.dxScore)
             if (strict != null) return strict
@@ -405,7 +403,7 @@ object ScannerSongMatcher {
         validatedKanji: String?,
         server: String,
     ): Boolean {
-        if (!ServerChartPolicy.isPlayable(sheet, server)) return false
+        if (sheet.isRemoved) return false
         if (!ScannerNoteCountValidator.isCompatible(validatedMaxDxScore, sheet.total)) return false
         if (isUtage) {
             if (!sheet.type.equals("utage", ignoreCase = true)) return false
@@ -465,9 +463,8 @@ object ScannerSongMatcher {
         return sheets.firstOrNull()
     }
 
-    private fun hasAvailableStandardSheets(song: SongEntity, catalog: ScannerCatalog): Boolean {
-        val standard = sheetsFor(song, catalog).filterNot { it.type.equals("utage", ignoreCase = true) }
-        return standard.any { ServerChartPolicy.isPlayable(it, catalog.server) }
+    private fun hasStandardSheets(song: SongEntity, catalog: ScannerCatalog): Boolean {
+        return sheetsFor(song, catalog).any { !it.isRemoved && !it.type.equals("utage", ignoreCase = true) }
     }
 
     private fun sheetsFor(song: SongEntity, catalog: ScannerCatalog): List<SheetEntity> =
@@ -527,7 +524,7 @@ object ScannerSongMatcher {
             return@filter false
         }
         sheetsFor(song, catalog).any { sheet ->
-            ServerChartPolicy.isPlayable(sheet, catalog.server) &&
+            !sheet.isRemoved &&
                 sheet.type.equals("utage", ignoreCase = true) &&
                 utageKanjiMatches(recognition.kanji, sheet.difficulty)
         }
