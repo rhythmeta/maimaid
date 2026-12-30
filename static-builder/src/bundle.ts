@@ -193,12 +193,8 @@ const withCatalogVersionKanji = (versions: unknown[]): unknown[] =>
 		return { ...record, abbr: `${abbr} (${kanji})` };
 	});
 
-const regionVersionLags = {
-	intl: 4,
-	cn: 15,
-} as const;
-
-type VersionedRegion = keyof typeof regionVersionLags;
+const versionedRegions = ["intl", "cn"] as const;
+type VersionedRegion = typeof versionedRegions[number];
 
 const versionAtMonthLag = (versions: CatalogVersionRecord[], referenceDate: number | null, monthLag: number): string | null => {
 	if (versions.length === 0 || referenceDate === null) {
@@ -243,7 +239,7 @@ const applyDxDataRegionConstants = (sheet: Record<string, unknown>, regionVersio
 	const regionOverrides = { ...existingOverrides };
 	const currentInternalLevel = positiveNumber(sheet.internalLevelValue);
 
-	for (const region of Object.keys(regionVersionLags) as VersionedRegion[]) {
+	for (const region of versionedRegions) {
 		if (regions?.[region] !== true) {
 			continue;
 		}
@@ -332,7 +328,7 @@ const earliestCatalogVersion = (sheets: Record<string, unknown>[], versions: Cat
  * Main difficulties use `sheet.version` as their release generation. An
  * appended Re:MASTER uses `sheet.releaseDate` to determine its addition.
  */
-export const normalizeDxDataCatalog = (payload: unknown): Record<string, unknown> => {
+export const normalizeDxDataCatalog = (payload: unknown, cnReleaseId?: number): Record<string, unknown> => {
 	const root = toRecord(payload);
 	const songs = Array.isArray(root?.songs) ? root.songs : null;
 	if (!root || !songs) {
@@ -342,8 +338,8 @@ export const normalizeDxDataCatalog = (payload: unknown): Record<string, unknown
 	const versions = catalogVersions(root.versions);
 	const referenceDate = releaseDateMillis(root.updateTime) ?? versions.at(-1)?.releaseDate ?? null;
 	const regionVersions: Record<VersionedRegion, string | null> = {
-		intl: versionAtMonthLag(versions, referenceDate, regionVersionLags.intl),
-		cn: versionAtMonthLag(versions, referenceDate, regionVersionLags.cn),
+		intl: versionAtMonthLag(versions, referenceDate, 4),
+		cn: cnReleaseId == null ? null : versions[cnReleaseId]?.version ?? null,
 	};
 	const normalizedSongs = songs.map((rawSong) => {
 		const song = toRecord(rawSong);
@@ -1309,9 +1305,10 @@ export const composeBundlePayload = async (
 		throw new AppError(502, "static_source_missing", "LXNS song list source is required for CN region validation.");
 	}
 	const cnRegionMerge = mergeLxnsCnRegions(resources.data_json, resources.lxns_song_list);
-	resources.data_json = normalizeDxDataCatalog(cnRegionMerge.dataJson);
-	resources.songid_json = mergeSongIdPayload(resources.data_json, resources.songid_json);
 	const cn = cnCatalog(resources.lxns_song_list);
+	// LXNS release IDs index the chronological DXData version list, including PLUS.
+	resources.data_json = normalizeDxDataCatalog(cnRegionMerge.dataJson, cn?.releases.at(-1)?.id);
+	resources.songid_json = mergeSongIdPayload(resources.data_json, resources.songid_json);
 	if (cn) {
 		resources.cn_releases = cn.releases;
 		resources.cn_dates = cn.dates;
