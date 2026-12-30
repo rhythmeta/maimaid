@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { parse as parseYaml } from "yaml";
 import { AppError } from "./errors.js";
-import { difficultyByLevelIndex, metadataForInternalLevel, normalizeChartType } from "./compat.js";
+import { lxnsSongIdToLocal, difficultyByLevelIndex, metadataForInternalLevel, normalizeChartType } from "./compat.js";
 import { mergeChartStatsPayloads } from "./chart-fit.js";
 import { mergeArcadeSongsCatalog } from "./catalog-supplement.js";
 
@@ -556,6 +556,37 @@ export const normalizeLxnsAliasesPayload = (lxnsPayload: unknown, songIdPayload:
 		aliases: normalizedAliases,
 	};
 };
+
+// Keep CN release boundaries and chart IDs without shipping the full LXNS response.
+export function cnReleases(payload: unknown) {
+	const root = toRecord(payload);
+	if (!Array.isArray(root?.versions) || !Array.isArray(root.songs)) return undefined;
+	const releases = root.versions.map(value => {
+		const row = toRecord(value);
+		return { id: Number(row?.id), title: String(row?.title ?? ""), version: Number(row?.version),
+			charts: [] as number[], exceptions: [] as string[] };
+	}).sort((a, b) => a.version - b.version);
+	const releaseFor = (value: unknown) => releases.findLast(r => r.version <= Number(value));
+	for (const raw of root.songs) {
+		const song = toRecord(raw);
+		const difficulties = toRecord(song?.difficulties);
+		if (!song || !difficulties) continue;
+		for (const type of ["standard", "dx", "utage"]) {
+			const rows = difficulties[type];
+			if (!Array.isArray(rows) || !rows.length) continue;
+			const id = lxnsSongIdToLocal(Number(song.id), type);
+			const first = releaseFor(toRecord(rows[0])?.version ?? song.version);
+			if (!first) continue;
+			first.charts.push(id);
+			for (const row of rows) {
+				const chart = toRecord(row);
+				const release = releaseFor(chart?.version);
+				if (release && release !== first) release.exceptions.push(id + ":" + chart?.difficulty);
+			}
+		}
+	}
+	return releases.length ? releases : undefined;
+}
 
 type LxnsPlayableSong = {
 	artist: string;
@@ -1275,6 +1306,8 @@ export const composeBundlePayload = async (
 	const cnRegionMerge = mergeLxnsCnRegions(resources.data_json, resources.lxns_song_list);
 	resources.data_json = normalizeDxDataCatalog(cnRegionMerge.dataJson);
 	resources.songid_json = mergeSongIdPayload(resources.data_json, resources.songid_json);
+	const releases = cnReleases(resources.lxns_song_list);
+	if (releases) resources.cn_releases = releases;
 	delete resources.lxns_song_list;
 	const lxnsSongListMeta = toRecord(sourceMeta.lxns_song_list) ?? {};
 	sourceMeta.lxns_song_list = {
