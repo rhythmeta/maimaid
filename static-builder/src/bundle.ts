@@ -556,7 +556,7 @@ export const normalizeLxnsAliasesPayload = (lxnsPayload: unknown, songIdPayload:
 };
 
 // Keep CN release boundaries and chart IDs without shipping the full LXNS response.
-export function cnReleases(payload: unknown) {
+function cnCatalog(payload: unknown) {
 	const root = toRecord(payload);
 	if (!Array.isArray(root?.versions) || !Array.isArray(root.songs)) return undefined;
 	const releases = root.versions.map(value => {
@@ -564,6 +564,8 @@ export function cnReleases(payload: unknown) {
 		return { id: Number(row?.id), title: String(row?.title ?? ""), version: Number(row?.version),
 			charts: [] as number[], exceptions: [] as string[] };
 	}).sort((a, b) => a.version - b.version);
+	// Base date is the song debut. Additional charts can arrive on different days.
+	const dates: Record<string, string> = {};
 	const releaseFor = (value: unknown) => releases.findLast(r => r.version <= Number(value));
 	for (const raw of root.songs) {
 		const song = toRecord(raw);
@@ -576,14 +578,19 @@ export function cnReleases(payload: unknown) {
 			const first = releaseFor(toRecord(rows[0])?.version ?? song.version);
 			if (!first) continue;
 			first.charts.push(id);
+			if (typeof song.release_date === "string" && song.release_date) dates[id] = song.release_date;
 			for (const row of rows) {
 				const chart = toRecord(row);
 				const release = releaseFor(chart?.version);
-				if (release && release !== first) release.exceptions.push(id + ":" + chart?.difficulty);
+				const key = id + ":" + chart?.difficulty;
+				if (release && release !== first) release.exceptions.push(key);
+				if (typeof chart?.release_date === "string" && chart.release_date && chart.release_date !== dates[id]) {
+					dates[key] = chart.release_date;
+				}
 			}
 		}
 	}
-	return releases.length ? releases : undefined;
+	return releases.length ? { releases, dates } : undefined;
 }
 
 type LxnsPlayableSong = {
@@ -1304,8 +1311,11 @@ export const composeBundlePayload = async (
 	const cnRegionMerge = mergeLxnsCnRegions(resources.data_json, resources.lxns_song_list);
 	resources.data_json = normalizeDxDataCatalog(cnRegionMerge.dataJson);
 	resources.songid_json = mergeSongIdPayload(resources.data_json, resources.songid_json);
-	const releases = cnReleases(resources.lxns_song_list);
-	if (releases) resources.cn_releases = releases;
+	const cn = cnCatalog(resources.lxns_song_list);
+	if (cn) {
+		resources.cn_releases = cn.releases;
+		resources.cn_dates = cn.dates;
+	}
 	delete resources.lxns_song_list;
 	const lxnsSongListMeta = toRecord(sourceMeta.lxns_song_list) ?? {};
 	sourceMeta.lxns_song_list = {
