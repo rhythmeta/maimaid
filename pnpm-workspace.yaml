@@ -1,6 +1,5 @@
 packages:
   - static-builder
 onlyBuiltDependencies:
-  - nx
   - esbuild
   - workerd

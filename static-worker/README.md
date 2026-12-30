@@ -18,7 +18,7 @@ excluded. The feed retains old banquet archives under different IDs from their
 later revivals, so importing those archives would duplicate current songs and
 could fill their missing metadata with pre-revival dates. Existing dxdata
 entries are retained, and missing region information is treated as unknown.
-LXNS then validates CN availability for the combined catalog. The supplement
+LXNS then validates CN availability for the combined catalog. The bundle stores the CN release list and chart assignments in `resources.cn_releases`. The supplement
 is optional: a failed request or invalid feed is recorded in `sourceMeta`
 and the build continues with dxdata. Successful builds record the supplemental
 feed's update time, added song/chart counts, and skipped retired banquet counts

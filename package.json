@@ -1,32 +1,19 @@
 {
-	"name": "maimaid-monorepo",
+	"name": "maimaid-static",
 	"private": true,
 	"license": "SEE LICENSE IN LICENSE",
 	"packageManager": "pnpm@10.33.0",
 	"scripts": {
-		"nx": "nx",
-		"graph": "nx graph",
 		"format": "prettier scripts static-builder/src --write",
 		"format:check": "prettier scripts static-builder/src --check",
 		"build:json:songid": "node scripts/build-songid-json.mjs",
 		"build:json:utage": "node scripts/build-utage-chart-stats-json.mjs",
 		"build:json": "pnpm run build:json:songid && pnpm run build:json:utage",
-		"build:model-assets": "node scripts/build-model-assets.mjs",
-		"list:ios": "nx run ios:list",
-		"clean:ios": "nx run ios:clean",
-		"build:ios": "nx run ios:build",
 		"build:static": "pnpm --filter maimaid-static-builder build",
 		"test:static": "pnpm --filter maimaid-static-builder test",
 		"typecheck:static": "pnpm --filter maimaid-static-builder typecheck"
 	},
 	"devDependencies": {
-		"@nx/vite": "24.1.1",
-		"@nx/web": "24.1.1",
-		"@vitest/ui": "~5.1.2",
-		"jiti": "2.7.0",
-		"nx": "24.1.1",
-		"prettier": "^3.10.2",
-		"vite": "^8.4.1",
-		"vitest": "~5.1.2"
+		"prettier": "^3.10.2"
 	}
 }

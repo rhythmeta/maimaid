@@ -1,58 +1,9 @@
 .DS_Store
-ios/Config/Secrets.xcconfig
 node_modules/
-**/node_modules/
-.nx/cache
-.nx/workspace-data
-vite.config.*.timestamp*
-
-backend/dist/
-backend/.worker-dist/
-backend/.wrangler/
-backend/.env.docker
-backend/.env.docker.local
-
+.pnpm-store/
+.env
+.env.*
+.dev.vars*
 static-worker/public/
 static-worker/.chart-assets-cache/
 static-worker/.wrangler/
-models-worker/public/
-models-worker/.wrangler/
-
-# Xcode user-local files
-**/xcuserdata/
-**/*.xcuserstate
-
-# Xcode build artifacts
-DerivedData/
-ios/build/
-ios/build-codex/
-
-.playwright-cli/
-
-.build-benchmark/
-
-# SGWCMAID cabinet catalog: injected as a build secret, never committed
-**/keychips.json
-**/keychip-catalog.json
-
-# SDGA deployment data (places database + deployment config): build secrets, never committed
-android/local-secrets/
-**/sdga_places.json
-
-# Android signing keys
-*.jks
-*.jks.old
-*.p12
-*.pfx
-*.keystore
-
-.workbuddy-ai
-datasets/
-
-# SDGA places database: deployment data, never committed
-ios/maimaid/Resources/sdga_places.json
-
-output/
-docs/previews/
-.pnpm-store/
-collection-web

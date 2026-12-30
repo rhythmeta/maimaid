@@ -1,6 +1,3 @@
 **/node_modules
-backend/dist
-backend/.worker-dist
-dashboard/.next
-dashboard/out
-dashboard/tsconfig.tsbuildinfo
+static-worker/public
+static-worker/.chart-assets-cache

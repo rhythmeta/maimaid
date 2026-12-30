@@ -11,9 +11,7 @@ import { mergeArcadeSongsCatalog } from "./catalog-supplement.js";
  * Pure half of the static bundle build: fetch upstream sources, normalize them,
  * and hash the result. Nothing here touches the database.
  *
- * These used to be private methods on `StaticBundleService`. They live here so
- * `scripts/build-static-bundle.ts` can run the same code inside GitHub Actions:
- * assembling a bundle parses and re-serializes ~15 MB of JSON several times over,
+ * Assembling a bundle parses and re-serializes ~15 MB of JSON several times over,
  * which is the heaviest thing the API process ever did. A second implementation
  * for CI would be free to drift, and a drifting md5 means every client
  * re-downloads a bundle whose contents did not change.
